@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { normalizeWebsiteBuilderData } from '@/lib/website-builder'
 
 const linkSchema = z.object({
   label: z.string().trim().max(80).default(''),
@@ -41,6 +42,11 @@ export const websiteSiteSettingsSchema = z.object({
   theme: themeSchema,
   header: headerSchema,
   footer: footerSchema,
+  // Contenido global del header/footer como árbol Puck (bloques/grids).
+  // `header.enabled` / `footer.enabled` / `header.sticky` siguen controlando
+  // visibilidad y fijación; el contenido editable vive en estos datos.
+  headerData: z.unknown().optional(),
+  footerData: z.unknown().optional(),
   customCss: z.string().default(''),
   customJsHead: z.string().default(''),
   customJsBody: z.string().default(''),
@@ -56,6 +62,8 @@ export function defaultWebsiteSiteSettings(): WebsiteSiteSettings {
     theme: themeSchema.parse({}),
     header: headerSchema.parse({}),
     footer: footerSchema.parse({}),
+    headerData: { content: [] },
+    footerData: { content: [] },
     customCss: '',
     customJsHead: '',
     customJsBody: '',
@@ -75,6 +83,8 @@ export function normalizeWebsiteSiteSettings(value: unknown): WebsiteSiteSetting
     theme: theme.success ? theme.data : themeSchema.parse({}),
     header: header.success ? header.data : headerSchema.parse({}),
     footer: footer.success ? footer.data : footerSchema.parse({}),
+    headerData: normalizeWebsiteBuilderData(input.headerData),
+    footerData: normalizeWebsiteBuilderData(input.footerData),
     customCss: typeof input.customCss === 'string' ? input.customCss : '',
     customJsHead: typeof input.customJsHead === 'string' ? input.customJsHead : '',
     customJsBody: typeof input.customJsBody === 'string' ? input.customJsBody : '',

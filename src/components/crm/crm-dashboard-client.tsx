@@ -35,7 +35,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { ArrowUpRight, Bot, CalendarClock, CircleDot, FileText, GripVertical, MessageCircle, PhoneCall, Plus, Sparkles, UserRound } from 'lucide-react'
+import { ArrowUpRight, Bot, CircleDot, FileText, GripVertical, MessageCircle, PhoneCall, Plus } from 'lucide-react'
 import { CrmLinkedFilesPanel } from '@/components/crm/crm-linked-files-panel'
 import { ORIGIN_BRAND_LOGOS } from '@/components/crm/crm-brand-logos'
 import { CrmNegotiationsPageHeader } from '@/components/crm/crm-negotiations-page-header'
@@ -134,6 +134,15 @@ type LeadDetail = Lead & {
 
 type OpportunityDetail = Opportunity & {
   description?: string | null
+}
+
+type PipelineRow = {
+  id: string
+  name: string
+  description?: string | null
+  isDefault?: boolean
+  active?: boolean
+  opportunitiesCount?: number
 }
 
 const LEAD_SOURCE_OPTIONS: LeadSource[] = ['WEB', 'REFERIDO', 'WHATSAPP', 'LLAMADA', 'IMPORT', 'OTRO']
@@ -530,6 +539,13 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
   const [opportunityClearFiltersDialogOpen, setOpportunityClearFiltersDialogOpen] = useState(false)
   const [opportunityRefreshDialogOpen, setOpportunityRefreshDialogOpen] = useState(false)
   const [opportunityPaletteDialogOpen, setOpportunityPaletteDialogOpen] = useState(false)
+  const [pipelinesDialogOpen, setPipelinesDialogOpen] = useState(false)
+  const [pipelines, setPipelines] = useState<PipelineRow[]>([])
+  const [pipelinesLoading, setPipelinesLoading] = useState(false)
+  const [pipelineName, setPipelineName] = useState('')
+  const [pipelineDescription, setPipelineDescription] = useState('')
+  const [creatingPipeline, setCreatingPipeline] = useState(false)
+  const [deletingPipelineId, setDeletingPipelineId] = useState<string | null>(null)
   const [taskUtilityPanels, setTaskUtilityPanels] = useState({ filters: false, priorities: false })
   const [editingLeadId, setEditingLeadId] = useState<string | null>(null)
   const [editingOpportunityId, setEditingOpportunityId] = useState<string | null>(null)
@@ -1116,6 +1132,81 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
     await persistStageSettings()
   }
 
+  async function loadPipelines() {
+    setPipelinesLoading(true)
+    try {
+      const json = await requestJson<{ data: PipelineRow[] }>('/api/crm/pipelines')
+      setPipelines(Array.isArray(json.data) ? json.data : [])
+    } finally {
+      setPipelinesLoading(false)
+    }
+  }
+
+  function openPipelinesDialog() {
+    setPipelineName('')
+    setPipelineDescription('')
+    setPipelinesDialogOpen(true)
+    void loadPipelines()
+  }
+
+  async function createPipeline() {
+    if (!pipelineName.trim()) {
+      alert('El nombre del pipeline es requerido.')
+      return
+    }
+    setCreatingPipeline(true)
+    try {
+      const json = await requestJson('/api/crm/pipelines', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: pipelineName.trim(), description: pipelineDescription.trim() || null }),
+      })
+      if (!json.success) {
+        alert(json.error || 'No se pudo crear el pipeline.')
+        return
+      }
+      setPipelineName('')
+      setPipelineDescription('')
+      await Promise.all([loadPipelines(), loadData()])
+    } finally {
+      setCreatingPipeline(false)
+    }
+  }
+
+  async function deletePipeline(pipeline: PipelineRow) {
+    if (pipeline.isDefault) return
+    if (!window.confirm(`¿Eliminar el pipeline "${pipeline.name}"? Las oportunidades asociadas quedarán sin pipeline asignado.`)) {
+      return
+    }
+    setDeletingPipelineId(pipeline.id)
+    try {
+      const json = await requestJson(`/api/crm/pipelines/${pipeline.id}`, { method: 'DELETE' })
+      if (!json.success) {
+        alert(json.error || 'No se pudo eliminar el pipeline.')
+        return
+      }
+      await Promise.all([loadPipelines(), loadData()])
+    } finally {
+      setDeletingPipelineId(null)
+    }
+  }
+
+  async function deleteLead(lead: Lead) {
+    if (!window.confirm(`¿Eliminar el lead "${lead.nombre}"? Esta acción es irreversible y sus registros asociados quedarán sin lead vinculado.`)) {
+      return
+    }
+    try {
+      const json = await requestJson(`/api/crm/leads/${lead.id}`, { method: 'DELETE' })
+      if (!json.success) {
+        alert(json.error || 'No se pudo eliminar el lead.')
+        return
+      }
+      await loadData()
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'No se pudo eliminar el lead.')
+    }
+  }
+
   async function applyPaletteAndSave(paletteId: string) {
     const palette = STAGE_COLOR_PALETTES.find((item) => item.id === paletteId)
     if (!palette) return
@@ -1535,10 +1626,6 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
                     ) : null}
                     {column.items.map((row) => {
                       const relationName = row.cliente?.nombre || row.lead?.nombre || 'Sin relación'
-                      const assigneeName = row.assignedTo?.name || row.assignedTo?.email || 'Sin responsable'
-                      const quoteLabel = row.cotizacion?.numero || 'Sin cotización'
-                      const riskMeta = getOpportunityRiskMeta(row)
-                      const score = getOpportunityScore(row)
                       const origin = row.originKey && row.originLabel
                         ? { key: row.originKey, label: row.originLabel }
                         : row.lead?.source
@@ -1548,8 +1635,8 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
                         <div
                           key={row.id}
                           className={row.id === draggingOpportunityId
-                            ? 'rounded-[22px] border border-dashed border-sky-300 bg-sky-50/70 p-3.5 opacity-75'
-                            : 'rounded-[22px] border border-slate-200 bg-white p-3.5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md'}
+                            ? 'group relative rounded-[22px] border border-dashed border-sky-300 bg-sky-50/70 p-3.5 opacity-75'
+                            : 'group relative rounded-[22px] border border-slate-200 bg-white p-3.5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md'}
                           draggable
                           onClick={() => void openOpportunityDealPanel(row)}
                           onDragStart={(event) => handleOpportunityDragStart(row.id, event)}
@@ -1589,70 +1676,21 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
                               </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2">
-                              <div className="rounded-xl bg-slate-50 px-2.5 py-2">
-                                <p className="text-[10px] uppercase tracking-[0.12em] text-slate-400">Valor</p>
-                                <p className="mt-1 text-xs font-semibold text-slate-950">{formatMoney(row.expectedValue, locale)}</p>
+                            <div className="flex items-center justify-between gap-2 pt-0.5">
+                              <div className="min-w-0">
+                                {origin ? (
+                                  <OriginBadge originKey={origin.key} label={origin.label} />
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-500">
+                                    Sin canal
+                                  </span>
+                                )}
                               </div>
-                              <div className={`rounded-xl border px-2.5 py-2 ${getProbabilitySurface(row.probabilityPct)}`}>
-                                <p className="text-[10px] uppercase tracking-[0.12em]">Probabilidad</p>
-                                <p className="mt-1 text-xs font-semibold">{row.probabilityPct}%</p>
-                              </div>
+                              <p className="shrink-0 text-xs font-semibold text-slate-950">{formatMoney(row.expectedValue, locale)}</p>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2">
-                              <div className="rounded-xl border border-slate-200 bg-white px-2.5 py-2">
-                                <p className="text-[10px] uppercase tracking-[0.12em] text-slate-400">Score</p>
-                                <p className="mt-1 text-xs font-semibold text-slate-950">{score}/100</p>
-                              </div>
-                              <div className={`rounded-xl border px-2.5 py-2 ${riskMeta.className}`}>
-                                <p className="text-[10px] uppercase tracking-[0.12em]">Riesgo</p>
-                                <p className="mt-1 text-xs font-semibold">{riskMeta.label}</p>
-                              </div>
-                            </div>
-
-                            <div className="flex flex-wrap gap-1 text-[10px] text-slate-600">
-                              {origin ? <OriginBadge originKey={origin.key} label={origin.label} /> : null}
-                              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5">
-                                <CalendarClock className="h-3 w-3 text-slate-400" />
-                                {getDaysToCloseLabel(row.expectedCloseAt, locale)}
-                              </span>
-                              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5">
-                                <UserRound className="h-3 w-3 text-slate-400" />
-                                {assigneeName}
-                              </span>
-                              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5">
-                                <Sparkles className="h-3 w-3 text-slate-400" />
-                                {row._count?.tasks ?? 0} tareas · {row._count?.activities ?? 0} actividades
-                              </span>
-                            </div>
-
-                            <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-2.5 py-2 text-[10px] text-slate-600">
-                              <div className="flex items-center justify-between gap-3">
-                                <span className="truncate">{quoteLabel}</span>
-                                <span className="truncate text-slate-400">Actualizada {formatDate(row.updatedAt, locale, naText)}</span>
-                              </div>
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-1 pt-1">
-                              {row.cotizacion ? (
-                                <Button asChild variant="ghost" className="h-7 rounded-full border border-sky-200 px-2.5 text-[11px] text-sky-700 hover:bg-sky-50 hover:text-sky-800" onClick={(event) => event.stopPropagation()}>
-                                  <Link href={`/dashboard/cotizador?id=${row.cotizacion.id}`}>
-                                    Ver cotización
-                                    <ArrowUpRight className="ml-1 h-3 w-3" />
-                                  </Link>
-                                </Button>
-                              ) : row.cliente ? (
-                                <Button asChild variant="ghost" className="h-7 rounded-full border border-sky-200 px-2.5 text-[11px] text-sky-700 hover:bg-sky-50 hover:text-sky-800" onClick={(event) => event.stopPropagation()}>
-                                  <Link href={`/dashboard/cotizador?crmOpportunityId=${row.id}&clienteId=${row.cliente.id}&opportunityTitle=${encodeURIComponent(row.title)}`}>
-                                    Crear cotización
-                                    <ArrowUpRight className="ml-1 h-3 w-3" />
-                                  </Link>
-                                </Button>
-                              ) : null}
-                              <Button variant="ghost" className="h-7 rounded-full border border-slate-200 px-2.5 text-[11px] text-slate-600 hover:bg-slate-100 hover:text-slate-900" onClick={(event) => { event.stopPropagation(); void openEditOpportunityDialog(row) }}>
-                                Editar deal
-                              </Button>
+                            <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-[22px] bg-slate-950/85 opacity-0 transition-opacity group-hover:opacity-100">
+                              <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-900">Abrir lead</span>
                             </div>
                           </div>
                         </div>
@@ -1804,6 +1842,9 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
         </DropdownMenuItem>
         <DropdownMenuItem className="rounded-xl px-3 py-2 text-sm" onSelect={openStageDialog}>
           Configurar pipeline
+        </DropdownMenuItem>
+        <DropdownMenuItem className="rounded-xl px-3 py-2 text-sm" onSelect={openPipelinesDialog}>
+          Gestionar pipelines
         </DropdownMenuItem>
         <DropdownMenuItem className="rounded-xl px-3 py-2 text-sm" onSelect={() => setOpportunityRefreshDialogOpen(true)}>
           Refrescar
@@ -2169,6 +2210,13 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
                     <Button variant="outline" className="h-8 rounded-full px-3 text-xs" onClick={() => void openEditLeadDialog(lead)}>
                       Editar
                     </Button>
+                    <Button
+                      variant="outline"
+                      className="h-8 rounded-full px-3 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                      onClick={() => void deleteLead(lead)}
+                    >
+                      Eliminar
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -2245,6 +2293,13 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
                           >
                             {activeOpportunity ? 'Abrir en pipeline' : 'Promover a pipeline'}
                           </Button>
+                          <Button
+                            variant="ghost"
+                            className="h-10 rounded-xl border border-rose-200 px-3 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                            onClick={() => void deleteLead(lead)}
+                          >
+                            Eliminar
+                          </Button>
                         </div>
                       </div>
                     </div>
@@ -2263,6 +2318,75 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
         </TabsContent>
       </Tabs>
       ) : null}
+
+      <Dialog open={pipelinesDialogOpen} onOpenChange={setPipelinesDialogOpen}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Gestionar pipelines</DialogTitle>
+            <DialogDescription>
+              Crea, consulta y elimina los embudos comerciales de tu empresa. El pipeline por defecto no se puede eliminar.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="grid gap-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-[1fr_auto]">
+              <div className="grid gap-2">
+                <Input
+                  className="h-9 text-sm"
+                  placeholder="Nombre del pipeline"
+                  value={pipelineName}
+                  onChange={(event) => setPipelineName(event.target.value)}
+                />
+                <Input
+                  className="h-9 text-sm"
+                  placeholder="Descripción (opcional)"
+                  value={pipelineDescription}
+                  onChange={(event) => setPipelineDescription(event.target.value)}
+                />
+              </div>
+              <Button className="h-9 self-end rounded-xl" disabled={creatingPipeline} onClick={() => void createPipeline()}>
+                {creatingPipeline ? 'Creando…' : 'Crear'}
+              </Button>
+            </div>
+
+            <div className="space-y-2">
+              {pipelinesLoading ? <p className="text-sm text-slate-500">Cargando pipelines…</p> : null}
+              {!pipelinesLoading && pipelines.length === 0 ? (
+                <p className="text-sm text-slate-500">No hay pipelines configurados.</p>
+              ) : null}
+              {pipelines.map((pipeline) => (
+                <div key={pipeline.id} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-sm font-semibold text-slate-900">{pipeline.name}</p>
+                      {pipeline.isDefault ? (
+                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+                          Predeterminado
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-slate-500">
+                      {pipeline.description || 'Sin descripción'} · {pipeline.opportunitiesCount ?? 0} oportunidades
+                    </p>
+                  </div>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    disabled={Boolean(pipeline.isDefault) || deletingPipelineId === pipeline.id}
+                    onClick={() => void deletePipeline(pipeline)}
+                  >
+                    {deletingPipelineId === pipeline.id ? 'Eliminando…' : 'Eliminar'}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPipelinesDialogOpen(false)}>
+              Cerrar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={opportunityDealOpen} onOpenChange={setOpportunityDealOpen}>
         <DialogContent className="ml-auto h-[100vh] max-h-[100vh] w-full max-w-2xl rounded-none rounded-l-[30px] border-l border-slate-200 bg-white/98 p-0 shadow-[0_28px_80px_-30px_rgba(15,23,42,0.38)] sm:max-w-2xl">

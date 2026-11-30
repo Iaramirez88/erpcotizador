@@ -22,10 +22,38 @@ type SendEmailArgs = {
   attachments?: SendEmailAttachment[]
 }
 
+/**
+ * Dominio heredado que ya no está verificado en Resend. Cualquier remitente que
+ * todavía lo referencie (por `EMAIL_FROM` o por un `fromEmail` guardado en la
+ * configuración de un canal) se reescribe al dominio vigente para que los envíos
+ * no fallen con "domain is not verified".
+ */
+const LEGACY_EMAIL_DOMAIN = 'sgdigitalordex.com'
+const CURRENT_EMAIL_DOMAIN = 'joinclap.com.co'
+
+function normalizeEmailDomain(value: string): string {
+  if (!value) return value
+  return value.replace(
+    new RegExp(`@${LEGACY_EMAIL_DOMAIN.replace(/\./g, '\\.')}`, 'gi'),
+    `@${CURRENT_EMAIL_DOMAIN}`
+  )
+}
+
+/**
+ * Remitente por defecto ya normalizado. Úsalo también en las rutas que envían
+ * correo directo con `Resend` (cotizaciones, facturas, remisiones) para que no
+ * escapen del dominio vigente.
+ */
+export function getDefaultEmailFrom(): string {
+  return normalizeEmailDomain(process.env.EMAIL_FROM || 'Joinclap <no-reply@joinclap.com.co>')
+}
+
 function resolveFromAddress(fromName?: string, fromEmail?: string) {
-  const baseFrom = process.env.EMAIL_FROM || 'Joinclap <onboarding@resend.dev>'
+  const baseFrom = normalizeEmailDomain(
+    process.env.EMAIL_FROM || 'Joinclap <no-reply@joinclap.com.co>'
+  )
   const name = (fromName || '').trim()
-  const email = (fromEmail || '').trim()
+  const email = normalizeEmailDomain((fromEmail || '').trim())
 
   // Remitente dinámico por empresa: si viene un correo propio válido se usa completo.
   if (/^[^\s@]+@[^\s@]+$/.test(email)) {

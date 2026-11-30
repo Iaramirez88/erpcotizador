@@ -138,6 +138,10 @@ export const authOptions: NextAuthConfig = {
           throw new Error("EMAIL_NOT_VERIFIED")
         }
 
+        if (user.suspendedAt) {
+          throw new Error("ACCOUNT_SUSPENDED")
+        }
+
         // Validar contraseña
         const isCorrectPassword = await bcrypt.compare(
           credentials.password as string,
@@ -262,13 +266,14 @@ export const authOptions: NextAuthConfig = {
           try {
             const dbUser = await prisma.user.findUnique({
               where: { id: resolvedUserId },
-              select: { name: true, email: true, image: true, role: true },
+              select: { name: true, email: true, image: true, role: true, suspendedAt: true },
             })
             if (dbUser) {
               session.user.name = dbUser.name
               session.user.email = dbUser.email
               session.user.image = dbUser.image
               session.user.role = coerceEffectiveUserRole({ email: dbUser.email, role: dbUser.role })
+              session.user.suspended = Boolean(dbUser.suspendedAt)
             }
           } catch {
             // no-op

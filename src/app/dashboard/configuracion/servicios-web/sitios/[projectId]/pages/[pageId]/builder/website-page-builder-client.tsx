@@ -2,7 +2,7 @@
 
 import '@puckeditor/core/puck.css'
 
-import { Puck, type Data } from '@puckeditor/core'
+import { Puck, Render, type Data } from '@puckeditor/core'
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { ArrowRight, Check, ChevronsDownUp, ChevronsUpDown, ExternalLink, Eye, Globe, History, LayoutTemplate, Loader2, MoreHorizontal, Pin, PinOff, Plus, RotateCcw, Save, Sparkles, UploadCloud } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -10,10 +10,10 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useToast } from '@/hooks/use-toast'
-import Link from 'next/link'
 import { websiteBuilderPuckConfig, WEBSITE_BUILDER_BLOCK_ICONS } from '@/components/website-builder/puck-config'
 import type { WebsiteSiteSettings } from '@/lib/website-site-settings'
-import { buildWebsitePublicUrl } from '@/lib/website-builder'
+import { buildWebsitePublicUrl, normalizeWebsiteBuilderData } from '@/lib/website-builder'
+import { defaultFooterBuilderData, defaultHeaderBuilderData } from '@/lib/website-header-footer-templates'
 import { cloneWebsiteFunnelTemplateData, WEBSITE_FUNNEL_TEMPLATES, type WebsiteFunnelTemplate } from '@/lib/website-builder-funnel-templates'
 import { useUiStore } from '@/lib/ui-store'
 import { cn } from '@/lib/utils'
@@ -89,6 +89,12 @@ export default function WebsitePageBuilderClient({
   const [expandedView, setExpandedView] = useState(false)
   const [pinnedActions, setPinnedActions] = useState<BuilderActionKey[]>([])
   const [publishedVersions, setPublishedVersions] = useState<BuilderVersion[]>(versions)
+  const [siteSettingsState, setSiteSettingsState] = useState<WebsiteSiteSettings>(siteSettings)
+  const [headerEditorOpen, setHeaderEditorOpen] = useState(false)
+  const [footerEditorOpen, setFooterEditorOpen] = useState(false)
+  const [headerData, setHeaderData] = useState<Data>(normalizeWebsiteBuilderData(siteSettings.headerData) as Data)
+  const [footerData, setFooterData] = useState<Data>(normalizeWebsiteBuilderData(siteSettings.footerData) as Data)
+  const [savingSettings, setSavingSettings] = useState(false)
   const [isPublishing, startPublishing] = useTransition()
   const dataRevisionRef = useRef(0)
   const savingDraftRef = useRef(false)
@@ -239,6 +245,65 @@ export default function WebsitePageBuilderClient({
         })
       }
     })
+  }
+
+  async function persistSiteSettings(next: WebsiteSiteSettings, successMessage: string) {
+    setSavingSettings(true)
+    try {
+      const response = await fetch(`/api/servicios-web/projects/${projectId}/settings`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(next),
+      })
+      const payload = await response.json()
+      if (!response.ok || !payload.ok) {
+        throw new Error(payload.error || 'No se pudieron guardar los ajustes.')
+      }
+      setSiteSettingsState(next)
+      toast({ title: successMessage })
+    } catch (error) {
+      toast({
+        title: 'Error guardando',
+        description: error instanceof Error ? error.message : 'Intenta nuevamente.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSavingSettings(false)
+    }
+  }
+
+  function openHeaderEditor() {
+    setHeaderEditorOpen(true)
+  }
+
+  function openFooterEditor() {
+    setFooterEditorOpen(true)
+  }
+
+  function saveHeader() {
+    void persistSiteSettings({ ...siteSettingsState, headerData }, 'Header global actualizado')
+    setHeaderEditorOpen(false)
+  }
+
+  function saveFooter() {
+    void persistSiteSettings({ ...siteSettingsState, footerData }, 'Footer global actualizado')
+    setFooterEditorOpen(false)
+  }
+
+  function applyHeaderTemplate() {
+    if (Array.isArray(headerData.content) && headerData.content.length > 0) {
+      if (!window.confirm('Reemplazar los bloques actuales del header por la plantilla inicial?')) return
+    }
+    setHeaderData(defaultHeaderBuilderData())
+    toast({ title: 'Plantilla de header aplicada', description: 'Ajústala con los bloques del editor.' })
+  }
+
+  function applyFooterTemplate() {
+    if (Array.isArray(footerData.content) && footerData.content.length > 0) {
+      if (!window.confirm('Reemplazar los bloques actuales del footer por la plantilla inicial?')) return
+    }
+    setFooterData(defaultFooterBuilderData())
+    toast({ title: 'Plantilla de footer aplicada', description: 'Ajústala con los bloques del editor.' })
   }
 
   const builderActions = [
@@ -412,24 +477,30 @@ export default function WebsitePageBuilderClient({
 
       <div className="space-y-4">
         <div className={cn('overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm', expandedView && 'rounded-[20px]')}>
-          <div className="border-b border-dashed border-slate-300 bg-slate-50/60">
-            <div className="flex items-center justify-between px-4 py-2">
-              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Header global</span>
-              <Link href={`/dashboard/configuracion/servicios-web/sitios/${projectId}/ajustes`} className="text-xs font-medium text-blue-600 hover:underline">Editar</Link>
-            </div>
-            {siteSettings.header.enabled ? (
-              <div className="flex items-center justify-between gap-4 px-4 py-3">
-                <span className="truncate font-semibold text-slate-900">{siteSettings.header.brand || 'Mi marca'}</span>
-                <nav className="hidden items-center gap-4 md:flex">
-                  {siteSettings.header.links.map((link, index) => (
-                    <span key={index} className="text-xs text-slate-500">{link.label}</span>
-                  ))}
-                </nav>
-                {siteSettings.header.buttonLabel ? <span className="shrink-0 rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-white">{siteSettings.header.buttonLabel}</span> : null}
+          <div className="relative border-b border-dashed border-slate-300 bg-slate-50/60">
+            <div className="group relative overflow-hidden">
+              <div className="flex min-h-[84px] flex-col items-center justify-center gap-2 px-4 py-5 text-center">
+                <span className="rounded-full border border-slate-300 bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600">Header</span>
+                {siteSettingsState.header.enabled ? (
+                  Array.isArray(headerData.content) && headerData.content.length > 0 ? (
+                    <div className="pointer-events-none max-h-[220px] w-full max-w-4xl overflow-hidden text-left">
+                      <Render config={websiteBuilderPuckConfig} data={headerData} />
+                    </div>
+                  ) : (
+                    <span className="text-xs text-slate-400">Sin bloques. Haz clic en «Editar» para construir el header.</span>
+                  )
+                ) : (
+                  <span className="text-xs text-slate-400">Header global desactivado</span>
+                )}
               </div>
-            ) : (
-              <div className="px-4 py-3 text-sm text-slate-400">Header global desactivado</div>
-            )}
+              <button
+                type="button"
+                onClick={openHeaderEditor}
+                className="absolute inset-0 flex items-center justify-center bg-slate-950/70 opacity-0 transition-opacity group-hover:opacity-100"
+              >
+                <span className="rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-slate-900">Editar header global</span>
+              </button>
+            </div>
           </div>
 
           {isEmptyCanvas ? (
@@ -461,30 +532,93 @@ export default function WebsitePageBuilderClient({
             />
           )}
 
-          <div className="border-t border-dashed border-slate-300 bg-slate-50/60">
-            <div className="flex items-center justify-between px-4 py-2">
-              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Footer global</span>
-              <Link href={`/dashboard/configuracion/servicios-web/sitios/${projectId}/ajustes`} className="text-xs font-medium text-blue-600 hover:underline">Editar</Link>
-            </div>
-            {siteSettings.footer.enabled ? (
-              <div className="flex items-center justify-between gap-4 px-4 py-3">
-                <div className="min-w-0">
-                  <span className="truncate font-semibold text-slate-900">{siteSettings.footer.brand || 'Mi marca'}</span>
-                  {siteSettings.footer.description ? <p className="truncate text-xs text-slate-500">{siteSettings.footer.description}</p> : null}
-                </div>
-                <nav className="hidden items-center gap-3 md:flex">
-                  {siteSettings.footer.links.slice(0, 4).map((link, index) => (
-                    <span key={index} className="text-xs text-slate-500">{link.label}</span>
-                  ))}
-                </nav>
-                {siteSettings.footer.copyright ? <span className="shrink-0 text-xs text-slate-400">{siteSettings.footer.copyright}</span> : null}
+          <div className="relative border-t border-dashed border-slate-300 bg-slate-50/60">
+            <div className="group relative overflow-hidden">
+              <div className="flex min-h-[84px] flex-col items-center justify-center gap-2 px-4 py-5 text-center">
+                <span className="rounded-full border border-slate-300 bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600">Footer</span>
+                {siteSettingsState.footer.enabled ? (
+                  Array.isArray(footerData.content) && footerData.content.length > 0 ? (
+                    <div className="pointer-events-none max-h-[220px] w-full max-w-4xl overflow-hidden text-left">
+                      <Render config={websiteBuilderPuckConfig} data={footerData} />
+                    </div>
+                  ) : (
+                    <span className="text-xs text-slate-400">Sin bloques. Haz clic en «Editar» para construir el footer.</span>
+                  )
+                ) : (
+                  <span className="text-xs text-slate-400">Footer global desactivado</span>
+                )}
               </div>
-            ) : (
-              <div className="px-4 py-3 text-sm text-slate-400">Footer global desactivado</div>
-            )}
+              <button
+                type="button"
+                onClick={openFooterEditor}
+                className="absolute inset-0 flex items-center justify-center bg-slate-950/70 opacity-0 transition-opacity group-hover:opacity-100"
+              >
+                <span className="rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-slate-900">Editar footer global</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
+
+      <Dialog open={headerEditorOpen} onOpenChange={setHeaderEditorOpen}>
+        <DialogContent className="flex h-[92vh] max-h-[92vh] w-[94vw] max-w-[1200px] flex-col gap-0 overflow-hidden p-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+            <div>
+              <div className="text-sm font-semibold text-slate-950">Editar header global</div>
+              <div className="text-xs text-slate-500">Bloques que se muestran en todo el sitio.</div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-xs text-slate-600">
+                <input type="checkbox" checked={siteSettingsState.header.enabled} onChange={(event) => setSiteSettingsState((current) => ({ ...current, header: { ...current.header, enabled: event.target.checked } }))} />
+                Mostrar header
+              </label>
+              <label className="flex items-center gap-2 text-xs text-slate-600">
+                <input type="checkbox" checked={siteSettingsState.header.sticky} onChange={(event) => setSiteSettingsState((current) => ({ ...current, header: { ...current.header, sticky: event.target.checked } }))} />
+                Sticky
+              </label>
+              <Button type="button" size="sm" variant="outline" onClick={applyHeaderTemplate}>Plantilla</Button>
+              <Button type="button" size="sm" disabled={savingSettings} onClick={saveHeader}>{savingSettings ? 'Guardando…' : 'Guardar header'}</Button>
+            </div>
+          </div>
+          <div className="min-h-0 flex-1">
+            <Puck
+              config={websiteBuilderPuckConfig}
+              data={headerData}
+              onChange={setHeaderData}
+              headerTitle="Header global"
+              height="100%"
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={footerEditorOpen} onOpenChange={setFooterEditorOpen}>
+        <DialogContent className="flex h-[92vh] max-h-[92vh] w-[94vw] max-w-[1200px] flex-col gap-0 overflow-hidden p-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+            <div>
+              <div className="text-sm font-semibold text-slate-950">Editar footer global</div>
+              <div className="text-xs text-slate-500">Bloques que se muestran en todo el sitio.</div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-xs text-slate-600">
+                <input type="checkbox" checked={siteSettingsState.footer.enabled} onChange={(event) => setSiteSettingsState((current) => ({ ...current, footer: { ...current.footer, enabled: event.target.checked } }))} />
+                Mostrar footer
+              </label>
+              <Button type="button" size="sm" variant="outline" onClick={applyFooterTemplate}>Plantilla</Button>
+              <Button type="button" size="sm" disabled={savingSettings} onClick={saveFooter}>{savingSettings ? 'Guardando…' : 'Guardar footer'}</Button>
+            </div>
+          </div>
+          <div className="min-h-0 flex-1">
+            <Puck
+              config={websiteBuilderPuckConfig}
+              data={footerData}
+              onChange={setFooterData}
+              headerTitle="Footer global"
+              height="100%"
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={versionHistoryOpen} onOpenChange={setVersionHistoryOpen}>
         <DialogContent className="max-h-[calc(100vh-2rem)] max-w-3xl grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-lg border-slate-200 p-0">

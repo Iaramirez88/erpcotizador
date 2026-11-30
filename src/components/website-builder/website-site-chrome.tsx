@@ -1,7 +1,10 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { Render, type Data } from '@puckeditor/core'
 import { sanitizeWebsiteLinkHref } from '@/lib/website-embed'
 import type { WebsiteSiteSettings } from '@/lib/website-site-settings'
 import WebsiteSiteHeader from '@/components/website-builder/website-site-header'
+import { websiteBuilderPuckConfig } from '@/components/website-builder/puck-config'
+import { normalizeWebsiteBuilderData } from '@/lib/website-builder'
 
 const CHROME_CSS = `
 .jc-site{min-height:100vh;display:flex;flex-direction:column}
@@ -29,6 +32,11 @@ const CHROME_CSS = `
 .jc-site-footer-copy{width:100%;border-top:1px solid rgba(255,255,255,.16);margin-top:8px;padding-top:20px;font-size:13px;opacity:.6}
 @media(max-width:640px){.jc-site-nav{display:none}.jc-site-header-btn{display:none}.jc-site-menu-toggle{display:inline-flex}.jc-site-footer-inner{flex-direction:column}}
 `
+
+function hasPuckContent(data: unknown): boolean {
+  const value = data && typeof data === 'object' ? (data as { content?: unknown }) : null
+  return Boolean(value && Array.isArray(value.content) && value.content.length > 0)
+}
 
 export default function WebsiteSiteChrome({
   settings,
@@ -66,11 +74,24 @@ export default function WebsiteSiteChrome({
       {enableScripts && settings.customJsHead ? <script dangerouslySetInnerHTML={{ __html: settings.customJsHead }} /> : null}
       {css ? <style dangerouslySetInnerHTML={{ __html: css }} /> : null}
 
-      {header.enabled ? <WebsiteSiteHeader header={header} /> : null}
+      {hasPuckContent(settings.headerData) ? (
+        <header
+          className="jc-site-header"
+          style={{ position: header.sticky ? 'sticky' : 'relative', top: 0, zIndex: 40 }}
+        >
+          <Render config={websiteBuilderPuckConfig} data={normalizeWebsiteBuilderData(settings.headerData) as Data} />
+        </header>
+      ) : header.enabled ? (
+        <WebsiteSiteHeader header={header} />
+      ) : null}
 
       {children}
 
-      {footer.enabled ? (
+      {hasPuckContent(settings.footerData) ? (
+        <footer style={{ marginTop: 'auto' }}>
+          <Render config={websiteBuilderPuckConfig} data={normalizeWebsiteBuilderData(settings.footerData) as Data} />
+        </footer>
+      ) : footer.enabled ? (
         <footer className="jc-site-footer" style={{ backgroundColor: footer.backgroundColor, color: footer.textColor }}>
           <div className="jc-site-footer-inner">
             <div>

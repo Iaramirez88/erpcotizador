@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { ArrowLeftRight, Ban, CheckCircle2, Pencil, Trash2, UserPlus } from 'lucide-react'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { RowActionsMenu } from '@/components/ui/row-actions-menu'
@@ -32,6 +31,7 @@ export function CrmLeadsTable({
   onConvert,
   onDoNotContact,
   onDelete,
+  onEdit,
 }: {
   leads: CrmLeadRow[]
   loading: boolean
@@ -49,6 +49,7 @@ export function CrmLeadsTable({
   onConvert: (lead: CrmLeadRow) => void
   onDoNotContact: (lead: CrmLeadRow) => void
   onDelete: (lead: CrmLeadRow) => void
+  onEdit: (lead: CrmLeadRow) => void
 }) {
   function sortIndicator(key: CrmLeadsSortKey) {
     if (sortKey !== key) return ''
@@ -176,10 +177,8 @@ export function CrmLeadsTable({
                 <td className="px-3 py-2.5" onClick={(event) => event.stopPropagation()}>
                   <div className="flex justify-end">
                     <RowActionsMenu label={lead.nombre}>
-                      <DropdownMenuItem asChild onSelect={(event) => event.preventDefault()}>
-                        <Link href={`/dashboard/crm/leads/${lead.id}`} className="flex items-center gap-2">
-                          <Pencil className="h-3.5 w-3.5" /> Editar
-                        </Link>
+                      <DropdownMenuItem className="gap-2" onSelect={() => onEdit(lead)}>
+                        <Pencil className="h-3.5 w-3.5" /> Editar
                       </DropdownMenuItem>
                       <DropdownMenuItem className="gap-2" onSelect={() => onAssign(lead)}>
                         <UserPlus className="h-3.5 w-3.5" /> Asignar

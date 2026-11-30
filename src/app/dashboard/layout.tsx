@@ -45,6 +45,11 @@ export default async function DashboardLayout({
     redirect("/auth/login")
   }
 
+  // Cuenta suspendida por el propio usuario: bloquea el acceso hasta reactivarla.
+  if (session.user.suspended) {
+    redirect("/auth/login")
+  }
+
   const cookieStore = await cookies()
   const externalDashboardScope = cookieStore.get(EXTERNAL_DASHBOARD_SCOPE_COOKIE)?.value ?? null
   const retentionDismissedOn = cookieStore.get(RETENTION_DISMISS_COOKIE)?.value ?? null

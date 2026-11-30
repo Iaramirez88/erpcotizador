@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { ModuleKey } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { requireApiAccess } from '@/lib/api-rbac'
-import { getResendClient } from '@/lib/email'
+import { getDefaultEmailFrom, getResendClient } from '@/lib/email'
 import { getRequestBaseUrl } from '@/lib/app-url'
 import { createPosInvoiceAuditEvent } from '@/lib/pos-invoice-audit'
 import { renderPosInvoicePdf } from '@/lib/pos-invoice-pdf'
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   `
 
   const { data, error } = await resend.emails.send({
-    from: process.env.EMAIL_FROM || 'SGDigital <onboarding@resend.dev>',
+    from: getDefaultEmailFrom(),
     to: destinatarios,
     subject: `Factura ${rendered.invoice.numero}`,
     html,

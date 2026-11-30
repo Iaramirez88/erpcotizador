@@ -11,6 +11,7 @@ import { ProfileBasicsForm } from '@/components/profile/profile-basics-form'
 import { ProfilePreferencesCard } from '@/components/profile/profile-preferences-card'
 import { LeaveWorkspaceCard } from '@/components/profile/leave-workspace-card'
 import { WorkspaceAccessCard } from '@/components/profile/workspace-access-card'
+import { CancelAccountCard } from '@/components/profile/cancel-account-card'
 import { ErpPageHero } from '@/components/dashboard/erp-page-chrome'
 import { getServerLanguage } from '@/lib/i18n/server'
 import { translate, type UiLanguage } from '@/lib/i18n/messages'
@@ -391,6 +392,8 @@ export default async function PerfilPage() {
           </Card>
 
           <LeaveWorkspaceCard empresaNombre={user.empresa?.nombre ?? null} />
+
+          <CancelAccountCard />
 
           <WorkspaceAccessCard />
         </div>

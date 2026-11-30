@@ -8,6 +8,7 @@ import { prisma } from '@/lib/prisma'
 import { requireApiAccess } from '@/lib/api-rbac'
 import { ModuleKey } from '@prisma/client'
 import { Resend } from 'resend'
+import { getDefaultEmailFrom } from '@/lib/email'
 import { RemisionPDFCore } from '@/lib/remision-pdf-template'
 import { getReactPdfRenderer, pdfToBuffer } from '@/lib/react-pdf-node'
 
@@ -214,7 +215,7 @@ export async function POST(
 
     // Enviar email
     const { data, error } = await resend.emails.send({
-      from: process.env.EMAIL_FROM || 'SGDigital <onboarding@resend.dev>',
+      from: getDefaultEmailFrom(),
       to: destinatarios,
       subject: `Remisión ${remision.numero} - ${empresa?.nombre || 'SGDigital Softwares'}`,
       html: htmlEmail,

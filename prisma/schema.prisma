@@ -32,6 +32,9 @@ model User {
 
   lastLoginAt   DateTime?
 
+  // Cuenta suspendida temporalmente por el propio usuario (sin borrar datos).
+  suspendedAt   DateTime?
+
   // Preferencias de UI (menú, reportes)
   uiPreference UiPreference?
 

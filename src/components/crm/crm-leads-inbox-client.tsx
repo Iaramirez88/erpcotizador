@@ -77,6 +77,17 @@ export function CrmLeadsInboxClient() {
     { kind: 'single'; lead: CrmLeadRow } | { kind: 'bulk'; count: number } | null
   >(null)
   const [deleting, setDeleting] = useState(false)
+  const [editingLeadId, setEditingLeadId] = useState<string | null>(null)
+  const [savingEdit, setSavingEdit] = useState(false)
+  const [editLead, setEditLead] = useState({
+    nombre: '',
+    empresaNombre: '',
+    email: '',
+    telefono: '',
+    celular: '',
+    serviceInterest: '',
+    source: 'OTRO',
+  })
 
   const query = useMemo(() => {
     const params = new URLSearchParams()
@@ -259,6 +270,46 @@ export function CrmLeadsInboxClient() {
     }
   }
 
+  const EDITABLE_SOURCES = ['WEB', 'REFERIDO', 'WHATSAPP', 'LLAMADA', 'IMPORT', 'OTRO']
+
+  function openEditLead(lead: CrmLeadRow) {
+    setEditingLeadId(lead.id)
+    setEditLead({
+      nombre: lead.nombre,
+      empresaNombre: lead.empresaNombre || '',
+      email: lead.contact?.email || lead.email || '',
+      telefono: lead.contact?.telefono || lead.telefono || '',
+      celular: lead.contact?.celular || lead.celular || '',
+      serviceInterest: lead.serviceInterest || '',
+      source: EDITABLE_SOURCES.includes(lead.source) ? lead.source : 'OTRO',
+    })
+  }
+
+  async function saveEditLead() {
+    if (!editingLeadId) return
+    setSavingEdit(true)
+    try {
+      const response = await fetch(`/api/crm/leads/${editingLeadId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(editLead),
+      })
+      const payload = (await response.json().catch(() => null)) as { error?: string } | null
+      if (!response.ok) throw new Error(payload?.error || 'No se pudo actualizar el lead')
+      toast({ title: 'Lead actualizado' })
+      setEditingLeadId(null)
+      await loadLeads()
+    } catch (editError) {
+      toast({
+        title: 'No se pudo actualizar',
+        description: editError instanceof Error ? editError.message : 'Error desconocido',
+        variant: 'destructive',
+      })
+    } finally {
+      setSavingEdit(false)
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -429,6 +480,7 @@ export function CrmLeadsInboxClient() {
               onConvert={(lead) => setSelectedId(lead.id)}
               onDoNotContact={(lead) => setSelectedId(lead.id)}
               onDelete={requestSingleDelete}
+              onEdit={openEditLead}
             />
           )}
 
@@ -514,6 +566,81 @@ export function CrmLeadsInboxClient() {
             </Button>
             <Button variant="destructive" disabled={deleting} onClick={() => void confirmDelete()}>
               {deleting ? 'Eliminando…' : 'Eliminar definitivamente'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(editingLeadId)}
+        onOpenChange={(open) => {
+          if (!open && !savingEdit) setEditingLeadId(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar lead</DialogTitle>
+            <DialogDescription>Actualiza los datos comerciales del prospecto sin salir de la bandeja.</DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Input
+              className="h-9 text-xs"
+              placeholder="Nombre *"
+              value={editLead.nombre}
+              onChange={(event) => setEditLead((current) => ({ ...current, nombre: event.target.value }))}
+            />
+            <Input
+              className="h-9 text-xs"
+              placeholder="Empresa"
+              value={editLead.empresaNombre}
+              onChange={(event) => setEditLead((current) => ({ ...current, empresaNombre: event.target.value }))}
+            />
+            <Input
+              className="h-9 text-xs"
+              placeholder="Correo"
+              value={editLead.email}
+              onChange={(event) => setEditLead((current) => ({ ...current, email: event.target.value }))}
+            />
+            <Input
+              className="h-9 text-xs"
+              placeholder="Teléfono"
+              value={editLead.telefono}
+              onChange={(event) => setEditLead((current) => ({ ...current, telefono: event.target.value }))}
+            />
+            <Input
+              className="h-9 text-xs"
+              placeholder="Celular"
+              value={editLead.celular}
+              onChange={(event) => setEditLead((current) => ({ ...current, celular: event.target.value }))}
+            />
+            <Input
+              className="h-9 text-xs"
+              placeholder="Servicio de interés"
+              value={editLead.serviceInterest}
+              onChange={(event) => setEditLead((current) => ({ ...current, serviceInterest: event.target.value }))}
+            />
+            <select
+              className="h-9 rounded-md border border-slate-200 px-2.5 text-xs"
+              value={editLead.source}
+              onChange={(event) => setEditLead((current) => ({ ...current, source: event.target.value }))}
+            >
+              <option value="OTRO">Otro</option>
+              <option value="WEB">Web</option>
+              <option value="REFERIDO">Referido</option>
+              <option value="WHATSAPP">WhatsApp</option>
+              <option value="LLAMADA">Llamada</option>
+              <option value="IMPORT">Importación</option>
+            </select>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" disabled={savingEdit} onClick={() => setEditingLeadId(null)}>
+              Cancelar
+            </Button>
+            <Button
+              disabled={savingEdit || (!editLead.nombre && !editLead.email && !editLead.telefono && !editLead.celular)}
+              onClick={() => void saveEditLead()}
+            >
+              {savingEdit ? 'Guardando…' : 'Guardar cambios'}
             </Button>
           </DialogFooter>
         </DialogContent>

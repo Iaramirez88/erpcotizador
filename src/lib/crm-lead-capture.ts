@@ -310,6 +310,7 @@ export async function upsertLeadFromInbound(args: {
       contactId: args.contactId ?? null,
       source: args.source,
       status: 'NEW',
+      lifecycleStatus: 'NEW',
       nombre,
       empresaNombre: empresaNombre || null,
       documento: document || null,

@@ -14,6 +14,7 @@ declare module "next-auth" {
       impersonatedByUserId?: string
       impersonatedByEmail?: string
       impersonatedByName?: string
+      suspended?: boolean
     } & DefaultSession["user"]
   }
 
