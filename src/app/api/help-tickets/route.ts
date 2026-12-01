@@ -10,6 +10,7 @@ import {
   parseHelpTicketPriority,
   parseHelpTicketStatus,
   parseHelpTicketType,
+  resolveHelpTicketDefaultAssignee,
 } from '@/lib/help-tickets'
 
 export const runtime = 'nodejs'
@@ -126,7 +127,17 @@ export async function POST(request: Request) {
       if (!cliente) return NextResponse.json({ success: false, error: 'Cliente inválido.' }, { status: 400 })
     }
 
-    const year = new Date().getFullYear()
+    const now = new Date()
+    const year = now.getFullYear()
+
+    // Las solicitudes las atiende el super admin de la plataforma (o, en su defecto,
+    // un ADMIN/MANAGER de la sede). El solicitante solo conserva la trazabilidad.
+    const assignedToId = await resolveHelpTicketDefaultAssignee({
+      empresaId: access.empresaId,
+      sedeId: access.sedeId,
+      requesterId: access.userId,
+    })
+
     const ticket = await prisma.$transaction(async (tx) => {
       const sequence = await tx.helpTicketSequence.upsert({
         where: { sedeId_year: { sedeId: access.sedeId, year } },
@@ -136,12 +147,33 @@ export async function POST(request: Request) {
       })
       const number = `TKT-${year}-${String(sequence.currentNumber).padStart(6, '0')}`
 
+      const activities: Prisma.HelpTicketActivityCreateWithoutTicketInput[] = [
+        {
+          empresa: { connect: { id: access.empresaId } },
+          actor: { connect: { id: access.userId } },
+          type: 'CREATED',
+          summary: 'Ticket creado',
+          metadata: { channel, priority, category },
+        },
+      ]
+      if (assignedToId) {
+        activities.push({
+          empresa: { connect: { id: access.empresaId } },
+          actor: { connect: { id: access.userId } },
+          type: 'ASSIGNED',
+          summary: 'Asignado automáticamente al responsable de soporte',
+          metadata: { auto: true, to: assignedToId },
+        })
+      }
+
       return tx.helpTicket.create({
         data: {
           number,
           empresaId: access.empresaId,
           sedeId: access.sedeId,
           requesterId: access.userId,
+          assignedToId,
+          assignedAt: assignedToId ? now : null,
           clienteId: clienteId || null,
           subject,
           description,
@@ -153,19 +185,31 @@ export async function POST(request: Request) {
           channel,
           linkedEntityType: linkedEntityType || null,
           linkedEntityId: linkedEntityId || null,
+          status: assignedToId ? 'ASSIGNED' : 'NEW',
           activities: {
-            create: {
-              empresaId: access.empresaId,
-              actorId: access.userId,
-              type: 'CREATED',
-              summary: 'Ticket creado',
-              metadata: { channel, priority, category },
-            },
+            create: activities,
           },
         },
         include: helpTicketListInclude,
       })
     })
+
+    if (assignedToId && assignedToId !== access.userId) {
+      await prisma.notification
+        .create({
+          data: {
+            userId: assignedToId,
+            empresaId: access.empresaId,
+            sedeId: access.sedeId,
+            type: 'INFO',
+            title: 'Nueva solicitud en Mesa de Ayuda',
+            body: subject,
+            actionUrl: '/dashboard/mesa-ayuda',
+            actionLabel: 'Revisar solicitud',
+          },
+        })
+        .catch(() => null)
+    }
 
     return NextResponse.json({ success: true, data: ticket }, { status: 201 })
   } catch (error) {

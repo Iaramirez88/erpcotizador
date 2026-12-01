@@ -335,6 +335,10 @@ export async function PATCH(request: Request, context: RouteContext) {
     const nextCelular = Object.prototype.hasOwnProperty.call(body ?? {}, 'celular') ? normalizePhone(body?.celular) : normalizePhone(result.lead.celular)
     const status = Object.prototype.hasOwnProperty.call(body ?? {}, 'status') ? parseLeadStatus(body?.status) : undefined
     const source = Object.prototype.hasOwnProperty.call(body ?? {}, 'source') ? parseLeadSource(body?.source) : undefined
+    const hasPipelineId = Object.prototype.hasOwnProperty.call(body ?? {}, 'pipelineId')
+    const nextPipelineId = hasPipelineId ? normalizeString(body?.pipelineId) || null : undefined
+    const hasPipelineStageId = Object.prototype.hasOwnProperty.call(body ?? {}, 'pipelineStageId')
+    const nextPipelineStageId = hasPipelineStageId ? normalizeString(body?.pipelineStageId) || null : undefined
 
     if (Object.prototype.hasOwnProperty.call(body ?? {}, 'status') && !status) {
       return NextResponse.json({ error: 'status inválido' }, { status: 400 })
@@ -353,6 +357,14 @@ export async function PATCH(request: Request, context: RouteContext) {
       if (!owner || owner.empresaId !== access.empresaId) {
         return NextResponse.json({ error: 'ownerUserId inválido' }, { status: 400 })
       }
+    }
+
+    if (hasPipelineId && nextPipelineId) {
+      const pipeline = await prisma.crmPipeline.findFirst({
+        where: { id: nextPipelineId, empresaId: access.empresaId },
+        select: { id: true },
+      })
+      if (!pipeline) return NextResponse.json({ error: 'pipelineId inválido' }, { status: 400 })
     }
 
     const conflictingLead = await findConflictingLead({
@@ -387,6 +399,8 @@ export async function PATCH(request: Request, context: RouteContext) {
             : {}),
           ...(Object.prototype.hasOwnProperty.call(body ?? {}, 'sedeId') ? { sedeId: nextSedeId || null } : {}),
           ...(Object.prototype.hasOwnProperty.call(body ?? {}, 'ownerUserId') ? { ownerUserId: nextOwnerUserId || null } : {}),
+          ...(hasPipelineId ? { pipelineId: nextPipelineId ?? null } : {}),
+          ...(hasPipelineStageId ? { pipelineStageId: nextPipelineStageId ?? null } : {}),
         },
         include: {
           sede: { select: { id: true, nombre: true, codigo: true } },

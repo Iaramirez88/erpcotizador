@@ -3146,6 +3146,13 @@ model CrmLead {
   convertedClienteId String?
   convertedCliente   Cliente? @relation("CrmLeadConvertedCliente", fields: [convertedClienteId], references: [id], onDelete: SetNull)
 
+  // Pipeline de oportunidades (embudo) personalizable por tablero.
+  pipelineId String?
+  pipeline   CrmPipeline? @relation("CrmLeadPipeline", fields: [pipelineId], references: [id], onDelete: SetNull)
+
+  /// Clave de etapa libre (referencia a stagesJson del pipeline).
+  pipelineStageId String?
+
   lastActivityAt DateTime?
 
   opportunities CrmOpportunity[]
@@ -3174,6 +3181,7 @@ model CrmLead {
   @@index([empresaId, lastCaptureAt])
   @@index([empresaId, email])
   @@index([empresaId, telefono])
+  @@index([empresaId, pipelineId, pipelineStageId])
   @@map("crm_leads")
 }
 
@@ -3294,6 +3302,9 @@ model CrmOpportunity {
 
   pipelineId String?
   pipeline   CrmPipeline? @relation(fields: [pipelineId], references: [id], onDelete: SetNull)
+
+  /// Clave de etapa libre (referencia a stagesJson del pipeline).
+  pipelineStageId String?
 
   clienteId String?
   cliente   Cliente? @relation("CrmOpportunityCliente", fields: [clienteId], references: [id], onDelete: SetNull)
@@ -4468,6 +4479,7 @@ model CrmPipeline {
   updatedAt   DateTime @updatedAt
 
   opportunities CrmOpportunity[]
+  leads         CrmLead[] @relation("CrmLeadPipeline")
 
   @@unique([empresaId, name])
   @@index([empresaId, isDefault])

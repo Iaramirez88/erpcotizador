@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
-import type { CrmOpportunityStage, Prisma } from '@prisma/client'
+import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { requireCapabilityAccess } from '@/lib/api-rbac'
-import { CRM_OPPORTUNITY_STAGES, normalizeString } from '@/lib/crm'
+import { normalizeString, slugifyStageKey, type CrmPipelineStageDef } from '@/lib/crm'
 
 export const runtime = 'nodejs'
 
@@ -10,28 +10,29 @@ interface RouteContext {
   params: Promise<{ id: string }>
 }
 
-type PipelineStageInput = {
-  key: CrmOpportunityStage
-  label: string
-  color: string | null
-  sortOrder: number
-}
-
-function parseStages(value: unknown): { stages: PipelineStageInput[]; error: string | null } {
+function parseStages(value: unknown): { stages: CrmPipelineStageDef[]; error: string | null } {
   if (!Array.isArray(value)) return { stages: [], error: 'stages debe ser un arreglo' }
 
-  const stages: PipelineStageInput[] = []
+  const stages: CrmPipelineStageDef[] = []
+  const seen = new Set<string>()
   for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
     const row = item as Record<string, unknown>
-    const key = normalizeString(row.key).toUpperCase() as CrmOpportunityStage
-    if (!CRM_OPPORTUNITY_STAGES.includes(key)) {
-      return { stages: [], error: `Etapa inválida: ${String(row.key)}` }
-    }
+    const label = normalizeString(row.label)
+    const rawKey = normalizeString(row.key)
+    if (!label && !rawKey) continue
+    let key = slugifyStageKey(rawKey || label)
+    let suffix = 0
+    while (seen.has(key)) key = `${slugifyStageKey(label || rawKey)}_${++suffix}`
+    seen.add(key)
+
+    const kindRaw = normalizeString(row.kind).toUpperCase()
     stages.push({
       key,
-      label: normalizeString(row.label) || key,
+      label: label || key,
       color: normalizeString(row.color) || null,
-      sortOrder: stages.length,
+      sortOrder: Number.isFinite(Number(row.sortOrder)) ? Number(row.sortOrder) : stages.length,
+      kind: (['OPEN', 'WON', 'LOST', 'CLOSED'].includes(kindRaw) ? kindRaw : 'OPEN') as CrmPipelineStageDef['kind'],
     })
   }
   return { stages, error: null }

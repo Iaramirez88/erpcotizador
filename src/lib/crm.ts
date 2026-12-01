@@ -36,6 +36,89 @@ export const CRM_MESSAGE_TYPES: CrmMessageType[] = ['TEXT', 'IMAGE', 'AUDIO', 'D
 export const CRM_MESSAGE_STATUSES: CrmMessageStatus[] = ['RECEIVED', 'QUEUED', 'SENT', 'DELIVERED', 'READ', 'FAILED']
 export const CRM_LEAD_CAPTURE_TYPES: CrmLeadCaptureType[] = ['WEB_FORM', 'META_LEAD_AD', 'WHATSAPP_INBOUND', 'MESSENGER_INBOUND', 'CHATBOT_START', 'MANUAL_IMPORT']
 
+export type CrmPipelineStageDef = {
+  key: string
+  label: string
+  color: string | null
+  sortOrder: number
+  kind: 'OPEN' | 'WON' | 'LOST' | 'CLOSED' | null
+}
+
+/// Estructura mínima del embudo de leads ("Pipeline de Oportunidades").
+export const DEFAULT_LEAD_PIPELINE_STAGES: CrmPipelineStageDef[] = [
+  { key: 'new_leads', label: 'Nuevos leads', color: '#64748b', sortOrder: 10, kind: 'OPEN' },
+  { key: 'contacted', label: 'Contactado', color: '#0ea5e9', sortOrder: 20, kind: 'OPEN' },
+  { key: 'qualified', label: 'Calificados', color: '#0f766e', sortOrder: 30, kind: 'OPEN' },
+  { key: 'call_scheduled', label: 'Llamada agendada', color: '#7c3aed', sortOrder: 40, kind: 'OPEN' },
+  { key: 'attended', label: 'Asistió', color: '#2563eb', sortOrder: 50, kind: 'OPEN' },
+  { key: 'no_show', label: 'No asistió', color: '#e11d48', sortOrder: 60, kind: 'OPEN' },
+  { key: 'proposal', label: 'Propuestas', color: '#d97706', sortOrder: 70, kind: 'OPEN' },
+  { key: 'negotiation', label: 'Negociación/Seguimiento', color: '#f59e0b', sortOrder: 80, kind: 'OPEN' },
+  { key: 'won', label: 'Ganado', color: '#16a34a', sortOrder: 90, kind: 'WON' },
+  { key: 'lost', label: 'Perdido', color: '#dc2626', sortOrder: 100, kind: 'LOST' },
+  { key: 'closed', label: 'Cerrado', color: '#334155', sortOrder: 110, kind: 'CLOSED' },
+]
+
+export function getDefaultLeadPipelineStages(): CrmPipelineStageDef[] {
+  return DEFAULT_LEAD_PIPELINE_STAGES.map((item) => ({ ...item }))
+}
+
+export function slugifyStageKey(value: unknown): string {
+  const base = normalizeString(value)
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+  return base || `stage_${Date.now().toString(36)}`
+}
+
+export function readPipelineStages(value: unknown): CrmPipelineStageDef[] {
+  let list: unknown = null
+  if (Array.isArray(value)) list = value
+  else if (isPlainObject(value) && Array.isArray((value as Record<string, unknown>).stages)) {
+    list = (value as Record<string, unknown>).stages
+  }
+  if (!Array.isArray(list)) return []
+
+  const stages: CrmPipelineStageDef[] = []
+  for (const item of list) {
+    if (!isPlainObject(item)) continue
+    const row = item as Record<string, unknown>
+    const label = normalizeString(row.label)
+    const rawKey = normalizeString(row.key)
+    if (!label && !rawKey) continue
+    const key = slugifyStageKey(rawKey || label)
+    const color = normalizeString(row.color) || null
+    const sortOrder = Number.isFinite(Number(row.sortOrder)) ? Number(row.sortOrder) : stages.length
+    const kindRaw = normalizeString(row.kind).toUpperCase()
+    const kind = (['OPEN', 'WON', 'LOST', 'CLOSED'].includes(kindRaw) ? kindRaw : null) as CrmPipelineStageDef['kind']
+    stages.push({ key, label: label || key, color, sortOrder, kind })
+  }
+
+  return stages.sort((left, right) => left.sortOrder - right.sortOrder)
+}
+
+export function inferLeadStageKeyFromLifecycle(lifecycle: unknown): string {
+  switch (normalizeString(lifecycle).toUpperCase()) {
+    case 'PENDING_REVIEW':
+    case 'NURTURING':
+      return 'contacted'
+    case 'QUALIFIED':
+      return 'qualified'
+    case 'SALES_ASSIGNED':
+      return 'call_scheduled'
+    case 'CONVERTED':
+      return 'closed'
+    case 'DISCARDED':
+    case 'DO_NOT_CONTACT':
+      return 'lost'
+    case 'NEW':
+    default:
+      return 'new_leads'
+  }
+}
+
 export type CrmStageSettingInput = {
   key: CrmOpportunityStage
   label: string

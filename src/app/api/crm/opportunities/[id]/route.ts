@@ -138,6 +138,8 @@ export async function PATCH(request: Request, context: RouteContext) {
     const explicitSedeId = normalizeString(body?.sedeId)
     const assignedToUserId = normalizeString(body?.assignedToUserId)
     const cotizacionId = normalizeString(body?.cotizacionId)
+    const pipelineId = normalizeString(body?.pipelineId)
+    const pipelineStageId = normalizeString(body?.pipelineStageId)
     const expectedValue = parseOptionalFloat(body?.expectedValue)
     const expectedCloseAt = parseOptionalDate(body?.expectedCloseAt)
     const lostReason = normalizeString(body?.lostReason)
@@ -174,6 +176,11 @@ export async function PATCH(request: Request, context: RouteContext) {
       if (denied) return denied
     }
 
+    if (pipelineId) {
+      const pipeline = await prisma.crmPipeline.findFirst({ where: { id: pipelineId, empresaId: access.empresaId }, select: { id: true } })
+      if (!pipeline) return NextResponse.json({ error: 'pipelineId inválido' }, { status: 400 })
+    }
+
     const nextStage = stage ?? current.stage
     const nextProbabilityPct = getStageProbabilityPct(nextStage)
     const row = await prisma.$transaction(async (tx) => {
@@ -190,6 +197,8 @@ export async function PATCH(request: Request, context: RouteContext) {
           ...(Object.prototype.hasOwnProperty.call(body ?? {}, 'cotizacionId') ? { cotizacionId: cotizacionId || null } : {}),
           ...(Object.prototype.hasOwnProperty.call(body ?? {}, 'sedeId') ? { sedeId: explicitSedeId || null } : {}),
           ...(Object.prototype.hasOwnProperty.call(body ?? {}, 'lostReason') ? { lostReason: lostReason || null } : {}),
+          ...(Object.prototype.hasOwnProperty.call(body ?? {}, 'pipelineId') ? { pipelineId: pipelineId || null } : {}),
+          ...(Object.prototype.hasOwnProperty.call(body ?? {}, 'pipelineStageId') ? { pipelineStageId: pipelineStageId || null } : {}),
           ...(stage === 'WON' ? { wonAt: current.wonAt ?? new Date(), lostAt: null } : {}),
           ...(stage === 'LOST' ? { lostAt: current.lostAt ?? new Date(), wonAt: null } : {}),
           ...(stage && stage !== 'WON' && stage !== 'LOST' ? { wonAt: null, lostAt: null } : {}),

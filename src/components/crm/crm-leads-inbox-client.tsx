@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { LayoutGrid, List, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { Funnel, LayoutGrid, List, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -24,6 +24,7 @@ import { CrmLeadsCards } from '@/components/crm/crm-leads-cards'
 import { CrmLeadsViewsTabs } from '@/components/crm/crm-leads-views-tabs'
 import { CrmNegotiationsTabs } from '@/components/crm/crm-negotiations-tabs'
 import { CrmLeadDetailPanel } from '@/components/crm/crm-lead-detail-panel'
+import { CrmFunnelChart, type FunnelStageDatum } from '@/components/crm/crm-funnel-chart'
 import type {
   CrmLeadFacets,
   CrmLeadOwner,
@@ -88,6 +89,22 @@ export function CrmLeadsInboxClient() {
     serviceInterest: '',
     source: 'OTRO',
   })
+  const [showFunnel, setShowFunnel] = useState(true)
+  const [funnel, setFunnel] = useState<{ stages: FunnelStageDatum[]; total: number }>({ stages: [], total: 0 })
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/crm/leads/funnel', { cache: 'no-store' })
+      .then((response) => response.json())
+      .then((payload: { success?: boolean; data?: { stages?: FunnelStageDatum[]; total?: number } }) => {
+        if (cancelled || !payload?.success) return
+        setFunnel({ stages: payload.data?.stages ?? [], total: payload.data?.total ?? 0 })
+      })
+      .catch(() => null)
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const query = useMemo(() => {
     const params = new URLSearchParams()
@@ -342,6 +359,9 @@ export function CrmLeadsInboxClient() {
               <LayoutGrid className="h-3.5 w-3.5" /> Cartas
             </button>
           </div>
+          <Button size="sm" variant="outline" onClick={() => setShowFunnel((current) => !current)}>
+            <Funnel className="h-3.5 w-3.5" /> Embudo
+          </Button>
           <Button size="sm" variant="outline" onClick={() => void loadLeads()} disabled={loading}>
             <RefreshCw className={loading ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} /> Actualizar
           </Button>
@@ -352,6 +372,19 @@ export function CrmLeadsInboxClient() {
       </div>
 
       <CrmNegotiationsTabs />
+
+      {showFunnel ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Pipeline de Oportunidades</h2>
+              <p className="text-xs text-slate-500">Embudo de leads con cantidad por etapa y % de actividad actual.</p>
+            </div>
+            <span className="shrink-0 text-xs font-medium text-slate-500">{funnel.total} leads</span>
+          </div>
+          <CrmFunnelChart stages={funnel.stages} total={funnel.total} />
+        </div>
+      ) : null}
 
       {error ? (
         <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</div>

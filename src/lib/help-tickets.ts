@@ -6,6 +6,8 @@ import type {
   HelpTicketType,
   Prisma,
 } from '@prisma/client'
+import { prisma } from '@/lib/prisma'
+import { getSuperAdminEmails } from '@/lib/super-admin'
 
 export const HELP_TICKET_STATUSES: HelpTicketStatus[] = [
   'NEW',
@@ -86,6 +88,37 @@ export function canAccessHelpTicket(
 ) {
   if (ticket.empresaId !== access.empresaId || ticket.sedeId !== access.sedeId) return false
   return isHelpTicketManager(access) || ticket.requesterId === access.userId || ticket.assignedToId === access.userId
+}
+
+export async function resolveHelpTicketDefaultAssignee(args: {
+  empresaId: string
+  sedeId: string
+  requesterId: string
+}): Promise<string | null> {
+  // 1) Super admin de la plataforma (SUPER_ADMIN_EMAILS / SUPER_ADMIN_EMAIL).
+  const superAdminEmails = getSuperAdminEmails()
+  if (superAdminEmails.length) {
+    const superAdmin = await prisma.user.findFirst({
+      where: { email: { in: superAdminEmails, mode: 'insensitive' } },
+      select: { id: true },
+      orderBy: { createdAt: 'asc' },
+    })
+    if (superAdmin && superAdmin.id !== args.requesterId) return superAdmin.id
+  }
+
+  // 2) Respaldo: administrador/gerente de la sede (nunca el propio solicitante).
+  const sedeAdmin = await prisma.sedeMembership.findFirst({
+    where: {
+      sedeId: args.sedeId,
+      role: { in: ['ADMIN', 'MANAGER'] },
+      userId: { not: args.requesterId },
+    },
+    select: { userId: true },
+    orderBy: [{ role: 'asc' }, { createdAt: 'asc' }],
+  })
+  if (sedeAdmin) return sedeAdmin.userId
+
+  return null
 }
 
 export function activityTypeForStatus(status: HelpTicketStatus): HelpTicketActivityType {

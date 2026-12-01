@@ -148,6 +148,8 @@ export async function POST(request: Request) {
     const assignedToUserId = normalizeString(body?.assignedToUserId)
     const cotizacionId = normalizeString(body?.cotizacionId)
     const explicitSedeId = normalizeString(body?.sedeId)
+    const pipelineId = normalizeString(body?.pipelineId)
+    const pipelineStageId = normalizeString(body?.pipelineStageId)
     const expectedValue = parseOptionalFloat(body?.expectedValue)
     const expectedCloseAt = parseOptionalDate(body?.expectedCloseAt)
 
@@ -189,6 +191,11 @@ export async function POST(request: Request) {
       }
     }
 
+    if (pipelineId) {
+      const pipeline = await prisma.crmPipeline.findFirst({ where: { id: pipelineId, empresaId: access.empresaId }, select: { id: true } })
+      if (!pipeline) return NextResponse.json({ error: 'pipelineId inválido' }, { status: 400 })
+    }
+
     const finalSedeId = explicitSedeId || lead?.sedeId || cliente?.sedeId || ''
     if (finalSedeId) {
       const denied = await assertCrmCapabilitySedeAccess({ sedeId: finalSedeId, empresaId: access.empresaId, domain: 'CAPTACION', subdomain: 'OPPORTUNITIES', action: 'CREATE' })
@@ -205,6 +212,8 @@ export async function POST(request: Request) {
           stage,
           leadId: leadId || null,
           clienteId: clienteId || null,
+          pipelineId: pipelineId || null,
+          pipelineStageId: pipelineStageId || null,
           expectedValue: expectedValue ?? 0,
           probabilityPct: getStageProbabilityPct(stage),
           expectedCloseAt: expectedCloseAt ?? null,

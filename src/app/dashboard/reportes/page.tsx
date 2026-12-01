@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { CrmFunnelChart, type FunnelStageDatum } from '@/components/crm/crm-funnel-chart';
 import {
   Bar,
   BarChart,
@@ -38,6 +39,7 @@ import {
   FileImage,
   FileSpreadsheet,
   FileText,
+  Funnel,
   GripVertical,
   LayoutGrid,
   LineChart as LineChartIcon,
@@ -226,8 +228,8 @@ type SedeOption = {
 };
 
 type GroupBy = 'dia' | 'mes' | 'año';
-type WidgetSource = 'ventas' | 'ordenes' | 'cotizaciones' | 'clientes' | 'compras' | 'documentos' | 'topClientes' | 'inventarioInteligencia' | 'crmInteligencia' | 'contabilidadInteligencia' | 'ventasInteligencia' | 'comprasInteligencia' | 'operacionesInteligencia' | 'snapshotsInteligencia';
-type WidgetView = 'kpi' | 'list' | 'bar' | 'pie' | 'line';
+type WidgetSource = 'ventas' | 'ordenes' | 'cotizaciones' | 'clientes' | 'compras' | 'documentos' | 'topClientes' | 'inventarioInteligencia' | 'crmInteligencia' | 'contabilidadInteligencia' | 'ventasInteligencia' | 'comprasInteligencia' | 'operacionesInteligencia' | 'snapshotsInteligencia' | 'leadsFunnel';
+type WidgetView = 'kpi' | 'list' | 'bar' | 'pie' | 'line' | 'funnel';
 type KpiMetric = 'ventasTotales' | 'ordenesTrabajo' | 'cotizacionesTotales' | 'clientesActivos';
 type ExportFormat = 'excel' | 'csv' | 'pdf' | 'png' | 'jpg';
 type ExportLayout = 'dashboard' | 'list';
@@ -454,6 +456,13 @@ const WIDGET_CATALOG: WidgetCatalogItem[] = [
     accentClass: 'from-fuchsia-500/20 to-fuchsia-100',
   },
   {
+    source: 'leadsFunnel',
+    title: 'Embudo de leads',
+    description: 'Pipeline de Oportunidades: etapas apiladas con cantidad y % de actividad por estado.',
+    supportedViews: ['funnel'],
+    accentClass: 'from-orange-500/20 to-orange-100',
+  },
+  {
     source: 'contabilidadInteligencia',
     title: 'Contabilidad inteligente',
     description: 'Aprovecha KPIs y alertas financieras del motor para reportería ejecutiva.',
@@ -582,7 +591,9 @@ function defaultWidgetWidth(view: WidgetView) {
 }
 
 function defaultWidgetHeight(view: WidgetView) {
-  return view === 'kpi' ? 176 : 320;
+  if (view === 'kpi') return 176;
+  if (view === 'funnel') return 460;
+  return 320;
 }
 
 function clampWidgetWidth(value: number | undefined, view: WidgetView) {
@@ -654,8 +665,8 @@ function normalizeTemplate(value: unknown, fallback: ReportTemplate): ReportTemp
 
 function normalizeWidget(value: unknown, fallback: ReportWidget): ReportWidget {
   if (!isPlainObject(value)) return fallback;
-  const view = value.view === 'list' || value.view === 'bar' || value.view === 'pie' || value.view === 'line' ? value.view : 'kpi';
-  const source = value.source === 'ordenes' || value.source === 'cotizaciones' || value.source === 'clientes' || value.source === 'compras' || value.source === 'documentos' || value.source === 'topClientes' || value.source === 'inventarioInteligencia' || value.source === 'crmInteligencia' || value.source === 'contabilidadInteligencia' || value.source === 'ventasInteligencia' || value.source === 'comprasInteligencia' || value.source === 'operacionesInteligencia' || value.source === 'snapshotsInteligencia' ? value.source : 'ventas';
+  const view = value.view === 'list' || value.view === 'bar' || value.view === 'pie' || value.view === 'line' || value.view === 'funnel' ? value.view : 'kpi';
+  const source = value.source === 'ordenes' || value.source === 'cotizaciones' || value.source === 'clientes' || value.source === 'compras' || value.source === 'documentos' || value.source === 'topClientes' || value.source === 'inventarioInteligencia' || value.source === 'crmInteligencia' || value.source === 'contabilidadInteligencia' || value.source === 'ventasInteligencia' || value.source === 'comprasInteligencia' || value.source === 'operacionesInteligencia' || value.source === 'snapshotsInteligencia' || value.source === 'leadsFunnel' ? value.source : 'ventas';
   const metric = value.metric === 'ordenesTrabajo' || value.metric === 'cotizacionesTotales' || value.metric === 'clientesActivos' ? value.metric : value.metric === 'ventasTotales' ? 'ventasTotales' : fallback.metric;
   return {
     id: typeof value.id === 'string' && value.id.trim() ? value.id : fallback.id,
@@ -742,6 +753,8 @@ function viewLabel(view: WidgetView) {
       return 'Circular';
     case 'line':
       return 'Línea';
+    case 'funnel':
+      return 'Embudo';
     default:
       return 'KPI';
   }
@@ -1127,6 +1140,7 @@ export default function ReportesPage() {
   const [ordenesFiltradas, setOrdenesFiltradas] = useState<OrdenAPI[]>([]);
   const [cotizacionesFiltradas, setCotizacionesFiltradas] = useState<CotizacionResumen[]>([]);
   const [crmInsights, setCrmInsights] = useState<DecisionResult | null>(null);
+  const [leadsFunnel, setLeadsFunnel] = useState<{ stages: FunnelStageDatum[]; total: number }>({ stages: [], total: 0 });
   const [inventoryInsights, setInventoryInsights] = useState<DecisionResult | null>(null);
   const [financeInsights, setFinanceInsights] = useState<DecisionResult | null>(null);
   const [snapshotHistory, setSnapshotHistory] = useState<SnapshotItem[]>([]);
@@ -1205,6 +1219,17 @@ export default function ReportesPage() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/crm/leads/funnel', { signal: controller.signal, cache: 'no-store' })
+      .then((response) => response.json())
+      .then((payload: { success?: boolean; data?: { stages?: FunnelStageDatum[]; total?: number } }) => {
+        if (payload?.success) setLeadsFunnel({ stages: payload.data?.stages ?? [], total: payload.data?.total ?? 0 });
+      })
+      .catch(() => null);
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
@@ -2234,7 +2259,9 @@ export default function ReportesPage() {
           <CardTitle className="text-base text-slate-950">{widget.title}</CardTitle>
         </CardHeader>
         <CardContent className={compact ? 'px-4 pb-4' : 'px-5 pb-5'}>
-          {chartEmpty ? (
+          {widget.view === 'funnel' ? (
+            <CrmFunnelChart stages={leadsFunnel.stages} total={leadsFunnel.total} />
+          ) : chartEmpty ? (
             <div className="rounded-2xl border border-dashed border-slate-200 px-4 py-10 text-sm text-slate-500">Sin datos suficientes para la visualización.</div>
           ) : (
             <div style={{ height: `${chartHeight}px` }}>
@@ -2533,7 +2560,7 @@ export default function ReportesPage() {
                 <div className="mt-4 flex flex-wrap gap-2">
                   {item.supportedViews.map((view) => (
                     <Button key={`${item.source}-${view}`} type="button" variant="outline" size="sm" onClick={() => addWidget(item.source, view)}>
-                      {view === 'list' ? <List className="mr-1.5 h-3.5 w-3.5" /> : view === 'bar' ? <LayoutGrid className="mr-1.5 h-3.5 w-3.5" /> : view === 'pie' ? <PieChartIcon className="mr-1.5 h-3.5 w-3.5" /> : view === 'line' ? <LineChartIcon className="mr-1.5 h-3.5 w-3.5" /> : <Plus className="mr-1.5 h-3.5 w-3.5" />}
+                      {view === 'list' ? <List className="mr-1.5 h-3.5 w-3.5" /> : view === 'bar' ? <LayoutGrid className="mr-1.5 h-3.5 w-3.5" /> : view === 'pie' ? <PieChartIcon className="mr-1.5 h-3.5 w-3.5" /> : view === 'line' ? <LineChartIcon className="mr-1.5 h-3.5 w-3.5" /> : view === 'funnel' ? <Funnel className="mr-1.5 h-3.5 w-3.5" /> : <Plus className="mr-1.5 h-3.5 w-3.5" />}
                       {viewLabel(view)}
                     </Button>
                   ))}

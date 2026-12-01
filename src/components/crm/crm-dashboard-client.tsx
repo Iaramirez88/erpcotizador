@@ -35,7 +35,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { ArrowUpRight, Bot, CircleDot, FileText, GripVertical, MessageCircle, PhoneCall, Plus } from 'lucide-react'
+import { ArrowUpRight, Bot, CircleDot, FileText, GripVertical, MessageCircle, PhoneCall, Plus, Settings2, Trash2 } from 'lucide-react'
 import { CrmLinkedFilesPanel } from '@/components/crm/crm-linked-files-panel'
 import { ORIGIN_BRAND_LOGOS } from '@/components/crm/crm-brand-logos'
 import { CrmNegotiationsPageHeader } from '@/components/crm/crm-negotiations-page-header'
@@ -43,452 +43,72 @@ import { CrmNegotiationsTabs } from '@/components/crm/crm-negotiations-tabs'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { type CrmOriginKey, getCrmOriginMeta } from '@/lib/crm-origin'
 
-type LeadStatus = 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'LOST' | 'CONVERTED'
-type LeadSource = 'WEB' | 'REFERIDO' | 'WHATSAPP' | 'LLAMADA' | 'IMPORT' | 'OTRO'
-type OpportunityStage = 'NEW' | 'QUALIFIED' | 'PROPOSAL' | 'NEGOTIATION' | 'WON' | 'LOST'
-type TaskStatus = 'OPEN' | 'IN_PROGRESS' | 'DONE' | 'CANCELED'
-type TaskPriority = 'LOW' | 'NORMAL' | 'HIGH'
-type ProductServiceOption = 'ERP + CRM' | 'Página web' | 'Ecommerce' | 'SEO / Posicionamiento' | 'Google Ads' | 'Diseño gráfico' | 'Artículos publicitarios' | 'Dotaciones' | 'Impresión' | 'Otro'
-type NextActionOption = 'Llamar' | 'Enviar WhatsApp' | 'Enviar correo' | 'Agendar reunión' | 'Preparar propuesta' | 'Presentar propuesta' | 'Hacer seguimiento' | 'Otro'
+import {
+  LEAD_SOURCE_OPTIONS,
+  LEAD_STATUS_OPTIONS,
+  DEFAULT_STAGE_SETTINGS,
+  TASK_STATUS_OPTIONS,
+  TASK_PRIORITY_OPTIONS,
+  PRODUCT_SERVICE_OPTIONS,
+  NEXT_ACTION_OPTIONS,
+  DEFAULT_STAGE_BY_CREATION,
+  STAGE_PROBABILITY_MAP,
+  OPPORTUNITY_PRODUCT_PREFIX,
+  OPPORTUNITY_NOTES_PREFIX,
+  STAGE_COLOR_PALETTES,
+  normalizeStageSettings,
+  formatMoney,
+  formatDate,
+  summarizeOpportunityNeed,
+  getStageProbabilityPct,
+  normalizeCurrencyInput,
+  formatCurrencyInput,
+  formatLeadPhonePreview,
+  formatLeadOptionLabel,
+  resolveProductServiceLabel,
+  resolveNextActionLabel,
+  buildOpportunityTitleSuggestion,
+  buildOpportunityDescription,
+  parseOpportunityDescription,
+  withAlpha,
+  getReadableTextColor,
+  applyStagePalette,
+  detectStagePaletteId,
+  getInitials,
+  getLeadSourceFallbackMeta,
+  getOriginTone,
+  OriginBadge,
+  getDaysToCloseLabel,
+  getProbabilitySurface,
+  getOpportunityScore,
+  getOpportunityRiskMeta,
+  getLeadFollowUpPriority,
+  normalizeLeadMatchValue,
+  normalizeLeadPhone,
+  requestJson,
+} from './crm-dashboard-shared'
 
-type StageSetting = {
-  key: OpportunityStage
-  label: string
-  color?: string | null
-  sortOrder: number
-}
+import type {
+  LeadStatus,
+  LeadSource,
+  OpportunityStage,
+  TaskStatus,
+  TaskPriority,
+  ProductServiceOption,
+  NextActionOption,
+  StageSetting,
+  PipelineStageDef,
+  StagePalette,
+  Lead,
+  Opportunity,
+  Task,
+  JsonResponse,
+  Assignee,
+  LeadDetail,
+  OpportunityDetail,
+  PipelineRow,
+} from './crm-dashboard-shared'
 
-type StagePalette = {
-  id: string
-  label: string
-  description: string
-  colors: Record<OpportunityStage, string>
-}
-
-type Lead = {
-  id: string
-  nombre: string
-  empresaNombre?: string | null
-  documento?: string | null
-  email?: string | null
-  telefono?: string | null
-  celular?: string | null
-  status: LeadStatus
-  source: LeadSource
-  originKey?: CrmOriginKey
-  originLabel?: string
-  ciudad?: string | null
-  lastActivityAt?: string | null
-  createdAt: string
-  ownerUser?: { id: string; name?: string | null; email?: string | null } | null
-  convertedCliente?: { id: string; nombre: string; documento: string } | null
-  _count?: { opportunities: number; activities: number; tasks: number }
-}
-
-type Opportunity = {
-  id: string
-  title: string
-  stage: OpportunityStage
-  expectedValue: number
-  probabilityPct: number
-  expectedCloseAt?: string | null
-  updatedAt: string
-  originKey?: CrmOriginKey
-  originLabel?: string
-  lead?: { id: string; nombre: string; status: LeadStatus; source?: LeadSource } | null
-  cliente?: { id: string; nombre: string; documento: string } | null
-  cotizacion?: { id: string; numero: string; estado: string; total: number } | null
-  assignedTo?: { id: string; name?: string | null; email?: string | null } | null
-  _count?: { activities: number; tasks: number }
-}
-
-type Task = {
-  id: string
-  title: string
-  description?: string | null
-  status: TaskStatus
-  priority: TaskPriority
-  originKey?: CrmOriginKey | null
-  originLabel?: string | null
-  dueAt?: string | null
-  completedAt?: string | null
-  createdAt: string
-  leadId?: string | null
-  opportunityId?: string | null
-  assignedTo?: { id: string; name?: string | null; email?: string | null } | null
-  lead?: { id: string; nombre: string; source?: LeadSource; originKey?: CrmOriginKey | null; originLabel?: string | null } | null
-  opportunity?: { id: string; title: string; stage: OpportunityStage } | null
-}
-
-type JsonResponse<T> = { success?: boolean; data?: T; error?: string }
-
-type Assignee = {
-  id: string
-  name?: string | null
-  email?: string | null
-}
-
-type LeadDetail = Lead & {
-  notes?: string | null
-}
-
-type OpportunityDetail = Opportunity & {
-  description?: string | null
-}
-
-type PipelineRow = {
-  id: string
-  name: string
-  description?: string | null
-  isDefault?: boolean
-  active?: boolean
-  opportunitiesCount?: number
-}
-
-const LEAD_SOURCE_OPTIONS: LeadSource[] = ['WEB', 'REFERIDO', 'WHATSAPP', 'LLAMADA', 'IMPORT', 'OTRO']
-const LEAD_STATUS_OPTIONS: LeadStatus[] = ['NEW', 'CONTACTED', 'QUALIFIED', 'LOST', 'CONVERTED']
-const DEFAULT_STAGE_SETTINGS: StageSetting[] = [
-  { key: 'NEW', label: 'Nuevo', color: '#64748b', sortOrder: 10 },
-  { key: 'QUALIFIED', label: 'Calificada', color: '#0f766e', sortOrder: 20 },
-  { key: 'PROPOSAL', label: 'Propuesta', color: '#2563eb', sortOrder: 30 },
-  { key: 'NEGOTIATION', label: 'Negociación', color: '#d97706', sortOrder: 40 },
-  { key: 'WON', label: 'Ganada', color: '#16a34a', sortOrder: 50 },
-  { key: 'LOST', label: 'Perdida', color: '#dc2626', sortOrder: 60 },
-]
-const TASK_STATUS_OPTIONS: TaskStatus[] = ['OPEN', 'DONE', 'CANCELED']
-const TASK_PRIORITY_OPTIONS: TaskPriority[] = ['LOW', 'NORMAL', 'HIGH']
-const PRODUCT_SERVICE_OPTIONS: ProductServiceOption[] = ['ERP + CRM', 'Página web', 'Ecommerce', 'SEO / Posicionamiento', 'Google Ads', 'Diseño gráfico', 'Artículos publicitarios', 'Dotaciones', 'Impresión', 'Otro']
-const NEXT_ACTION_OPTIONS: NextActionOption[] = ['Llamar', 'Enviar WhatsApp', 'Enviar correo', 'Agendar reunión', 'Preparar propuesta', 'Presentar propuesta', 'Hacer seguimiento', 'Otro']
-const DEFAULT_STAGE_BY_CREATION: OpportunityStage = 'NEW'
-const STAGE_PROBABILITY_MAP: Record<OpportunityStage, number> = {
-  NEW: 10,
-  QUALIFIED: 30,
-  PROPOSAL: 60,
-  NEGOTIATION: 80,
-  WON: 100,
-  LOST: 0,
-}
-const OPPORTUNITY_PRODUCT_PREFIX = 'Producto/Servicio:'
-const OPPORTUNITY_NOTES_PREFIX = 'Notas iniciales:'
-const STAGE_COLOR_PALETTES: StagePalette[] = [
-  {
-    id: 'clasico',
-    label: 'Clásica',
-    description: 'Tonos firmes y separados para lectura rápida.',
-    colors: {
-      NEW: '#334155',
-      QUALIFIED: '#0f766e',
-      PROPOSAL: '#1d4ed8',
-      NEGOTIATION: '#b45309',
-      WON: '#15803d',
-      LOST: '#b91c1c',
-    },
-  },
-  {
-    id: 'ejecutiva',
-    label: 'Ejecutiva',
-    description: 'Más sobria, útil para equipos que quieren menor saturación.',
-    colors: {
-      NEW: '#475569',
-      QUALIFIED: '#0369a1',
-      PROPOSAL: '#4338ca',
-      NEGOTIATION: '#c2410c',
-      WON: '#166534',
-      LOST: '#991b1b',
-    },
-  },
-  {
-    id: 'vibrante',
-    label: 'Vibrante',
-    description: 'Mayor contraste para distinguir columnas de inmediato.',
-    colors: {
-      NEW: '#1f2937',
-      QUALIFIED: '#0d9488',
-      PROPOSAL: '#2563eb',
-      NEGOTIATION: '#ea580c',
-      WON: '#16a34a',
-      LOST: '#dc2626',
-    },
-  },
-  {
-    id: 'pastel-firme',
-    label: 'Pastel firme',
-    description: 'Color diferenciable con un look más suave.',
-    colors: {
-      NEW: '#64748b',
-      QUALIFIED: '#0f766e',
-      PROPOSAL: '#4f46e5',
-      NEGOTIATION: '#d97706',
-      WON: '#059669',
-      LOST: '#e11d48',
-    },
-  },
-]
-
-function normalizeStageSettings(stageSettings: StageSetting[] | null | undefined) {
-  const source = Array.isArray(stageSettings) && stageSettings.length ? stageSettings : DEFAULT_STAGE_SETTINGS
-  const uniqueStages = new Map<OpportunityStage, StageSetting>()
-
-  for (const stage of [...source].sort((left, right) => left.sortOrder - right.sortOrder)) {
-    if (!uniqueStages.has(stage.key)) {
-      uniqueStages.set(stage.key, stage)
-    }
-  }
-
-  return Array.from(uniqueStages.values())
-}
-
-function formatMoney(value: number | null | undefined, locale: string) {
-  const amount = typeof value === 'number' ? value : 0
-  try {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(amount)
-  } catch {
-    return String(amount)
-  }
-}
-
-function formatDate(value: string | null | undefined, locale: string, fallback: string) {
-  if (!value) return fallback
-  try {
-    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
-  } catch {
-    return String(value)
-  }
-}
-
-function summarizeOpportunityNeed(notes: string | null | undefined) {
-  const normalized = (notes || '').replace(/\s+/g, ' ').trim()
-  if (!normalized) return ''
-  const firstChunk = normalized.split(/[.!?]/).map((item) => item.trim()).find(Boolean) || normalized
-  return firstChunk.slice(0, 72).trim()
-}
-
-function getStageProbabilityPct(stage: OpportunityStage) {
-  return STAGE_PROBABILITY_MAP[stage] ?? 0
-}
-
-function normalizeCurrencyInput(value: string) {
-  const digits = value.replace(/[^\d]+/g, '')
-  if (!digits) return '0'
-  return digits.replace(/^0+(?=\d)/, '') || '0'
-}
-
-function formatCurrencyInput(value: string, locale: string) {
-  return formatMoney(Number(normalizeCurrencyInput(value)), locale)
-}
-
-function formatLeadPhonePreview(value: string | null | undefined) {
-  const digits = normalizeLeadPhone(value)
-  if (!digits) return ''
-  if (digits.length === 10) return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`
-  if (digits.length === 7) return `${digits.slice(0, 3)} ${digits.slice(3)}`
-  return digits
-}
-
-function formatLeadOptionLabel(lead: Lead) {
-  const company = (lead.empresaNombre || '').trim()
-  const contact = lead.nombre.trim()
-  const phone = formatLeadPhonePreview(lead.celular || lead.telefono)
-  const companySegment = company && company.toLowerCase() !== contact.toLowerCase() ? `${company} — ` : ''
-  const trailingSegment = phone || lead.email || 'Sin teléfono'
-  return `${companySegment}${contact} — ${trailingSegment}`
-}
-
-function resolveProductServiceLabel(productService: ProductServiceOption | '', productServiceOther: string) {
-  if (productService === 'Otro') return productServiceOther.trim()
-  return productService
-}
-
-function resolveNextActionLabel(nextAction: NextActionOption | '', nextActionOther: string) {
-  if (nextAction === 'Otro') return nextActionOther.trim()
-  return nextAction
-}
-
-function buildOpportunityTitleSuggestion(args: { lead: Lead | null; productOrService: string }) {
-  const productOrService = args.productOrService.trim()
-  if (!productOrService || !args.lead) return ''
-  const company = (args.lead.empresaNombre || '').trim()
-  const contact = args.lead.nombre.trim()
-  const counterparty = company || contact
-  return counterparty ? `${productOrService} - ${counterparty}` : productOrService
-}
-
-function buildOpportunityDescription(args: { productOrService: string; notes: string }) {
-  const parts = [`${OPPORTUNITY_PRODUCT_PREFIX} ${args.productOrService.trim()}`]
-  const notes = args.notes.trim()
-  if (notes) {
-    parts.push('', OPPORTUNITY_NOTES_PREFIX, notes)
-  }
-  return parts.join('\n')
-}
-
-function parseOpportunityDescription(value: string | null | undefined) {
-  const raw = (value || '').trim()
-  if (!raw) return { productOrService: '', notes: '' }
-
-  const lines = raw.split(/\r?\n/)
-  const firstLine = lines[0]?.trim() || ''
-  if (!firstLine.startsWith(OPPORTUNITY_PRODUCT_PREFIX)) {
-    return { productOrService: '', notes: raw }
-  }
-
-  const productOrService = firstLine.slice(OPPORTUNITY_PRODUCT_PREFIX.length).trim()
-  const notesStartIndex = lines.findIndex((line) => line.trim() === OPPORTUNITY_NOTES_PREFIX)
-  const notes = notesStartIndex >= 0
-    ? lines.slice(notesStartIndex + 1).join('\n').trim()
-    : lines.slice(1).join('\n').trim()
-
-  return { productOrService, notes }
-}
-
-function withAlpha(color: string | null | undefined, alphaHex: string, fallback: string) {
-  const raw = typeof color === 'string' ? color.trim() : ''
-  if (/^#[0-9a-fA-F]{6}$/.test(raw)) return `${raw}${alphaHex}`
-  return fallback
-}
-
-function getReadableTextColor(color: string | null | undefined) {
-  const raw = typeof color === 'string' ? color.trim() : ''
-  if (!/^#[0-9a-fA-F]{6}$/.test(raw)) return '#ffffff'
-  const red = parseInt(raw.slice(1, 3), 16)
-  const green = parseInt(raw.slice(3, 5), 16)
-  const blue = parseInt(raw.slice(5, 7), 16)
-  const brightness = ((red * 299) + (green * 587) + (blue * 114)) / 1000
-  return brightness > 160 ? '#0f172a' : '#ffffff'
-}
-
-function applyStagePalette(stageList: StageSetting[], palette: StagePalette) {
-  return stageList.map((stage) => ({
-    ...stage,
-    color: palette.colors[stage.key] || stage.color || '#64748b',
-  }))
-}
-
-function detectStagePaletteId(stageList: StageSetting[]) {
-  for (const palette of STAGE_COLOR_PALETTES) {
-    const matches = stageList.every((stage) => (stage.color || '').toLowerCase() === (palette.colors[stage.key] || '').toLowerCase())
-    if (matches) return palette.id
-  }
-  return 'custom'
-}
-
-function getInitials(value: string | null | undefined) {
-  const source = (value || '').trim()
-  if (!source) return 'CRM'
-  const parts = source.split(/\s+/).filter(Boolean)
-  return parts.slice(0, 2).map((item) => item[0]?.toUpperCase() || '').join('') || 'CRM'
-}
-
-function getLeadSourceFallbackMeta(source: LeadSource) {
-  return getCrmOriginMeta({ source })
-}
-
-function getOriginTone(originKey: CrmOriginKey) {
-  if (originKey === 'EMAIL_GMAIL' || originKey === 'EMAIL_OUTLOOK') return 'bg-amber-100 text-amber-800'
-  if (originKey === 'CHATBOT_WEB') return 'bg-emerald-100 text-emerald-800'
-  if (originKey === 'FORM_WEB') return 'bg-sky-100 text-sky-800'
-  if (originKey === 'WHATSAPP') return 'bg-green-100 text-green-800'
-  if (originKey === 'LEAD_TIKTOK' || originKey === 'LEAD_YOUTUBE' || originKey === 'MESSENGER_FACEBOOK' || originKey === 'INSTAGRAM_DM') return 'bg-fuchsia-100 text-fuchsia-800'
-  if (originKey === 'PHONE_CALL') return 'bg-orange-100 text-orange-800'
-  if (originKey === 'REFERRAL') return 'bg-violet-100 text-violet-800'
-  if (originKey === 'IMPORT') return 'bg-slate-200 text-slate-800'
-  return 'bg-slate-100 text-slate-700'
-}
-
-function OriginBadge({ originKey, label }: { originKey: CrmOriginKey; label: string }) {
-  const BrandLogo = ORIGIN_BRAND_LOGOS[originKey]
-  const Icon = BrandLogo ?? (originKey === 'FORM_WEB'
-    ? FileText
-    : originKey === 'CHATBOT_WEB'
-      ? Bot
-      : originKey === 'PHONE_CALL'
-        ? PhoneCall
-        : MessageCircle)
-
-  return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide ${getOriginTone(originKey)}`}>
-      <Icon className="h-3.5 w-3.5" />
-      {label}
-    </span>
-  )
-}
-
-function getDaysToCloseLabel(value: string | null | undefined, locale: string) {
-  if (!value) return 'Sin fecha de cierre'
-  const target = new Date(value)
-  if (Number.isNaN(target.getTime())) return formatDate(value, locale, 'Sin fecha')
-  const now = new Date()
-  const diffDays = Math.ceil((target.getTime() - now.getTime()) / 86400000)
-  if (diffDays < 0) return `Vencida hace ${Math.abs(diffDays)} d`
-  if (diffDays === 0) return 'Cierra hoy'
-  if (diffDays === 1) return 'Cierra mañana'
-  return `Cierra en ${diffDays} d`
-}
-
-function getProbabilitySurface(probabilityPct: number) {
-  if (probabilityPct >= 75) return 'bg-emerald-50 text-emerald-700 border-emerald-200'
-  if (probabilityPct >= 45) return 'bg-amber-50 text-amber-700 border-amber-200'
-  return 'bg-slate-100 text-slate-700 border-slate-200'
-}
-
-function getOpportunityScore(opportunity: Opportunity) {
-  let score = 0
-  if (opportunity.probabilityPct >= 70) score += 35
-  else if (opportunity.probabilityPct >= 45) score += 20
-  else score += 8
-
-  if ((opportunity.expectedValue || 0) >= 10000000) score += 25
-  else if ((opportunity.expectedValue || 0) >= 3000000) score += 16
-  else if ((opportunity.expectedValue || 0) > 0) score += 8
-
-  if (opportunity.cotizacion?.id) score += 15
-  if ((opportunity._count?.activities || 0) >= 3) score += 10
-  if ((opportunity._count?.tasks || 0) >= 1) score += 5
-
-  if (opportunity.expectedCloseAt) {
-    const closeTime = new Date(opportunity.expectedCloseAt).getTime()
-    const diffDays = Math.ceil((closeTime - Date.now()) / 86400000)
-    if (!Number.isNaN(diffDays) && diffDays <= 7) score += 10
-  }
-
-  return Math.max(0, Math.min(100, score))
-}
-
-function getOpportunityRiskMeta(opportunity: Opportunity) {
-  const score = getOpportunityScore(opportunity)
-  const updatedAt = new Date(opportunity.updatedAt).getTime()
-  const stale = !Number.isNaN(updatedAt) && updatedAt < (Date.now() - (1000 * 60 * 60 * 24 * 5))
-  const overdue = opportunity.expectedCloseAt ? new Date(opportunity.expectedCloseAt).getTime() < Date.now() : false
-
-  if (overdue || (opportunity.probabilityPct < 45 && stale)) {
-    return { label: 'Riesgo alto', className: 'border-rose-200 bg-rose-50 text-rose-700' }
-  }
-  if (score >= 70 && !stale) {
-    return { label: 'Saludable', className: 'border-emerald-200 bg-emerald-50 text-emerald-700' }
-  }
-  return { label: 'Riesgo medio', className: 'border-amber-200 bg-amber-50 text-amber-700' }
-}
-
-function getLeadFollowUpPriority(lead: Lead) {
-  const lastTouch = new Date(lead.lastActivityAt || lead.createdAt).getTime()
-  const daysWithoutTouch = Number.isNaN(lastTouch) ? 0 : Math.max(0, Math.floor((Date.now() - lastTouch) / 86400000))
-  if (daysWithoutTouch >= 5) return 'alta'
-  if (daysWithoutTouch >= 2) return 'media'
-  return 'baja'
-}
-
-function normalizeLeadMatchValue(value: string | null | undefined) {
-  return (value || '').trim().toLowerCase()
-}
-
-function normalizeLeadPhone(value: string | null | undefined) {
-  return (value || '').replace(/[^\d]+/g, '')
-}
-
-async function requestJson<T>(url: string, init?: RequestInit): Promise<JsonResponse<T>> {
-  const res = await fetch(url, init)
-  return (await res.json().catch(() => ({}))) as JsonResponse<T>
-}
 
 type CrmDashboardClientProps = {
   initialTab?: 'leads' | 'opportunities' | 'tasks'
@@ -514,8 +134,8 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
   const [opportunityView, setOpportunityView] = useState<'list' | 'pipeline'>(props?.initialOpportunityView ?? (isFocusedOpportunities ? 'pipeline' : 'list'))
   const [focusedOpportunityTab, setFocusedOpportunityTab] = useState<'filters' | 'list'>('filters')
   const [draggingOpportunityId, setDraggingOpportunityId] = useState<string | null>(null)
-  const [draggingOpportunityStage, setDraggingOpportunityStage] = useState<OpportunityStage | null>(null)
-  const [dragTargetStage, setDragTargetStage] = useState<OpportunityStage | null>(null)
+  const [draggingOpportunityStage, setDraggingOpportunityStage] = useState<string | null>(null)
+  const [dragTargetStage, setDragTargetStage] = useState<string | null>(null)
   const [dragTargetOpportunityId, setDragTargetOpportunityId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -555,6 +175,13 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
   const [savingTask, setSavingTask] = useState(false)
   const [savingStages, setSavingStages] = useState(false)
   const [stageDrafts, setStageDrafts] = useState<StageSetting[]>(DEFAULT_STAGE_SETTINGS)
+  const [activePipelineId, setActivePipelineId] = useState<string | null>(null)
+  const [activePipelineStages, setActivePipelineStages] = useState<PipelineStageDef[]>([])
+  const [pipelineStageDialogOpen, setPipelineStageDialogOpen] = useState(false)
+  const [pipelineStageDrafts, setPipelineStageDrafts] = useState<PipelineStageDef[]>([])
+  const [savingPipelineStages, setSavingPipelineStages] = useState(false)
+  const [oppDateFrom, setOppDateFrom] = useState('')
+  const [oppDateTo, setOppDateTo] = useState('')
   const [opportunityDealOpen, setOpportunityDealOpen] = useState(false)
   const [opportunityDealLoading, setOpportunityDealLoading] = useState(false)
   const [activeOpportunityDetail, setActiveOpportunityDetail] = useState<OpportunityDetail | null>(null)
@@ -582,6 +209,8 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
     productService: '' as ProductServiceOption | '',
     productServiceOther: '',
     stage: DEFAULT_STAGE_BY_CREATION as OpportunityStage,
+    pipelineId: '',
+    pipelineStageId: '',
     leadId: '',
     expectedValue: '0',
     probabilityPct: String(getStageProbabilityPct(DEFAULT_STAGE_BY_CREATION)),
@@ -652,6 +281,11 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
   useEffect(() => {
     void loadData()
   }, [loadData])
+
+  useEffect(() => {
+    void loadPipelines()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     if (isFocusedOpportunities || isFocusedTasks) return
@@ -725,10 +359,44 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
   const getStageColor = (stage: OpportunityStage) => stageMap.get(stage)?.color || null
   const currentOpportunityStageFilterLabel = opportunityStageFilter === 'ALL' ? 'Todas' : getStageLabel(opportunityStageFilter)
 
+  const filteredOpportunities = useMemo(() => {
+    return opportunities.filter((row) => {
+      const updatedAt = new Date(row.updatedAt).getTime()
+      if (oppDateFrom && updatedAt < new Date(oppDateFrom).getTime()) return false
+      if (oppDateTo) {
+        const to = new Date(oppDateTo)
+        to.setHours(23, 59, 59, 999)
+        if (updatedAt > to.getTime()) return false
+      }
+      return true
+    })
+  }, [opportunities, oppDateFrom, oppDateTo])
+
   const opportunitiesByStage = useMemo(() => {
+    const boardActive = activePipelineStages.length > 0
+
+    if (boardActive) {
+      return activePipelineStages.map((stage, index) => {
+        const items = filteredOpportunities
+          .filter((row) => {
+            const key = row.pipelineStageId || ''
+            if (key) return key === stage.key
+            return index === 0
+          })
+          .sort((left, right) => {
+            const leftClose = left.expectedCloseAt ? new Date(left.expectedCloseAt).getTime() : Number.MAX_SAFE_INTEGER
+            const rightClose = right.expectedCloseAt ? new Date(right.expectedCloseAt).getTime() : Number.MAX_SAFE_INTEGER
+            if (leftClose !== rightClose) return leftClose - rightClose
+            return new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime()
+          })
+        const total = items.reduce((sum, row) => sum + (row.expectedValue || 0), 0)
+        return { key: stage.key, label: stage.label, color: stage.color ?? null, items, total }
+      })
+    }
+
     return visibleStageSettings.map((stage) => {
       const manualIds = stageManualOrder[stage.key] || []
-      const items = opportunities
+      const items = filteredOpportunities
         .filter((row) => row.stage === stage.key)
         .sort((left, right) => {
           const leftManualIndex = manualIds.indexOf(left.id)
@@ -746,7 +414,7 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
       const total = items.reduce((sum, row) => sum + (row.expectedValue || 0), 0)
       return { ...stage, items, total }
     })
-  }, [opportunities, stageManualOrder, visibleStageSettings])
+  }, [filteredOpportunities, activePipelineStages, stageManualOrder, visibleStageSettings])
 
   const pipelineSummary = useMemo(() => {
     const openRows = opportunities.filter((row) => row.stage !== 'WON' && row.stage !== 'LOST')
@@ -983,6 +651,8 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
       productService: '',
       productServiceOther: '',
       stage: DEFAULT_STAGE_BY_CREATION,
+      pipelineId: '',
+      pipelineStageId: '',
       leadId: '',
       expectedValue: '0',
       probabilityPct: String(getStageProbabilityPct(DEFAULT_STAGE_BY_CREATION)),
@@ -1082,9 +752,16 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
     setLeadDialogOpen(true)
   }
 
-  function openCreateOpportunityDialog(stage?: OpportunityStage) {
+  function openCreateOpportunityDialog(stageKey?: string) {
     setEditingOpportunityId(null)
     resetOpportunityForm()
+    if (stageKey) {
+      if (activePipelineStages.length > 0) {
+        setOpportunityForm((current) => ({ ...current, pipelineId: activePipelineId || '', pipelineStageId: stageKey }))
+      } else {
+        setOpportunityForm((current) => ({ ...current, stage: stageKey as OpportunityStage }))
+      }
+    }
     setOpportunityDialogOpen(true)
   }
 
@@ -1132,11 +809,76 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
     await persistStageSettings()
   }
 
+  function selectActivePipeline(pipelineId: string) {
+    setActivePipelineId(pipelineId)
+    const pipeline = pipelines.find((row) => row.id === pipelineId)
+    setActivePipelineStages(pipeline?.stages ?? [])
+  }
+
+  function openPipelineStageDialog() {
+    setPipelineStageDrafts(activePipelineStages.map((item) => ({ ...item })))
+    setPipelineStageDialogOpen(true)
+  }
+
+  function updatePipelineStageDraft(key: string, patch: Partial<PipelineStageDef>) {
+    setPipelineStageDrafts((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)))
+  }
+
+  function addPipelineStageDraft() {
+    setPipelineStageDrafts((prev) => [
+      ...prev,
+      { key: `stage_${Date.now().toString(36)}`, label: `Nueva etapa ${prev.length + 1}`, color: '#64748b', sortOrder: (prev.length + 1) * 10, kind: 'OPEN' },
+    ])
+  }
+
+  function removePipelineStageDraft(key: string) {
+    setPipelineStageDrafts((prev) => prev.filter((item) => item.key !== key))
+  }
+
+  async function persistPipelineStages() {
+    if (!activePipelineId) return
+    setSavingPipelineStages(true)
+    try {
+      const stages = pipelineStageDrafts
+        .map((item, index) => ({
+          key: item.key,
+          label: item.label.trim() || item.key,
+          color: item.color?.trim() || null,
+          sortOrder: Number(item.sortOrder) || (index + 1) * 10,
+          kind: item.kind || 'OPEN',
+        }))
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+      const json = await requestJson(`/api/crm/pipelines/${activePipelineId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stages }),
+      })
+      if (!json.success) {
+        alert(json.error || 'No se pudo guardar el pipeline.')
+        return
+      }
+      setPipelineStageDialogOpen(false)
+      await loadPipelines()
+      setActivePipelineStages(stages)
+    } finally {
+      setSavingPipelineStages(false)
+    }
+  }
+
   async function loadPipelines() {
     setPipelinesLoading(true)
     try {
-      const json = await requestJson<{ data: PipelineRow[] }>('/api/crm/pipelines')
-      setPipelines(Array.isArray(json.data) ? json.data : [])
+      const response = await fetch('/api/crm/pipelines')
+      const json = (await response.json().catch(() => ({}))) as { success?: boolean; data?: PipelineRow[]; defaultStages?: PipelineStageDef[] }
+      const rows = Array.isArray(json.data) ? json.data : []
+      setPipelines(rows)
+      if (!activePipelineId) {
+        const active = rows.find((row) => row.isDefault) ?? rows[0]
+        if (active) {
+          setActivePipelineId(active.id)
+          setActivePipelineStages(active.stages?.length ? active.stages : (json.defaultStages ?? []))
+        }
+      }
     } finally {
       setPipelinesLoading(false)
     }
@@ -1242,6 +984,8 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
       productService: parsedProduct,
       productServiceOther: parsedProductOther,
       stage: row.stage,
+      pipelineId: row.pipelineId || '',
+      pipelineStageId: row.pipelineStageId || '',
       leadId: row.lead?.id || '',
       expectedValue: normalizeCurrencyInput(String(row.expectedValue ?? 0)),
       probabilityPct: String(row.probabilityPct ?? 0),
@@ -1356,6 +1100,9 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
         expectedValue: normalizeCurrencyInput(opportunityForm.expectedValue),
         expectedCloseAt: opportunityForm.expectedCloseAt,
         assignedToUserId: opportunityForm.assignedToUserId,
+        ...(activePipelineStages.length > 0
+          ? { pipelineId: activePipelineId || null, pipelineStageId: opportunityForm.pipelineStageId || null }
+          : {}),
         ...(isEditing ? { stage: opportunityForm.stage } : {}),
       }
       const json = await requestJson<Opportunity>(isEditing ? `/api/crm/opportunities/${editingOpportunityId}` : '/api/crm/opportunities', {
@@ -1398,11 +1145,13 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
     }
   }
 
-  async function updateOpportunityStage(opportunityId: string, stage: OpportunityStage) {
+  async function updateOpportunityStage(opportunityId: string, stage: string, usePipelineStage = false) {
     const json = await requestJson<Opportunity>(`/api/crm/opportunities/${opportunityId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ stage }),
+      body: JSON.stringify(usePipelineStage
+        ? { pipelineId: activePipelineId || null, pipelineStageId: stage || null }
+        : { stage: stage as OpportunityStage }),
     })
     if (!json.success) {
       alert(json.error || 'No se pudo actualizar la etapa de la oportunidad.')
@@ -1424,7 +1173,7 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
   function reorderOpportunityCards(opportunityId: string, targetStage: OpportunityStage, beforeOpportunityId?: string | null) {
     const current = opportunities.find((row) => row.id === opportunityId)
     if (!current) return
-    const sourceStage = draggingOpportunityStage || current.stage
+    const sourceStage = (draggingOpportunityStage || current.stage) as OpportunityStage
     if (beforeOpportunityId === opportunityId) return
 
     setStageManualOrder((previous) => {
@@ -1535,18 +1284,21 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
     setDragTargetOpportunityId(null)
   }
 
-  async function handleOpportunityDrop(stage: OpportunityStage, beforeOpportunityId?: string | null) {
+  async function handleOpportunityDrop(stage: string, beforeOpportunityId?: string | null) {
     if (!draggingOpportunityId) return
 
     const current = opportunities.find((row) => row.id === draggingOpportunityId)
-    reorderOpportunityCards(draggingOpportunityId, stage, beforeOpportunityId)
+    const boardActive = activePipelineStages.length > 0
+    if (!boardActive) reorderOpportunityCards(draggingOpportunityId, stage as OpportunityStage, beforeOpportunityId)
     setDraggingOpportunityId(null)
     setDraggingOpportunityStage(null)
     setDragTargetStage(null)
     setDragTargetOpportunityId(null)
-    if (!current || current.stage === stage) return
+    if (!current) return
+    const currentKey = boardActive ? (current.pipelineStageId || '') : current.stage
+    if (currentKey === stage) return
 
-    const success = await updateOpportunityStage(draggingOpportunityId, stage)
+    const success = await updateOpportunityStage(draggingOpportunityId, stage, boardActive)
     if (!success) await loadData()
   }
 
@@ -1706,14 +1458,14 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
   const opportunityListBoard = (
     <Card className="rounded-[26px] border-slate-200 shadow-[0_20px_40px_-32px_rgba(15,23,42,0.32)]">
       <CardHeader className="border-b border-slate-100 pb-5">
-        <CardTitle className="text-xl">Oportunidades ({opportunities.length})</CardTitle>
+        <CardTitle className="text-xl">Oportunidades ({filteredOpportunities.length})</CardTitle>
         <CardDescription>Pipeline comercial con valor esperado, probabilidad y acceso directo al cotizador.</CardDescription>
       </CardHeader>
       <CardContent className="p-4 md:p-5">
         <div className="space-y-3">
           {loading ? <p className="text-sm text-muted-foreground">Cargando...</p> : null}
-          {!loading && opportunities.length === 0 ? <p className="text-sm text-muted-foreground">No hay oportunidades para mostrar.</p> : null}
-          {opportunities.map((row) => {
+          {!loading && filteredOpportunities.length === 0 ? <p className="text-sm text-muted-foreground">No hay oportunidades para mostrar.</p> : null}
+          {filteredOpportunities.map((row) => {
             const riskMeta = getOpportunityRiskMeta(row)
             const score = getOpportunityScore(row)
             const origin = row.originKey && row.originLabel
@@ -1767,16 +1519,33 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
 
   const opportunitiesWorkspace = (
     <div className={isFocusedOpportunities ? 'space-y-5' : 'space-y-4 pt-4'}>
-      {isFocusedOpportunities ? null : (
-        <div className="flex items-center justify-end gap-2">
-          <Button variant={opportunityView === 'list' ? 'default' : 'outline'} className="rounded-xl" onClick={() => setOpportunityView('list')}>
-            Lista
-          </Button>
-          <Button variant={opportunityView === 'pipeline' ? 'default' : 'outline'} className="rounded-xl" onClick={() => setOpportunityView('pipeline')}>
-            Pipeline
-          </Button>
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <Select value={activePipelineId ?? ''} onValueChange={selectActivePipeline}>
+          <SelectTrigger className="h-9 w-[220px] rounded-xl">
+            <SelectValue placeholder="Selecciona un tablero" />
+          </SelectTrigger>
+          <SelectContent>
+            {pipelines.map((pipeline) => (
+              <SelectItem key={pipeline.id} value={pipeline.id}>{pipeline.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button variant="outline" className="rounded-xl" onClick={openPipelineStageDialog} disabled={!activePipelineId}>
+          <Settings2 className="mr-1.5 h-3.5 w-3.5" /> Etapas
+        </Button>
+        <Input type="date" value={oppDateFrom} onChange={(e) => setOppDateFrom(e.target.value)} className="h-9 w-[150px] rounded-xl" />
+        <Input type="date" value={oppDateTo} onChange={(e) => setOppDateTo(e.target.value)} className="h-9 w-[150px] rounded-xl" />
+        {!isFocusedOpportunities ? (
+          <div className="ml-auto flex items-center gap-2">
+            <Button variant={opportunityView === 'list' ? 'default' : 'outline'} className="rounded-xl" onClick={() => setOpportunityView('list')}>
+              Lista
+            </Button>
+            <Button variant={opportunityView === 'pipeline' ? 'default' : 'outline'} className="rounded-xl" onClick={() => setOpportunityView('pipeline')}>
+              Pipeline
+            </Button>
+          </div>
+        ) : null}
+      </div>
 
       {opportunityView === 'pipeline' ? opportunityPipelineBoard : null}
       {opportunityView === 'list' ? opportunityListBoard : null}
@@ -2832,6 +2601,50 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
           <DialogFooter className="border-t border-slate-100 px-6 py-4">
             <Button variant="outline" onClick={() => setStageDialogOpen(false)}>Cancelar</Button>
             <Button onClick={() => void submitStageSettings()} disabled={savingStages}>{savingStages ? 'Guardando...' : 'Guardar pipeline'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={pipelineStageDialogOpen} onOpenChange={setPipelineStageDialogOpen}>
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-hidden p-0">
+          <DialogHeader className="border-b border-slate-100 px-6 py-5">
+            <DialogTitle>Etapas del tablero</DialogTitle>
+            <DialogDescription>Agrega, elimina, renombra o recolorea las etapas de este pipeline.</DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[calc(90vh-148px)] overflow-y-auto px-6 py-5">
+            <div className="space-y-3">
+              {pipelineStageDrafts
+                .slice()
+                .sort((a, b) => a.sortOrder - b.sortOrder)
+                .map((stage) => (
+                  <div key={stage.key} className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_120px_110px_40px] sm:items-end">
+                    <div className="grid gap-2">
+                      <Label>Nombre</Label>
+                      <Input value={stage.label} onChange={(e) => updatePipelineStageDraft(stage.key, { label: e.target.value })} />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label>Orden</Label>
+                      <Input type="number" value={stage.sortOrder} onChange={(e) => updatePipelineStageDraft(stage.key, { sortOrder: Number(e.target.value) || 0 })} />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label>Color</Label>
+                      <Input type="color" value={stage.color || '#64748b'} onChange={(e) => updatePipelineStageDraft(stage.key, { color: e.target.value })} />
+                    </div>
+                    <div className="flex items-end justify-end pb-1">
+                      <Button type="button" variant="ghost" size="icon" onClick={() => removePipelineStageDraft(stage.key)} title="Eliminar etapa">
+                        <Trash2 className="h-4 w-4 text-rose-600" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              <Button type="button" variant="outline" size="sm" onClick={addPipelineStageDraft}>
+                <Plus className="mr-1.5 h-3.5 w-3.5" /> Agregar etapa
+              </Button>
+            </div>
+          </div>
+          <DialogFooter className="border-t border-slate-100 px-6 py-4">
+            <Button variant="outline" onClick={() => setPipelineStageDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={() => void persistPipelineStages()} disabled={savingPipelineStages}>{savingPipelineStages ? 'Guardando...' : 'Guardar etapas'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

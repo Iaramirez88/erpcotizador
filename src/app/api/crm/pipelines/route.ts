@@ -1,64 +1,45 @@
 import { NextResponse } from 'next/server'
-import type { CrmOpportunityStage, Prisma } from '@prisma/client'
+import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { requireCapabilityAccess } from '@/lib/api-rbac'
 import {
-  CRM_OPPORTUNITY_STAGES,
-  DEFAULT_CRM_STAGE_SETTINGS,
-  ensureCrmStageSettings,
+  DEFAULT_LEAD_PIPELINE_STAGES,
   normalizeString,
+  readPipelineStages,
+  slugifyStageKey,
+  type CrmPipelineStageDef,
 } from '@/lib/crm'
 
 export const runtime = 'nodejs'
 
-type PipelineStageInput = {
-  key: CrmOpportunityStage
-  label: string
-  color: string | null
-  sortOrder: number
-}
-
-function parseStages(value: unknown): { stages: PipelineStageInput[]; error: string | null } {
+function parseStages(value: unknown): { stages: CrmPipelineStageDef[]; error: string | null } {
   if (value == null) return { stages: [], error: null }
   if (!Array.isArray(value)) return { stages: [], error: 'stages debe ser un arreglo' }
 
-  const stages: PipelineStageInput[] = []
+  const stages: CrmPipelineStageDef[] = []
+  const seen = new Set<string>()
   for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
     const row = item as Record<string, unknown>
-    const key = normalizeString(row.key).toUpperCase() as CrmOpportunityStage
-    if (!CRM_OPPORTUNITY_STAGES.includes(key)) {
-      return { stages: [], error: `Etapa inválida: ${String(row.key)}` }
-    }
+    const label = normalizeString(row.label)
+    const rawKey = normalizeString(row.key)
+    if (!label && !rawKey) continue
+    let key = slugifyStageKey(rawKey || label)
+    let suffix = 0
+    while (seen.has(key)) key = `${slugifyStageKey(label || rawKey)}_${++suffix}`
+    seen.add(key)
+
+    const kindRaw = normalizeString(row.kind).toUpperCase()
     stages.push({
       key,
-      label: normalizeString(row.label) || key,
+      label: label || key,
       color: normalizeString(row.color) || null,
-      sortOrder: stages.length,
+      sortOrder: Number.isFinite(Number(row.sortOrder)) ? Number(row.sortOrder) : stages.length,
+      kind: (['OPEN', 'WON', 'LOST', 'CLOSED'].includes(kindRaw) ? kindRaw : 'OPEN') as CrmPipelineStageDef['kind'],
     })
   }
 
   return { stages, error: null }
-}
-
-function readPipelineStages(value: Prisma.JsonValue | null | undefined): PipelineStageInput[] {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return []
-  const raw = (value as Record<string, unknown>).stages
-  if (!Array.isArray(raw)) return []
-
-  const stages: PipelineStageInput[] = []
-  for (const item of raw) {
-    if (!item || typeof item !== 'object') continue
-    const row = item as Record<string, unknown>
-    const key = normalizeString(row.key).toUpperCase() as CrmOpportunityStage
-    if (!CRM_OPPORTUNITY_STAGES.includes(key)) continue
-    stages.push({
-      key,
-      label: normalizeString(row.label) || key,
-      color: normalizeString(row.color) || null,
-      sortOrder: Number.isFinite(Number(row.sortOrder)) ? Number(row.sortOrder) : stages.length,
-    })
-  }
-  return stages.sort((left, right) => left.sortOrder - right.sortOrder)
 }
 
 export async function GET() {
@@ -71,28 +52,13 @@ export async function GET() {
     })
     if (!access.ok) return access.response
 
-    const [pipelines, defaultStageSettings] = await Promise.all([
-      prisma.crmPipeline.findMany({
-        where: { empresaId: access.empresaId },
-        orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
-        include: { _count: { select: { opportunities: true } } },
-      }),
-      ensureCrmStageSettings(prisma, access.empresaId),
-    ])
+    const pipelines = await prisma.crmPipeline.findMany({
+      where: { empresaId: access.empresaId },
+      orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
+      include: { _count: { select: { opportunities: true, leads: true } } },
+    })
 
-    const defaultStages: PipelineStageInput[] = defaultStageSettings.length
-      ? defaultStageSettings.map((stage) => ({
-          key: stage.key,
-          label: stage.label,
-          color: stage.color,
-          sortOrder: stage.sortOrder,
-        }))
-      : DEFAULT_CRM_STAGE_SETTINGS.map((stage) => ({
-          key: stage.key,
-          label: stage.label,
-          color: stage.color ?? null,
-          sortOrder: stage.sortOrder,
-        }))
+    const defaultStages = DEFAULT_LEAD_PIPELINE_STAGES
 
     return NextResponse.json({
       success: true,
@@ -102,6 +68,7 @@ export async function GET() {
           ...pipeline,
           stages: stages.length ? stages : defaultStages,
           opportunitiesCount: pipeline._count.opportunities,
+          leadsCount: pipeline._count.leads,
         }
       }),
       defaultStages,
@@ -134,12 +101,7 @@ export async function POST(request: Request) {
 
     const stages = parsed.stages.length
       ? parsed.stages
-      : DEFAULT_CRM_STAGE_SETTINGS.map((stage) => ({
-          key: stage.key,
-          label: stage.label,
-          color: stage.color ?? null,
-          sortOrder: stage.sortOrder,
-        }))
+      : DEFAULT_LEAD_PIPELINE_STAGES.map((stage) => ({ ...stage }))
 
     const created = await prisma.$transaction(async (tx) => {
       if (isDefault) {
