@@ -13,6 +13,11 @@ import RetentionPolicyCard from '@/components/dashboard/retention-policy-card'
 import type { ModuleKey } from '@prisma/client'
 import { cn } from "@/lib/utils"
 import { formatCOP, type BillingCycle, type PlanInfo, type PlanTier } from "@/lib/plans"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useToast } from "@/hooks/use-toast"
+import { CreditCard, Download, Trash2 } from "lucide-react"
 import {
   buildCommercialPricingSnapshot,
   buildCommercialSegmentMatrix,
@@ -247,11 +252,26 @@ type LastInvoice = {
   discountPct: number
   externalReference: string
   checkoutUrl: string | null
+  transactionId: string | null
+  paymentMethod: string | null
   quotedModules: ModuleKey[]
   expiresAt: string | null
   paidAt: string | null
   createdAt: string
 }
+
+type SavedPaymentMethod = {
+  id: string
+  brand: string
+  last4: string
+  expMonth: number
+  expYear: number
+  holderName: string
+  isDefault: boolean
+  createdAt: string
+}
+
+type UserPlanTab = 'planes' | 'historial'
 
 export default function PlanPage() {
   const searchParams = useSearchParams()
@@ -269,7 +289,6 @@ export default function PlanPage() {
     billingCycle: BillingCycle
     planValidUntil: string | null
   } | null>(null)
-  const [lastInvoice, setLastInvoice] = useState<LastInvoice | null>(null)
   const [invoices, setInvoices] = useState<LastInvoice[]>([])
   const [modulePriceMap, setModulePriceMap] = useState<Partial<Record<ModuleKey, number>>>({})
   const [commercialPriceMap, setCommercialPriceMap] = useState<Record<string, number>>({})
@@ -296,6 +315,15 @@ export default function PlanPage() {
     planTier: PlanTier
     meters: Array<{ key: string; label: string; current: number; max: number | null; unit: string; monthly: boolean }>
   } | null>(null)
+  const [userTab, setUserTab] = useState<UserPlanTab>('planes')
+  const [paymentMethods, setPaymentMethods] = useState<SavedPaymentMethod[]>([])
+  const [savingMethod, setSavingMethod] = useState(false)
+  const [cardHolder, setCardHolder] = useState('')
+  const [cardNumber, setCardNumber] = useState('')
+  const [expMonth, setExpMonth] = useState('')
+  const [expYear, setExpYear] = useState('')
+  const [makeDefault, setMakeDefault] = useState(false)
+  const { toast } = useToast()
 
   function formatBytes(value: number) {
     if (!Number.isFinite(value) || value <= 0) return '0 B'
@@ -340,7 +368,6 @@ export default function PlanPage() {
           setEmpresa(json.empresa)
           setCycle(json.empresa?.billingCycle ?? "MONTHLY")
           setAll(json.all)
-          setLastInvoice(json.lastInvoice)
           setInvoices(json.invoices)
           setStorageUsage(json.storageUsage)
           setPlanUsage(json.planUsage)
@@ -592,6 +619,116 @@ export default function PlanPage() {
     }
   }
 
+  function invoiceStatusLabel(status: string) {
+    const map: Record<string, string> = {
+      PENDING: 'Pendiente',
+      PAID: 'Aprobado',
+      REJECTED: 'Rechazado',
+      VOID: 'Anulado',
+      EXPIRED: 'Expirado',
+    }
+    return map[status] ?? status
+  }
+
+  function invoiceStatusClass(status: string) {
+    if (status === 'PAID') return 'bg-emerald-50 text-emerald-700 border-emerald-200'
+    if (status === 'PENDING') return 'bg-amber-50 text-amber-700 border-amber-200'
+    if (status === 'REJECTED') return 'bg-rose-50 text-rose-700 border-rose-200'
+    if (status === 'VOID') return 'bg-slate-100 text-slate-600 border-slate-200'
+    return 'bg-slate-50 text-slate-600 border-slate-200'
+  }
+
+  function detectCardBrand(number: string): string {
+    const digits = number.replace(/\D/g, '')
+    if (/^4/.test(digits)) return 'VISA'
+    if (/^(5[1-5]|2[2-7])/.test(digits)) return 'MASTERCARD'
+    if (/^3[47]/.test(digits)) return 'AMEX'
+    return 'OTRA'
+  }
+
+  async function loadPaymentMethods() {
+    try {
+      const res = await fetch('/api/billing/payment-methods', { cache: 'no-store' })
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; data?: SavedPaymentMethod[] }
+      if (res.ok && json.ok) setPaymentMethods(json.data ?? [])
+    } catch {
+      // ignore
+    }
+  }
+
+  async function savePaymentMethod() {
+    const digits = cardNumber.replace(/\D/g, '')
+    const holder = cardHolder.trim()
+    const month = Number(expMonth)
+    const year = Number(expYear)
+
+    if (digits.length < 4) {
+      toast({ title: 'Número de tarjeta inválido', description: 'Ingresa al menos los últimos 4 dígitos de la tarjeta.', variant: 'destructive' })
+      return
+    }
+    if (!holder || !month || !year) {
+      toast({ title: 'Faltan datos', description: 'Completa titular, mes y año de vencimiento.', variant: 'destructive' })
+      return
+    }
+
+    setSavingMethod(true)
+    try {
+      const brand = detectCardBrand(digits)
+      const last4 = digits.slice(-4)
+      const res = await fetch('/api/billing/payment-methods', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ brand, last4, expMonth: month, expYear: year, holderName: holder, isDefault: makeDefault }),
+      })
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string }
+      if (!res.ok || !json.ok) {
+        toast({ title: 'No se pudo guardar', description: json.error ?? 'Revisa los datos e inténtalo de nuevo.', variant: 'destructive' })
+        return
+      }
+      toast({ title: 'Método de pago guardado', description: `${brand} •••• ${last4}` })
+      setCardHolder('')
+      setCardNumber('')
+      setExpMonth('')
+      setExpYear('')
+      setMakeDefault(false)
+      await loadPaymentMethods()
+    } catch {
+      toast({ title: 'No se pudo guardar', description: 'Error inesperado. Inténtalo de nuevo.', variant: 'destructive' })
+    } finally {
+      setSavingMethod(false)
+    }
+  }
+
+  async function removePaymentMethod(id: string) {
+    try {
+      const res = await fetch(`/api/billing/payment-methods/${encodeURIComponent(id)}`, { method: 'DELETE' })
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean }
+      if (!res.ok || !json.ok) {
+        toast({ title: 'No se pudo eliminar', variant: 'destructive' })
+        return
+      }
+      toast({ title: 'Método de pago eliminado' })
+      await loadPaymentMethods()
+    } catch {
+      toast({ title: 'No se pudo eliminar', variant: 'destructive' })
+    }
+  }
+
+  function downloadReceipt(invoiceId: string) {
+    const anchor = document.createElement('a')
+    anchor.href = `/api/billing/invoices/${encodeURIComponent(invoiceId)}/receipt`
+    anchor.style.display = 'none'
+    document.body.appendChild(anchor)
+    anchor.click()
+    document.body.removeChild(anchor)
+  }
+
+  function handleUserTabChange(value: string) {
+    const next: UserPlanTab = value === 'historial' ? 'historial' : 'planes'
+    setUserTab(next)
+    if (next === 'historial') void loadPaymentMethods()
+  }
+
   return (
     <div className="space-y-4 p-3 sm:p-4 lg:p-6">
       <ErpPageHero
@@ -634,44 +771,48 @@ export default function PlanPage() {
       ) : null}
 
       {!isSuperAdmin ? (
-        <>
-          <section className="overflow-hidden rounded-[32px] border border-slate-200 bg-[radial-gradient(circle_at_top,_rgba(59,130,246,0.12),_transparent_32%),linear-gradient(180deg,#ffffff_0%,#f8fbff_100%)] px-5 py-8 shadow-[0_24px_80px_-48px_rgba(15,23,42,0.45)] md:px-8 md:py-10">
-            <div className="mx-auto max-w-4xl text-center">
-              <h2 className="text-3xl font-semibold tracking-tight text-slate-950 md:text-5xl">Una sola tarifa. Una sola plataforma. Todo tu negocio en un solo lugar.</h2>
-              <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-600 md:text-base">Compara los planes disponibles, elige el ciclo de facturación y compra el plan que mejor soporte la etapa actual de tu empresa.</p>
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-medium text-slate-600">
-                <span className="rounded-full border border-slate-200 bg-white/90 px-3 py-1.5">Plan actual: {current?.nombre ?? current?.tier ?? 'Sin plan'}</span>
-                {cycle === 'YEARLY' ? <span className="rounded-full bg-amber-100 px-3 py-1.5 text-amber-900">Ahorro anual del 10%</span> : null}
-              </div>
-              <div className="mt-7 flex justify-center">
-                <div className="inline-flex rounded-[20px] border border-slate-200 bg-white p-1 shadow-sm">
-                  <button
-                    type="button"
-                    onClick={() => setCycle('MONTHLY')}
-                    disabled={isPaying}
-                    className={cn('rounded-2xl px-5 py-2.5 text-sm font-semibold transition', cycle === 'MONTHLY' ? 'bg-slate-950 text-white shadow-sm' : 'text-slate-600 hover:text-slate-950')}
-                  >
-                    Al mes
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCycle('YEARLY')}
-                    disabled={isPaying}
-                    className={cn('rounded-2xl px-5 py-2.5 text-sm font-semibold transition', cycle === 'YEARLY' ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-950')}
-                  >
-                    Al año
-                  </button>
+        <Tabs value={userTab} onValueChange={handleUserTabChange} className="space-y-4">
+          <TabsList className="h-auto w-full flex-wrap justify-start rounded-2xl bg-slate-100 p-1">
+            <TabsTrigger value="planes" className="rounded-xl">Planes</TabsTrigger>
+            <TabsTrigger value="historial" className="rounded-xl">Historial de pagos</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="planes" className="space-y-4">
+            <section className="overflow-hidden rounded-[32px] border border-slate-200 bg-[radial-gradient(circle_at_top,_rgba(59,130,246,0.12),_transparent_32%),linear-gradient(180deg,#ffffff_0%,#f8fbff_100%)] px-5 py-8 shadow-[0_24px_80px_-48px_rgba(15,23,42,0.45)] md:px-8 md:py-10">
+              <div className="mx-auto max-w-4xl text-center">
+                <h2 className="text-3xl font-semibold tracking-tight text-slate-950 md:text-5xl">Una sola tarifa. Una sola plataforma. Todo tu negocio en un solo lugar.</h2>
+                <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-600 md:text-base">Compara los planes disponibles, elige el ciclo de facturación y compra el plan que mejor soporte la etapa actual de tu empresa.</p>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-medium text-slate-600">
+                  <span className="rounded-full border border-slate-200 bg-white/90 px-3 py-1.5">Plan actual: {current?.nombre ?? current?.tier ?? 'Sin plan'}</span>
+                  {cycle === 'YEARLY' ? <span className="rounded-full bg-amber-100 px-3 py-1.5 text-amber-900">Ahorro anual del 10%</span> : null}
+                </div>
+                <div className="mt-7 flex justify-center">
+                  <div className="inline-flex rounded-[20px] border border-slate-200 bg-white p-1 shadow-sm">
+                    <button
+                      type="button"
+                      onClick={() => setCycle('MONTHLY')}
+                      disabled={isPaying}
+                      className={cn('rounded-2xl px-5 py-2.5 text-sm font-semibold transition', cycle === 'MONTHLY' ? 'bg-slate-950 text-white shadow-sm' : 'text-slate-600 hover:text-slate-950')}
+                    >
+                      Al mes
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCycle('YEARLY')}
+                      disabled={isPaying}
+                      className={cn('rounded-2xl px-5 py-2.5 text-sm font-semibold transition', cycle === 'YEARLY' ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-950')}
+                    >
+                      Al año
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          </section>
+            </section>
 
-          <RetentionPolicyCard />
+            {error ? <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
+            {isLoading ? <div className="rounded-2xl border border-slate-200 bg-white px-4 py-6 text-sm text-slate-600">Cargando planes...</div> : null}
 
-          {error ? <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
-          {isLoading ? <div className="rounded-2xl border border-slate-200 bg-white px-4 py-6 text-sm text-slate-600">Cargando planes...</div> : null}
-
-          {!isLoading ? (
+            {!isLoading ? (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
               {userVisiblePlans.map((p) => {
                 const isCurrent = current?.tier === p.tier
@@ -756,7 +897,149 @@ export default function PlanPage() {
               })}
             </div>
           ) : null}
-        </>
+
+            <RetentionPolicyCard />
+          </TabsContent>
+
+          <TabsContent value="historial" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Historial de pagos</CardTitle>
+                <CardDescription>Consulta cuándo pagaste, el monto, el estado de la transacción y descarga el recibo.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {!invoices.length ? (
+                  <div className="text-sm text-gray-600">Aún no hay pagos registrados.</div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="min-w-[760px] w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-[0.14em] text-slate-500">
+                          <th className="px-3 py-2 font-semibold">Fecha</th>
+                          <th className="px-3 py-2 font-semibold">Monto</th>
+                          <th className="px-3 py-2 font-semibold">Estado</th>
+                          <th className="px-3 py-2 font-semibold">ID de transacción</th>
+                          <th className="px-3 py-2 font-semibold">Método de pago</th>
+                          <th className="px-3 py-2 font-semibold">Recibo</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {invoices.map((invoice) => (
+                          <tr key={invoice.id} className="border-b border-slate-100 last:border-b-0">
+                            <td className="px-3 py-3 text-slate-700">{new Date(invoice.paidAt ?? invoice.createdAt).toLocaleString('es-CO')}</td>
+                            <td className="px-3 py-3 font-semibold text-slate-900">{formatCOP(invoice.amountCOP)}</td>
+                            <td className="px-3 py-3">
+                              <span className={cn('inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold', invoiceStatusClass(invoice.status))}>
+                                {invoiceStatusLabel(invoice.status)}
+                              </span>
+                            </td>
+                            <td className="px-3 py-3 font-mono text-xs text-slate-600">{invoice.transactionId ?? invoice.externalReference}</td>
+                            <td className="px-3 py-3 text-slate-700">{invoice.paymentMethod ?? '—'}</td>
+                            <td className="px-3 py-3">
+                              {invoice.status === 'PAID' ? (
+                                <Button variant="outline" size="sm" onClick={() => downloadReceipt(invoice.id)}>
+                                  <Download className="mr-2 h-4 w-4" />
+                                  Descargar
+                                </Button>
+                              ) : (
+                                <span className="text-xs text-slate-400">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CreditCard className="h-5 w-5 text-slate-700" />
+                  Método de pago guardado
+                </CardTitle>
+                <CardDescription>
+                  Guarda de forma opcional y segura los datos de tu método de pago. Solo almacenamos la marca, los últimos 4 dígitos y la vigencia; los datos completos los procesa Bold (PCI-DSS).
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {paymentMethods.length ? (
+                  <div className="space-y-2">
+                    {paymentMethods.map((method) => (
+                      <div key={method.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 px-4 py-3">
+                        <div>
+                          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                            <span>{method.brand}</span>
+                            <span className="font-mono text-slate-600">•••• {method.last4}</span>
+                            {method.isDefault ? <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-700">Predeterminado</span> : null}
+                          </div>
+                          <div className="mt-1 text-xs text-slate-500">
+                            {method.holderName} · vence {String(method.expMonth).padStart(2, '0')}/{String(method.expYear).slice(-2)}
+                          </div>
+                        </div>
+                        <Button variant="ghost" size="sm" onClick={() => removePaymentMethod(method.id)}>
+                          <Trash2 className="h-4 w-4 text-rose-600" />
+                          <span className="sr-only">Eliminar</span>
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-sm text-slate-600">No tienes métodos de pago guardados.</div>
+                )}
+
+                <div className="grid gap-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 md:grid-cols-2">
+                  <div className="grid gap-2">
+                    <Label>Nombre del titular</Label>
+                    <Input value={cardHolder} onChange={(e) => setCardHolder(e.target.value)} placeholder="Como aparece en la tarjeta" />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label>Número de tarjeta</Label>
+                    <Input value={cardNumber} onChange={(e) => setCardNumber(e.target.value)} inputMode="numeric" placeholder="•••• •••• •••• ••••" />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label>Mes de vencimiento</Label>
+                    <Select value={expMonth} onValueChange={setExpMonth}>
+                      <SelectTrigger><SelectValue placeholder="Mes" /></SelectTrigger>
+                      <SelectContent>
+                        {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                          <SelectItem key={m} value={String(m)}>{String(m).padStart(2, '0')}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label>Año de vencimiento</Label>
+                    <Select value={expYear} onValueChange={setExpYear}>
+                      <SelectTrigger><SelectValue placeholder="Año" /></SelectTrigger>
+                      <SelectContent>
+                        {Array.from({ length: 16 }, (_, i) => new Date().getFullYear() + i).map((y) => (
+                          <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2 text-sm text-slate-700">
+                  <input type="checkbox" checked={makeDefault} onChange={(e) => setMakeDefault(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />
+                  Usar como método predeterminado
+                </label>
+
+                <Button onClick={savePaymentMethod} disabled={savingMethod}>
+                  {savingMethod ? 'Guardando…' : 'Guardar método de pago'}
+                </Button>
+
+                <div className="border-t border-slate-100 pt-3 text-xs text-slate-500">
+                  <Link href="/politica-de-privacidad" className="font-medium text-sky-700 underline underline-offset-2 hover:text-sky-900">
+                    Ver políticas de seguridad y privacidad
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       ) : null}
 
       {isSuperAdmin ? <Card className="border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)]">

@@ -2435,6 +2435,7 @@ export const MESSAGES: Record<UiLanguage, Record<string, string>> = {
     'retention.banner.actions.policy': 'Ver política de retención',
     'retention.banner.dismiss': 'Ocultar por hoy',
     'retention.policy.title': 'Retención de datos y eliminación automática',
+    'retention.policy.clickHint': 'Haz clic para ver las reglas de retención y eliminación automática.',
     'retention.policy.description':
       'Estas reglas aplican a todas las cuentas y siempre avisamos por correo registrado antes de eliminar información.',
     'retention.policy.trial': 'Trial gratuito: {days} días, una sola vez por persona.',
@@ -5137,6 +5138,7 @@ export const MESSAGES: Record<UiLanguage, Record<string, string>> = {
     'retention.banner.actions.policy': 'View retention policy',
     'retention.banner.dismiss': 'Hide for today',
     'retention.policy.title': 'Data retention and automatic deletion',
+    'retention.policy.clickHint': 'Click to view the retention and automatic deletion rules.',
     'retention.policy.description':
       'These rules apply to every account and we always email the registered address before deleting information.',
     'retention.policy.trial': 'Free trial: {days} days, once per person.',

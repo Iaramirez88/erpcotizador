@@ -10,6 +10,21 @@ import {
   type CrmLeadRow,
 } from '@/components/crm/crm-leads-types'
 
+function cardGridClass(columns: number) {
+  switch (columns) {
+    case 1:
+      return 'grid-cols-1'
+    case 2:
+      return 'grid-cols-1 sm:grid-cols-2'
+    case 4:
+      return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+    case 5:
+      return 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5'
+    default:
+      return 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3'
+  }
+}
+
 export function CrmLeadsCards({
   leads,
   loading,
@@ -17,6 +32,8 @@ export function CrmLeadsCards({
   selectedIds,
   onSelect,
   onToggleSelect,
+  columns = 3,
+  height = 210,
 }: {
   leads: CrmLeadRow[]
   loading: boolean
@@ -24,12 +41,14 @@ export function CrmLeadsCards({
   selectedIds: Set<string>
   onSelect: (lead: CrmLeadRow) => void
   onToggleSelect: (leadId: string) => void
+  columns?: number
+  height?: number
 }) {
   if (loading) {
     return (
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className={`grid gap-3 ${cardGridClass(columns)}`}>
         {Array.from({ length: 6 }).map((_, index) => (
-          <div key={index} className="h-44 animate-pulse rounded-xl border border-slate-100 bg-slate-50" />
+          <div key={index} className="animate-pulse rounded-xl border border-slate-100 bg-slate-50" style={{ minHeight: height }} />
         ))}
       </div>
     )
@@ -48,7 +67,7 @@ export function CrmLeadsCards({
   }
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <div className={`grid gap-3 ${cardGridClass(columns)}`}>
       {leads.map((lead) => {
         const sourceLabel = lead.originLabel || lead.sourceLabel || lead.source
         const email = lead.contact?.email || lead.email
@@ -59,6 +78,7 @@ export function CrmLeadsCards({
             key={lead.id}
             type="button"
             onClick={() => onSelect(lead)}
+            style={{ minHeight: height }}
             className={cn(
               'group rounded-xl border bg-white p-4 text-left shadow-sm transition',
               selectedId === lead.id

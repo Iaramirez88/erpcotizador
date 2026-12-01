@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Funnel, LayoutGrid, List, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { Funnel, LayoutGrid, List, MoreHorizontal, Pin, PinOff, Plus, RefreshCw, Search, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -15,13 +15,11 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import {
-  CrmLeadsFilters,
   EMPTY_LEADS_FILTERS,
   type CrmLeadsFilterState,
 } from '@/components/crm/crm-leads-filters'
 import { CrmLeadsTable, type CrmLeadsSortKey } from '@/components/crm/crm-leads-table'
 import { CrmLeadsCards } from '@/components/crm/crm-leads-cards'
-import { CrmLeadsViewsTabs } from '@/components/crm/crm-leads-views-tabs'
 import { CrmNegotiationsTabs } from '@/components/crm/crm-negotiations-tabs'
 import { CrmLeadDetailPanel } from '@/components/crm/crm-lead-detail-panel'
 import { CrmFunnelChart, type FunnelStageDatum } from '@/components/crm/crm-funnel-chart'
@@ -48,9 +46,41 @@ const EMPTY_NEW_LEAD = {
   source: 'OTRO',
 }
 
+const SOURCE_FILTER_OPTIONS = [
+  { value: '', label: 'Todas las fuentes' },
+  { value: 'WEB', label: 'Web' },
+  { value: 'WHATSAPP', label: 'WhatsApp' },
+  { value: 'GOOGLE_ADS', label: 'Google Ads' },
+  { value: 'META_ADS', label: 'Meta Ads' },
+  { value: 'LANDING_PAGE', label: 'Landing' },
+  { value: 'IMPORT', label: 'Importación' },
+  { value: 'REFERIDO', label: 'Referido' },
+  { value: 'LLAMADA', label: 'Llamada' },
+  { value: 'ORGANICO', label: 'Orgánico' },
+  { value: 'API', label: 'API' },
+  { value: 'EVENTO', label: 'Evento' },
+  { value: 'OTRO', label: 'Otro' },
+]
+
+const SCORE_FILTER_OPTIONS = [
+  { value: '', label: 'Cualquier puntuación' },
+  { value: 'HOT', label: 'Caliente' },
+  { value: 'WARM', label: 'Tibio' },
+  { value: 'COLD', label: 'Frío' },
+]
+
+const SELECT_FILTER_CLASS =
+  'h-9 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs text-slate-700 shadow-sm focus:border-slate-400 focus:outline-none'
+
 export function CrmLeadsInboxClient() {
   const { toast } = useToast()
-  const [view, setView] = useState('all')
+  const [stage, setStage] = useState<string | null>(null)
+  const [pinnedFilters, setPinnedFilters] = useState<string[]>([])
+  const [cardPrefs, setCardPrefs] = useState<{ columns: number; height: number }>({ columns: 3, height: 210 })
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [resizing, setResizing] = useState<{ startX: number; startY: number; startColumns: number; startHeight: number } | null>(null)
+  const cardPrefsRef = useRef(cardPrefs)
+  const persistPrefsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [filters, setFilters] = useState<CrmLeadsFilterState>(EMPTY_LEADS_FILTERS)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(25)
@@ -108,7 +138,7 @@ export function CrmLeadsInboxClient() {
 
   const query = useMemo(() => {
     const params = new URLSearchParams()
-    params.set('view', view)
+    if (stage) params.set('stage', stage)
     params.set('page', String(page))
     params.set('pageSize', String(pageSize))
     params.set('sort', sortKey)
@@ -122,7 +152,7 @@ export function CrmLeadsInboxClient() {
     if (filters.createdFrom) params.set('createdFrom', filters.createdFrom)
     if (filters.createdTo) params.set('createdTo', filters.createdTo)
     return params.toString()
-  }, [view, page, pageSize, sortKey, sortDir, filters])
+  }, [stage, page, pageSize, sortKey, sortDir, filters])
 
   const loadLeads = useCallback(async () => {
     setLoading(true)
@@ -164,6 +194,67 @@ export function CrmLeadsInboxClient() {
     }
   }, [])
 
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await fetch('/api/ui-preferences', { cache: 'no-store' })
+        const json = (await res.json().catch(() => null)) as
+          | { success?: boolean; data?: { report?: { crmLeads?: { cards?: { columns?: number; height?: number }; pinnedFilters?: string[] } } } }
+          | null
+        if (cancelled || !json?.success) return
+        const prefs = json.data?.report?.crmLeads
+        const nextCards = {
+          columns: typeof prefs?.cards?.columns === 'number' ? Math.min(5, Math.max(1, Math.round(prefs.cards.columns))) : 3,
+          height: typeof prefs?.cards?.height === 'number' ? Math.min(520, Math.max(150, Math.round(prefs.cards.height))) : 210,
+        }
+        setCardPrefs(nextCards)
+        cardPrefsRef.current = nextCards
+        setPinnedFilters(Array.isArray(prefs?.pinnedFilters) ? prefs.pinnedFilters.filter((key): key is string => typeof key === 'string') : [])
+      } catch {
+        // ignore
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    cardPrefsRef.current = cardPrefs
+  }, [cardPrefs])
+
+  useEffect(() => {
+    if (!resizing) return
+    const active = resizing
+
+    function handlePointerMove(event: PointerEvent) {
+      const deltaX = event.clientX - active.startX
+      const deltaY = event.clientY - active.startY
+      const nextColumns = Math.min(5, Math.max(1, active.startColumns + Math.round(deltaX / 72)))
+      const nextHeight = Math.min(520, Math.max(150, Math.round(active.startHeight + deltaY)))
+      const next = { columns: nextColumns, height: nextHeight }
+      cardPrefsRef.current = next
+      setCardPrefs(next)
+    }
+
+    function finishPointer() {
+      setResizing(null)
+      schedulePrefsPersist()
+    }
+
+    window.addEventListener('pointermove', handlePointerMove)
+    window.addEventListener('pointerup', finishPointer)
+    window.addEventListener('pointercancel', finishPointer)
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove)
+      window.removeEventListener('pointerup', finishPointer)
+      window.removeEventListener('pointercancel', finishPointer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resizing])
+
   function patchFilters(patch: Partial<CrmLeadsFilterState>) {
     setPage(1)
     setFilters((current) => ({ ...current, ...patch }))
@@ -176,6 +267,58 @@ export function CrmLeadsInboxClient() {
       setSortKey(key)
       setSortDir('desc')
     }
+  }
+
+  async function persistCrmLeadsPrefs(nextPinned?: string[]) {
+    try {
+      await fetch('/api/ui-preferences', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          report: {
+            crmLeads: {
+              cards: cardPrefsRef.current,
+              pinnedFilters: nextPinned ?? pinnedFilters,
+            },
+          },
+        }),
+      })
+    } catch {
+      // ignore
+    }
+  }
+
+  function schedulePrefsPersist(delay = 320) {
+    if (persistPrefsTimeoutRef.current) clearTimeout(persistPrefsTimeoutRef.current)
+    persistPrefsTimeoutRef.current = setTimeout(() => {
+      persistPrefsTimeoutRef.current = null
+      void persistCrmLeadsPrefs()
+    }, delay)
+  }
+
+  function selectStage(nextStage: string | null) {
+    setStage(nextStage)
+    setPage(1)
+    setMenuOpen(false)
+  }
+
+  function togglePinFilter(filterKey: string) {
+    setPinnedFilters((current) => {
+      const next = current.includes(filterKey) ? current.filter((key) => key !== filterKey) : [...current, filterKey]
+      void persistCrmLeadsPrefs(next)
+      return next
+    })
+  }
+
+  function handleCardResizeStart(event: ReactPointerEvent<HTMLButtonElement>) {
+    event.preventDefault()
+    event.stopPropagation()
+    setResizing({
+      startX: event.clientX,
+      startY: event.clientY,
+      startColumns: cardPrefsRef.current.columns,
+      startHeight: cardPrefsRef.current.height,
+    })
   }
 
   async function createLead() {
@@ -382,7 +525,11 @@ export function CrmLeadsInboxClient() {
             </div>
             <span className="shrink-0 text-xs font-medium text-slate-500">{funnel.total} leads</span>
           </div>
-          <CrmFunnelChart stages={funnel.stages} total={funnel.total} />
+          <CrmFunnelChart
+            stages={funnel.stages}
+            total={funnel.total}
+            onStageClick={(funnelStage) => selectStage(funnelStage.key)}
+          />
         </div>
       ) : null}
 
@@ -447,26 +594,218 @@ export function CrmLeadsInboxClient() {
         </div>
       ) : null}
 
-      <CrmLeadsViewsTabs
-        activeView={view}
-        counters={facets.byStatus}
-        total={facets.all}
-        unassigned={facets.unassigned}
-        onChange={(nextView) => {
-          setView(nextView)
-          setPage(1)
-        }}
-      />
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <Input
+            value={filters.q}
+            onChange={(event) => patchFilters({ q: event.target.value })}
+            placeholder="Buscar por nombre, empresa, correo o documento…"
+            className="h-9 pl-8 text-xs"
+          />
+        </div>
 
-      <CrmLeadsFilters
-        value={filters}
-        owners={owners}
-        onChange={patchFilters}
-        onClear={() => {
-          setFilters(EMPTY_LEADS_FILTERS)
-          setPage(1)
-        }}
-      />
+        {pinnedFilters.includes('source') ? (
+          <select className={SELECT_FILTER_CLASS + ' lg:w-40'} value={filters.source} onChange={(event) => patchFilters({ source: event.target.value })}>
+            {SOURCE_FILTER_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        ) : null}
+
+        {pinnedFilters.includes('scoreBand') ? (
+          <select className={SELECT_FILTER_CLASS + ' lg:w-40'} value={filters.scoreBand} onChange={(event) => patchFilters({ scoreBand: event.target.value })}>
+            {SCORE_FILTER_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        ) : null}
+
+        {pinnedFilters.includes('ownerUserId') ? (
+          <select className={SELECT_FILTER_CLASS + ' lg:w-44'} value={filters.ownerUserId} onChange={(event) => patchFilters({ ownerUserId: event.target.value, unassigned: false })}>
+            <option value="">Todos los responsables</option>
+            {owners.map((owner) => (
+              <option key={owner.id} value={owner.id}>{owner.name || owner.email}</option>
+            ))}
+          </select>
+        ) : null}
+
+        {pinnedFilters.includes('unassigned') ? (
+          <button
+            type="button"
+            onClick={() => patchFilters({ unassigned: !filters.unassigned, ownerUserId: '' })}
+            className={cn(
+              'h-9 shrink-0 rounded-full border px-3 text-[11px] font-medium transition',
+              filters.unassigned ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+            )}
+          >
+            Solo sin responsable
+          </button>
+        ) : null}
+
+        {pinnedFilters.includes('serviceInterest') ? (
+          <Input
+            value={filters.serviceInterest}
+            onChange={(event) => patchFilters({ serviceInterest: event.target.value })}
+            placeholder="Servicio de interés"
+            className="h-9 w-full text-xs lg:w-48"
+          />
+        ) : null}
+
+        {pinnedFilters.includes('dates') ? (
+          <div className="flex items-center gap-1.5">
+            <Input type="date" value={filters.createdFrom} onChange={(event) => patchFilters({ createdFrom: event.target.value })} className="h-9 w-full text-xs lg:w-36" aria-label="Capturado desde" />
+            <Input type="date" value={filters.createdTo} onChange={(event) => patchFilters({ createdTo: event.target.value })} className="h-9 w-full text-xs lg:w-36" aria-label="Capturado hasta" />
+          </div>
+        ) : null}
+
+        <div className="relative">
+          <Button size="sm" variant="outline" onClick={() => setMenuOpen((current) => !current)} className="gap-1.5">
+            <MoreHorizontal className="h-4 w-4" />
+            <span className="hidden max-w-[9rem] truncate sm:inline">
+              {stage ? funnel.stages.find((item) => item.key === stage)?.label ?? 'Etapa' : 'Todos'}
+            </span>
+            {(filters.source || filters.scoreBand || filters.ownerUserId || filters.serviceInterest || filters.unassigned || filters.createdFrom || filters.createdTo) ? (
+              <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+            ) : null}
+          </Button>
+          {menuOpen ? (
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
+              <div className="absolute right-0 top-full z-50 mt-2 max-h-[70vh] w-[320px] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
+                <p className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Ver</p>
+                <div className="space-y-0.5">
+                  <button
+                    type="button"
+                    onClick={() => selectStage(null)}
+                    className={cn(
+                      'flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium transition',
+                      !stage ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-100'
+                    )}
+                  >
+                    <span>Todos</span>
+                    <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums">{funnel.total}</span>
+                  </button>
+                  {funnel.stages.map((funnelStage) => (
+                    <button
+                      key={funnelStage.key}
+                      type="button"
+                      onClick={() => selectStage(funnelStage.key)}
+                      className={cn(
+                        'flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium transition',
+                        stage === funnelStage.key ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-100'
+                      )}
+                    >
+                      <span className="truncate">{funnelStage.label}</span>
+                      <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums', stage === funnelStage.key ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500')}>
+                        {funnelStage.count}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="my-2.5 h-px bg-slate-100" />
+                <div className="flex items-center justify-between px-1 pb-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Filtros</p>
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-slate-300" />
+                </div>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-1.5">
+                    <div className="min-w-0 flex-1">
+                      <select className={SELECT_FILTER_CLASS} value={filters.source} onChange={(event) => patchFilters({ source: event.target.value })}>
+                        {SOURCE_FILTER_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>{option.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <button type="button" onClick={() => togglePinFilter('source')} className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-400 hover:text-slate-700" title="Anclar filtro">
+                      {pinnedFilters.includes('source') ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <div className="min-w-0 flex-1">
+                      <select className={SELECT_FILTER_CLASS} value={filters.scoreBand} onChange={(event) => patchFilters({ scoreBand: event.target.value })}>
+                        {SCORE_FILTER_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>{option.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <button type="button" onClick={() => togglePinFilter('scoreBand')} className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-400 hover:text-slate-700" title="Anclar filtro">
+                      {pinnedFilters.includes('scoreBand') ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <div className="min-w-0 flex-1">
+                      <select className={SELECT_FILTER_CLASS} value={filters.ownerUserId} onChange={(event) => patchFilters({ ownerUserId: event.target.value, unassigned: false })}>
+                        <option value="">Todos los responsables</option>
+                        {owners.map((owner) => (
+                          <option key={owner.id} value={owner.id}>{owner.name || owner.email}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <button type="button" onClick={() => togglePinFilter('ownerUserId')} className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-400 hover:text-slate-700" title="Anclar filtro">
+                      {pinnedFilters.includes('ownerUserId') ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <div className="min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => patchFilters({ unassigned: !filters.unassigned, ownerUserId: '' })}
+                        className={cn(
+                          'h-9 w-full rounded-full border px-3 text-[11px] font-medium transition',
+                          filters.unassigned ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                        )}
+                      >
+                        Solo sin responsable
+                      </button>
+                    </div>
+                    <button type="button" onClick={() => togglePinFilter('unassigned')} className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-400 hover:text-slate-700" title="Anclar filtro">
+                      {pinnedFilters.includes('unassigned') ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <div className="min-w-0 flex-1">
+                      <Input value={filters.serviceInterest} onChange={(event) => patchFilters({ serviceInterest: event.target.value })} placeholder="Servicio de interés" className="h-9 text-xs" />
+                    </div>
+                    <button type="button" onClick={() => togglePinFilter('serviceInterest')} className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-400 hover:text-slate-700" title="Anclar filtro">
+                      {pinnedFilters.includes('serviceInterest') ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                      <Input type="date" value={filters.createdFrom} onChange={(event) => patchFilters({ createdFrom: event.target.value })} className="h-9 min-w-0 flex-1 text-xs" aria-label="Capturado desde" />
+                      <Input type="date" value={filters.createdTo} onChange={(event) => patchFilters({ createdTo: event.target.value })} className="h-9 min-w-0 flex-1 text-xs" aria-label="Capturado hasta" />
+                    </div>
+                    <button type="button" onClick={() => togglePinFilter('dates')} className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-400 hover:text-slate-700" title="Anclar filtro">
+                      {pinnedFilters.includes('dates') ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+
+                  {(filters.source || filters.scoreBand || filters.ownerUserId || filters.serviceInterest || filters.unassigned || filters.createdFrom || filters.createdTo) ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="w-full"
+                      onClick={() => {
+                        setFilters(EMPTY_LEADS_FILTERS)
+                        setPage(1)
+                      }}
+                    >
+                      Limpiar filtros
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            </>
+          ) : null}
+        </div>
+      </div>
 
       {selectedIds.size > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800">
@@ -487,14 +826,37 @@ export function CrmLeadsInboxClient() {
       <div className="flex flex-col gap-3 xl:flex-row">
         <div className="min-w-0 flex-1 space-y-3">
           {viewMode === 'cards' ? (
-            <CrmLeadsCards
-              leads={leads}
-              loading={loading}
-              selectedId={selectedId}
-              selectedIds={selectedIds}
-              onSelect={(lead) => setSelectedId(lead.id)}
-              onToggleSelect={toggleSelect}
-            />
+            <div className="relative">
+              <CrmLeadsCards
+                leads={leads}
+                loading={loading}
+                selectedId={selectedId}
+                selectedIds={selectedIds}
+                onSelect={(lead) => setSelectedId(lead.id)}
+                onToggleSelect={toggleSelect}
+                columns={cardPrefs.columns}
+                height={cardPrefs.height}
+              />
+              <button
+                type="button"
+                onPointerDown={handleCardResizeStart}
+                title="Redimensionar cartas"
+                aria-label="Redimensionar cartas"
+                className="absolute bottom-2 right-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white/95 text-slate-500 shadow-sm transition hover:border-sky-300 hover:text-sky-700"
+              >
+                <svg className="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                  <path d="M5 11L11 5" />
+                  <path d="M8 11L11 8" />
+                </svg>
+              </button>
+              {resizing ? (
+                <div className="pointer-events-none absolute inset-0 z-20 rounded-xl ring-2 ring-sky-300 ring-offset-2">
+                  <span className="absolute right-2 top-2 rounded-full border border-sky-200 bg-white/95 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-sky-700 shadow-sm">
+                    {cardPrefs.columns} col · {cardPrefs.height}px
+                  </span>
+                </div>
+              ) : null}
+            </div>
           ) : (
             <CrmLeadsTable
               leads={leads}

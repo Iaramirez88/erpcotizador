@@ -820,6 +820,7 @@ model Empresa {
   stripeCancelAtPeriodEnd  Boolean   @default(false)
 
   billingInvoices BillingInvoice[]
+  savedPaymentMethods SavedPaymentMethod[]
   moduleOverrides EmpresaModuleOverride[]
   capacityOverrides EmpresaCapacityOverride[]
   domainEntitlements DomainEntitlement[]
@@ -1928,6 +1929,29 @@ model BillingInvoice {
   @@index([empresaId, status])
   @@index([externalReference])
   @@map("billing_invoices")
+}
+
+// Método de pago guardado (solo datos enmascarados/no sensibles).
+// Nunca se almacena PAN completo ni CVV: únicamente marca, últimos 4 dígitos,
+// vigencia y titular, para que el usuario pueda reutilizarlo de referencia.
+model SavedPaymentMethod {
+  id        String  @id @default(cuid())
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  brand      String
+  last4      String
+  expMonth   Int
+  expYear    Int
+  holderName String
+
+  isDefault Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([empresaId])
+  @@map("saved_payment_methods")
 }
 
 // ============================================

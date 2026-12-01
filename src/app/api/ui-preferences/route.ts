@@ -52,6 +52,13 @@ type ReportPrefs = {
     history?: unknown[]
     lastTemplateId?: string | null
   }
+  crmLeads?: {
+    cards?: {
+      columns?: number
+      height?: number
+    }
+    pinnedFilters?: string[]
+  }
 }
 
 type TutorialPrefs = {
@@ -124,6 +131,25 @@ function normalizeChatPrefs(value: unknown): Required<NonNullable<ReportPrefs['c
   }
 }
 
+function normalizeCrmLeadsPrefs(value: unknown): Required<NonNullable<ReportPrefs['crmLeads']>> {
+  if (!isPlainObject(value)) {
+    return { cards: { columns: 3, height: 210 }, pinnedFilters: [] }
+  }
+
+  const cards = isPlainObject(value.cards) ? value.cards : {}
+  const columns = typeof cards.columns === 'number' && Number.isFinite(cards.columns)
+    ? Math.min(5, Math.max(1, Math.round(cards.columns)))
+    : 3
+  const height = typeof cards.height === 'number' && Number.isFinite(cards.height)
+    ? Math.min(520, Math.max(150, Math.round(cards.height)))
+    : 210
+
+  return {
+    cards: { columns, height },
+    pinnedFilters: normalizeStringList(value.pinnedFilters),
+  }
+}
+
 function normalizeTaskPrefs(value: unknown): Required<NonNullable<ReportPrefs['tasks']>> {
   if (!isPlainObject(value)) {
     return {
@@ -181,6 +207,7 @@ function defaultPrefs() {
     tasks: { pinnedTaskIds: [] },
     intelligence: { recommendations: { openedCount: 0, uniqueActionIds: [], lastOpenedAt: null } },
     builder: { widgets: [], templates: [], history: [], lastTemplateId: null },
+    crmLeads: { cards: { columns: 3, height: 210 }, pinnedFilters: [] },
   }
   const tutorial: TutorialPrefs = { seen: {} }
   const dataView: DataViewPrefs = {}
@@ -261,6 +288,7 @@ export async function GET() {
         chat: normalizeChatPrefs(storedReport?.chat),
         tasks: normalizeTaskPrefs(storedReport?.tasks),
         intelligence: normalizeIntelligencePrefs(storedReport?.intelligence),
+        crmLeads: normalizeCrmLeadsPrefs(storedReport?.crmLeads),
       },
       tutorial: (pref?.tutorial as unknown) ?? defaults.tutorial,
       dataView: storedReport?.dataView ?? defaults.dataView,
@@ -322,6 +350,7 @@ export async function PUT(req: NextRequest) {
     tasks: normalizeTaskPrefs(report?.tasks ?? currentReport.tasks),
     intelligence: normalizeIntelligencePrefs(report?.intelligence ?? currentReport.intelligence),
     contabilidadNav: normalizeContabilidadNavPrefs(contabilidadNav ?? currentReport.contabilidadNav),
+    crmLeads: normalizeCrmLeadsPrefs(report?.crmLeads ?? currentReport.crmLeads),
   }
   const nextNav = {
     visibility: nav ?? currentNav.visibility ?? defaults.nav,
@@ -360,6 +389,7 @@ export async function PUT(req: NextRequest) {
             chat: normalizeChatPrefs(updatedReport.chat),
             tasks: normalizeTaskPrefs(updatedReport.tasks),
             intelligence: normalizeIntelligencePrefs(updatedReport.intelligence),
+            crmLeads: normalizeCrmLeadsPrefs(updatedReport.crmLeads),
           }
         : updatedReport,
       tutorial: updated.tutorial,

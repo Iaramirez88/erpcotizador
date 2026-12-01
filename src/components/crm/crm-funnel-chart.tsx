@@ -24,10 +24,12 @@ export function CrmFunnelChart({
   stages,
   total,
   height = 420,
+  onStageClick,
 }: {
   stages: FunnelStageDatum[]
   total?: number
   height?: number
+  onStageClick?: (stage: FunnelStageDatum) => void
 }) {
   const topCount = stages[0]?.count ?? 0
   const max = Math.max(total ?? 0, topCount, 1)
@@ -45,8 +47,14 @@ export function CrmFunnelChart({
             <div key={stage.key} className="flex items-center gap-3">
               <div className="w-20 shrink-0 text-right text-xs font-medium text-slate-500 sm:w-24">{conversionPct}%</div>
               <div className="flex flex-1 items-center justify-center">
-                <div
-                  className="relative flex h-11 items-center justify-center rounded-md text-center shadow-sm transition-all"
+                <button
+                  type="button"
+                  onClick={() => onStageClick?.(stage)}
+                  title={onStageClick ? `Ver leads de “${stage.label}”` : undefined}
+                  className={cn(
+                    'relative flex h-11 items-center justify-center rounded-md text-center shadow-sm transition-all',
+                    onStageClick ? 'cursor-pointer hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:ring-offset-1' : 'cursor-default'
+                  )}
                   style={{
                     width: `${widthPct}%`,
                     background: `linear-gradient(90deg, ${hexToRgba(stage.color, 0.95)}, ${hexToRgba(stage.color, 0.78)})`,
@@ -56,7 +64,7 @@ export function CrmFunnelChart({
                     {stage.label}
                     <span className="ml-1.5 rounded-full bg-white/20 px-1.5 py-0.5 text-[11px] font-bold tabular-nums">{stage.count}</span>
                   </span>
-                </div>
+                </button>
               </div>
               <div className="w-20 shrink-0 text-xs font-semibold tabular-nums text-slate-600 sm:w-24">{sharePct}%</div>
             </div>

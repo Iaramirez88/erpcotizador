@@ -47,6 +47,18 @@ const VIEW_STATUSES: Record<string, CrmLeadLifecycleStatus[]> = {
   do_not_contact: ['DO_NOT_CONTACT'],
 }
 
+// Inverso de `inferLeadStageKeyFromLifecycle` (src/lib/crm.ts). Las etapas que
+// solo existen por `pipelineStageId` (p. ej. propuesta, negociación, ganado) no
+// tienen ciclo de vida asociado y se filtran únicamente por ese campo.
+const STAGE_TO_LIFECYCLES: Record<string, CrmLeadLifecycleStatus[]> = {
+  new_leads: ['NEW'],
+  contacted: ['PENDING_REVIEW', 'NURTURING'],
+  qualified: ['QUALIFIED'],
+  call_scheduled: ['SALES_ASSIGNED'],
+  closed: ['CONVERTED'],
+  lost: ['DISCARDED', 'DO_NOT_CONTACT'],
+}
+
 function parseList(value: string | null): string[] {
   return normalizeString(value)
     .split(',')
@@ -99,6 +111,7 @@ export async function GET(request: Request) {
     const pageSize = parseInteger(searchParams.get('pageSize'), 25, 1, 100)
     const q = normalizeString(searchParams.get('q') ?? searchParams.get('search'))
     const view = normalizeString(searchParams.get('view')).toLowerCase()
+    const stage = normalizeString(searchParams.get('stage'))
     const lifecycleStatuses = parseList(searchParams.get('lifecycleStatus'))
       .map((item) => item.toUpperCase() as CrmLeadLifecycleStatus)
       .filter((item) => LIFECYCLE_STATUSES.includes(item))
@@ -172,6 +185,15 @@ export async function GET(request: Request) {
 
     const and = [...baseAnd]
     if (lifecycleFilter) and.push({ lifecycleStatus: { in: lifecycleFilter } })
+    if (stage) {
+      const stageLifecycles = STAGE_TO_LIFECYCLES[stage] ?? []
+      and.push({
+        OR: [
+          { pipelineStageId: stage },
+          ...(stageLifecycles.length ? [{ pipelineStageId: null, lifecycleStatus: { in: stageLifecycles } }] : []),
+        ],
+      })
+    }
 
     const where: Prisma.CrmLeadWhereInput = { AND: and }
     const baseWhere: Prisma.CrmLeadWhereInput = { AND: baseAnd }
