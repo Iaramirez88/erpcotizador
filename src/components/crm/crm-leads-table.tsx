@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeftRight, Ban, CheckCircle2, Pencil, Trash2, UserPlus } from 'lucide-react'
+import { ArrowLeftRight, Ban, CheckCircle2, Eye, Pencil, Trash2, UserPlus } from 'lucide-react'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { RowActionsMenu } from '@/components/ui/row-actions-menu'
 import { cn } from '@/lib/utils'
@@ -119,9 +119,8 @@ export function CrmLeadsTable({
             {leads.map((lead) => (
               <tr
                 key={lead.id}
-                onClick={() => onSelect(lead)}
                 className={cn(
-                  'cursor-pointer transition hover:bg-slate-50',
+                  'transition hover:bg-slate-50',
                   selectedId === lead.id ? 'bg-sky-50/60' : ''
                 )}
               >
@@ -177,6 +176,9 @@ export function CrmLeadsTable({
                 <td className="px-3 py-2.5" onClick={(event) => event.stopPropagation()}>
                   <div className="flex justify-end">
                     <RowActionsMenu label={lead.nombre}>
+                      <DropdownMenuItem className="gap-2" onSelect={() => onSelect(lead)}>
+                        <Eye className="h-3.5 w-3.5" /> Ver detalle
+                      </DropdownMenuItem>
                       <DropdownMenuItem className="gap-2" onSelect={() => onEdit(lead)}>
                         <Pencil className="h-3.5 w-3.5" /> Editar
                       </DropdownMenuItem>
@@ -211,10 +213,8 @@ export function CrmLeadsTable({
 
       <div className="space-y-2 lg:hidden">
         {leads.map((lead) => (
-          <button
+          <div
             key={lead.id}
-            type="button"
-            onClick={() => onSelect(lead)}
             className={cn(
               'w-full rounded-xl border bg-white p-3 text-left shadow-sm transition',
               selectedId === lead.id ? 'border-sky-300 ring-1 ring-sky-200' : 'border-slate-200'
@@ -227,7 +227,21 @@ export function CrmLeadsTable({
                   {lead.empresaNombre || lead.contact?.email || lead.email || '—'}
                 </div>
               </div>
-              <CrmLeadsScoreBadge score={lead.score} band={lead.scoreBand} />
+              <div className="flex items-center gap-1.5">
+                <CrmLeadsScoreBadge score={lead.score} band={lead.scoreBand} />
+                <RowActionsMenu label={lead.nombre} align="end" className="h-7 w-7">
+                  <DropdownMenuItem className="gap-2" onSelect={() => onSelect(lead)}>
+                    <Eye className="h-3.5 w-3.5" /> Ver detalle
+                  </DropdownMenuItem>
+                  <DropdownMenuItem className="gap-2" onSelect={() => onEdit(lead)}>
+                    <Pencil className="h-3.5 w-3.5" /> Editar
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="gap-2 text-rose-600 focus:text-rose-600" onSelect={() => onDelete(lead)}>
+                    <Trash2 className="h-3.5 w-3.5" /> Eliminar
+                  </DropdownMenuItem>
+                </RowActionsMenu>
+              </div>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <span
@@ -246,7 +260,7 @@ export function CrmLeadsTable({
               </span>
               <span className="text-[11px] text-slate-400">· {formatRelativeDate(lead.createdAt)}</span>
             </div>
-          </button>
+          </div>
         ))}
       </div>
     </>

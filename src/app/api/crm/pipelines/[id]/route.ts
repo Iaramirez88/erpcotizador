@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { requireCapabilityAccess } from '@/lib/api-rbac'
-import { normalizeString, slugifyStageKey, type CrmPipelineStageDef } from '@/lib/crm'
+import { LEAD_STAGE_LIFECYCLES, normalizeString, slugifyStageKey, type CrmPipelineStageDef } from '@/lib/crm'
 
 export const runtime = 'nodejs'
 
@@ -33,6 +33,7 @@ function parseStages(value: unknown): { stages: CrmPipelineStageDef[]; error: st
       color: normalizeString(row.color) || null,
       sortOrder: Number.isFinite(Number(row.sortOrder)) ? Number(row.sortOrder) : stages.length,
       kind: (['OPEN', 'WON', 'LOST', 'CLOSED'].includes(kindRaw) ? kindRaw : 'OPEN') as CrmPipelineStageDef['kind'],
+      enabled: row.enabled !== false,
     })
   }
   return { stages, error: null }
@@ -64,6 +65,38 @@ export async function PATCH(request: Request, context: RouteContext) {
     const parsed = hasStages ? parseStages(body?.stages) : { stages: [], error: null }
 
     if (parsed.error) return NextResponse.json({ error: parsed.error }, { status: 400 })
+
+    if (hasStages) {
+      const deactivated = parsed.stages.filter((stage) => stage.enabled === false)
+      for (const stage of deactivated) {
+        const lifecycles = LEAD_STAGE_LIFECYCLES[stage.key] ?? []
+        const [explicitLeads, explicitOpportunities, implicitLeads] = await Promise.all([
+          prisma.crmLead.count({
+            where: { empresaId: access.empresaId, pipelineId: pipeline.id, pipelineStageId: stage.key },
+          }),
+          prisma.crmOpportunity.count({
+            where: { empresaId: access.empresaId, pipelineId: pipeline.id, pipelineStageId: stage.key },
+          }),
+          lifecycles.length
+            ? prisma.crmLead.count({
+                where: {
+                  empresaId: access.empresaId,
+                  pipelineId: pipeline.id,
+                  pipelineStageId: null,
+                  lifecycleStatus: { in: lifecycles },
+                },
+              })
+            : Promise.resolve(0),
+        ])
+
+        if (explicitLeads + explicitOpportunities + implicitLeads > 0) {
+          return NextResponse.json(
+            { error: `La etapa “${stage.label}” ya tiene información asociada y no se puede desactivar.` },
+            { status: 409 },
+          )
+        }
+      }
+    }
 
     const updated = await prisma.$transaction(async (tx) => {
       if (isDefault) {

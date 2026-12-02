@@ -7,6 +7,7 @@ import {
   CrmConversationStatus,
   CrmLeadSource,
   CrmLeadCaptureType,
+  CrmLeadLifecycleStatus,
   CrmLeadStatus,
   CrmMessageDirection,
   CrmMessageStatus,
@@ -42,6 +43,8 @@ export type CrmPipelineStageDef = {
   color: string | null
   sortOrder: number
   kind: 'OPEN' | 'WON' | 'LOST' | 'CLOSED' | null
+  /** Etapa habilitada/visible. Deshabilitar solo cuando no tiene leads ni oportunidades. */
+  enabled?: boolean
 }
 
 /// Estructura mínima del embudo de leads ("Pipeline de Oportunidades").
@@ -93,7 +96,8 @@ export function readPipelineStages(value: unknown): CrmPipelineStageDef[] {
     const sortOrder = Number.isFinite(Number(row.sortOrder)) ? Number(row.sortOrder) : stages.length
     const kindRaw = normalizeString(row.kind).toUpperCase()
     const kind = (['OPEN', 'WON', 'LOST', 'CLOSED'].includes(kindRaw) ? kindRaw : null) as CrmPipelineStageDef['kind']
-    stages.push({ key, label: label || key, color, sortOrder, kind })
+    const enabled = row.enabled !== false
+    stages.push({ key, label: label || key, color, sortOrder, kind, enabled })
   }
 
   return stages.sort((left, right) => left.sortOrder - right.sortOrder)
@@ -117,6 +121,20 @@ export function inferLeadStageKeyFromLifecycle(lifecycle: unknown): string {
     default:
       return 'new_leads'
   }
+}
+
+/**
+ * Inverso de `inferLeadStageKeyFromLifecycle`: para saber qué ciclos de vida
+ * "implicitos" alimentan una etapa del embudo. Se usa para filtrar leads por
+ * etapa y para impedir desactivar etapas que ya tienen información.
+ */
+export const LEAD_STAGE_LIFECYCLES: Record<string, CrmLeadLifecycleStatus[]> = {
+  new_leads: ['NEW'],
+  contacted: ['PENDING_REVIEW', 'NURTURING'],
+  qualified: ['QUALIFIED'],
+  call_scheduled: ['SALES_ASSIGNED'],
+  closed: ['CONVERTED'],
+  lost: ['DISCARDED', 'DO_NOT_CONTACT'],
 }
 
 export type CrmStageSettingInput = {

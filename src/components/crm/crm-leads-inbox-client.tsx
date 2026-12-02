@@ -72,14 +72,38 @@ const SCORE_FILTER_OPTIONS = [
 const SELECT_FILTER_CLASS =
   'h-9 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs text-slate-700 shadow-sm focus:border-slate-400 focus:outline-none'
 
+const STAGE_COLOR_PALETTE = ['#0ea5e9', '#0f766e', '#7c3aed', '#2563eb', '#d97706', '#f59e0b', '#16a34a', '#dc2626']
+
+type PipelineStageRow = {
+  key: string
+  label: string
+  color: string | null
+  kind: string | null
+  enabled: boolean
+  count: number
+}
+
+function slugifyStageKey(value: string): string {
+  const base = value
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+  return base || `stage_${Date.now().toString(36)}`
+}
+
 export function CrmLeadsInboxClient() {
   const { toast } = useToast()
   const [stage, setStage] = useState<string | null>(null)
   const [pinnedFilters, setPinnedFilters] = useState<string[]>([])
   const [cardPrefs, setCardPrefs] = useState<{ columns: number; height: number }>({ columns: 3, height: 210 })
+  const [funnelHeight, setFunnelHeight] = useState(420)
+  const [funnelResizing, setFunnelResizing] = useState<{ startY: number; startHeight: number } | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [resizing, setResizing] = useState<{ startX: number; startY: number; startColumns: number; startHeight: number } | null>(null)
   const cardPrefsRef = useRef(cardPrefs)
+  const funnelHeightRef = useRef(420)
   const persistPrefsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [filters, setFilters] = useState<CrmLeadsFilterState>(EMPTY_LEADS_FILTERS)
   const [page, setPage] = useState(1)
@@ -121,6 +145,12 @@ export function CrmLeadsInboxClient() {
   })
   const [showFunnel, setShowFunnel] = useState(true)
   const [funnel, setFunnel] = useState<{ stages: FunnelStageDatum[]; total: number }>({ stages: [], total: 0 })
+  const [pipelineConfigOpen, setPipelineConfigOpen] = useState(false)
+  const [pipelineConfig, setPipelineConfig] = useState<{ id: string; name: string; stages: PipelineStageRow[] } | null>(null)
+  const [pipelineConfigLoading, setPipelineConfigLoading] = useState(false)
+  const [pipelineConfigSaving, setPipelineConfigSaving] = useState(false)
+  const [newStageLabel, setNewStageLabel] = useState('')
+  const [newStagePosition, setNewStagePosition] = useState('end')
 
   useEffect(() => {
     let cancelled = false
@@ -200,7 +230,7 @@ export function CrmLeadsInboxClient() {
       try {
         const res = await fetch('/api/ui-preferences', { cache: 'no-store' })
         const json = (await res.json().catch(() => null)) as
-          | { success?: boolean; data?: { report?: { crmLeads?: { cards?: { columns?: number; height?: number }; pinnedFilters?: string[] } } } }
+          | { success?: boolean; data?: { report?: { crmLeads?: { cards?: { columns?: number; height?: number }; funnelHeight?: number; pinnedFilters?: string[] } } } }
           | null
         if (cancelled || !json?.success) return
         const prefs = json.data?.report?.crmLeads
@@ -210,6 +240,9 @@ export function CrmLeadsInboxClient() {
         }
         setCardPrefs(nextCards)
         cardPrefsRef.current = nextCards
+        const nextFunnelHeight = typeof prefs?.funnelHeight === 'number' ? Math.min(900, Math.max(220, Math.round(prefs.funnelHeight))) : 420
+        setFunnelHeight(nextFunnelHeight)
+        funnelHeightRef.current = nextFunnelHeight
         setPinnedFilters(Array.isArray(prefs?.pinnedFilters) ? prefs.pinnedFilters.filter((key): key is string => typeof key === 'string') : [])
       } catch {
         // ignore
@@ -255,6 +288,34 @@ export function CrmLeadsInboxClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resizing])
 
+  useEffect(() => {
+    if (!funnelResizing) return
+    const active = funnelResizing
+
+    function handlePointerMove(event: PointerEvent) {
+      const deltaY = event.clientY - active.startY
+      const nextHeight = Math.min(900, Math.max(220, Math.round(active.startHeight + deltaY)))
+      funnelHeightRef.current = nextHeight
+      setFunnelHeight(nextHeight)
+    }
+
+    function finishPointer() {
+      setFunnelResizing(null)
+      schedulePrefsPersist()
+    }
+
+    window.addEventListener('pointermove', handlePointerMove)
+    window.addEventListener('pointerup', finishPointer)
+    window.addEventListener('pointercancel', finishPointer)
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove)
+      window.removeEventListener('pointerup', finishPointer)
+      window.removeEventListener('pointercancel', finishPointer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [funnelResizing])
+
   function patchFilters(patch: Partial<CrmLeadsFilterState>) {
     setPage(1)
     setFilters((current) => ({ ...current, ...patch }))
@@ -278,6 +339,7 @@ export function CrmLeadsInboxClient() {
           report: {
             crmLeads: {
               cards: cardPrefsRef.current,
+              funnelHeight: funnelHeightRef.current,
               pinnedFilters: nextPinned ?? pinnedFilters,
             },
           },
@@ -319,6 +381,141 @@ export function CrmLeadsInboxClient() {
       startColumns: cardPrefsRef.current.columns,
       startHeight: cardPrefsRef.current.height,
     })
+  }
+
+  function handleFunnelResizeStart(event: ReactPointerEvent<HTMLButtonElement>) {
+    event.preventDefault()
+    event.stopPropagation()
+    setFunnelResizing({ startY: event.clientY, startHeight: funnelHeightRef.current })
+  }
+
+  async function loadFunnel() {
+    try {
+      const res = await fetch('/api/crm/leads/funnel', { cache: 'no-store' })
+      const payload = (await res.json().catch(() => null)) as { success?: boolean; data?: { stages?: FunnelStageDatum[]; total?: number } }
+      if (payload?.success) setFunnel({ stages: payload.data?.stages ?? [], total: payload.data?.total ?? 0 })
+    } catch {
+      // ignore
+    }
+  }
+
+  async function openPipelineConfig() {
+    setPipelineConfigLoading(true)
+    setPipelineConfigOpen(true)
+    try {
+      const res = await fetch('/api/crm/pipelines', { cache: 'no-store' })
+      const json = (await res.json().catch(() => null)) as {
+        success?: boolean
+        data?: Array<{
+          id: string
+          name: string
+          isDefault?: boolean
+          stages?: Array<{ key: string; label: string; color: string | null; kind: string | null; enabled?: boolean }>
+          stageCounts?: Record<string, number>
+        }>
+      } | null
+      const list = json?.success && Array.isArray(json.data) ? json.data : []
+      const pipeline = list.find((item) => item.isDefault) ?? list[0] ?? null
+      if (!pipeline) {
+        setPipelineConfig(null)
+        return
+      }
+      const stages = (pipeline.stages ?? []).map((stage) => ({
+        key: stage.key,
+        label: stage.label,
+        color: stage.color ?? null,
+        kind: stage.kind ?? null,
+        enabled: stage.enabled !== false,
+        count: pipeline.stageCounts?.[stage.key] ?? 0,
+      }))
+      setPipelineConfig({ id: pipeline.id, name: pipeline.name, stages })
+    } finally {
+      setPipelineConfigLoading(false)
+    }
+  }
+
+  function toggleStageEnabled(key: string) {
+    setPipelineConfig((current) => {
+      if (!current) return current
+      return {
+        ...current,
+        stages: current.stages.map((stage) => (stage.key === key ? { ...stage, enabled: !stage.enabled } : stage)),
+      }
+    })
+  }
+
+  function addStage() {
+    const label = newStageLabel.trim()
+    if (!label || !pipelineConfig) return
+    const key = slugifyStageKey(label)
+    const color = STAGE_COLOR_PALETTE[pipelineConfig.stages.length % STAGE_COLOR_PALETTE.length]
+    const nextStage: PipelineStageRow = { key, label, color, kind: 'OPEN', enabled: true, count: 0 }
+
+    let nextStages: PipelineStageRow[]
+    if (newStagePosition === 'start') {
+      nextStages = [nextStage, ...pipelineConfig.stages]
+    } else if (newStagePosition === 'end') {
+      nextStages = [...pipelineConfig.stages, nextStage]
+    } else {
+      const index = pipelineConfig.stages.findIndex((stage) => stage.key === newStagePosition)
+      nextStages = [...pipelineConfig.stages]
+      nextStages.splice(index === -1 ? nextStages.length : index + 1, 0, nextStage)
+    }
+
+    setPipelineConfig({ ...pipelineConfig, stages: nextStages })
+    setNewStageLabel('')
+    setNewStagePosition('end')
+  }
+
+  async function savePipelineConfig() {
+    if (!pipelineConfig) return
+    setPipelineConfigSaving(true)
+    try {
+      const res = await fetch(`/api/crm/pipelines/${pipelineConfig.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          stages: pipelineConfig.stages.map((stage, index) => ({
+            key: stage.key,
+            label: stage.label,
+            color: stage.color,
+            kind: stage.kind,
+            sortOrder: (index + 1) * 10,
+            enabled: stage.enabled,
+          })),
+        }),
+      })
+      const json = (await res.json().catch(() => null)) as { success?: boolean; error?: string } | null
+      if (!res.ok) {
+        toast({ title: 'No se pudo guardar el pipeline', description: json?.error ?? 'Revisa las etapas e inténtalo de nuevo.', variant: 'destructive' })
+        return
+      }
+      toast({ title: 'Pipeline actualizado' })
+      setPipelineConfigOpen(false)
+      await Promise.all([loadFunnel(), loadLeads()])
+    } finally {
+      setPipelineConfigSaving(false)
+    }
+  }
+
+  async function createDefaultPipeline() {
+    setPipelineConfigSaving(true)
+    try {
+      const res = await fetch('/api/crm/pipelines', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Pipeline por defecto', isDefault: true, stages: [] }),
+      })
+      const json = (await res.json().catch(() => null)) as { success?: boolean; error?: string } | null
+      if (!res.ok) {
+        toast({ title: 'No se pudo crear el pipeline', description: json?.error ?? 'Inténtalo de nuevo.', variant: 'destructive' })
+        return
+      }
+      toast({ title: 'Pipeline creado' })
+      await openPipelineConfig()
+    } finally {
+      setPipelineConfigSaving(false)
+    }
   }
 
   async function createLead() {
@@ -517,19 +714,37 @@ export function CrmLeadsInboxClient() {
       <CrmNegotiationsTabs />
 
       {showFunnel ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="relative rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="mb-3 flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">Pipeline de Oportunidades</h2>
               <p className="text-xs text-slate-500">Embudo de leads con cantidad por etapa y % de actividad actual.</p>
             </div>
-            <span className="shrink-0 text-xs font-medium text-slate-500">{funnel.total} leads</span>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button size="sm" variant="outline" onClick={() => void openPipelineConfig()}>
+                Configurar pipeline
+              </Button>
+              <span className="text-xs font-medium text-slate-500">{funnel.total} leads</span>
+            </div>
           </div>
           <CrmFunnelChart
             stages={funnel.stages}
             total={funnel.total}
+            height={funnelHeight}
             onStageClick={(funnelStage) => selectStage(funnelStage.key)}
           />
+          <button
+            type="button"
+            onPointerDown={handleFunnelResizeStart}
+            title="Redimensionar embudo"
+            aria-label="Redimensionar embudo"
+            className="absolute bottom-3 right-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white/95 text-slate-500 shadow-sm transition hover:border-sky-300 hover:text-sky-700"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <path d="M5 11L11 5" />
+              <path d="M8 11L11 8" />
+            </svg>
+          </button>
         </div>
       ) : null}
 
@@ -823,8 +1038,7 @@ export function CrmLeadsInboxClient() {
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-3 xl:flex-row">
-        <div className="min-w-0 flex-1 space-y-3">
+      <div className="space-y-3">
           {viewMode === 'cards' ? (
             <div className="relative">
               <CrmLeadsCards
@@ -834,6 +1048,8 @@ export function CrmLeadsInboxClient() {
                 selectedIds={selectedIds}
                 onSelect={(lead) => setSelectedId(lead.id)}
                 onToggleSelect={toggleSelect}
+                onEdit={openEditLead}
+                onDelete={requestSingleDelete}
                 columns={cardPrefs.columns}
                 height={cardPrefs.height}
               />
@@ -916,15 +1132,97 @@ export function CrmLeadsInboxClient() {
               </Button>
             </div>
           </div>
-        </div>
-
-        <CrmLeadDetailPanel
-          leadId={selectedId}
-          owners={owners}
-          onClose={() => setSelectedId(null)}
-          onChanged={() => void loadLeads()}
-        />
       </div>
+
+      <Dialog open={Boolean(selectedId)} onOpenChange={(open) => { if (!open) setSelectedId(null) }}>
+        <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
+          <CrmLeadDetailPanel
+            leadId={selectedId}
+            owners={owners}
+            onChanged={() => void loadLeads()}
+          />
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={pipelineConfigOpen} onOpenChange={(open) => { if (!open && !pipelineConfigSaving) setPipelineConfigOpen(false) }}>
+        <DialogContent className="max-h-[85vh] max-w-xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Configurar pipeline</DialogTitle>
+            <DialogDescription>
+              Activa o desactiva las tarjetas del embudo y define la posición de las nuevas. Los cambios se reflejan en el embudo y en el filtro de leads.
+            </DialogDescription>
+          </DialogHeader>
+
+          {pipelineConfigLoading ? (
+            <div className="py-6 text-center text-sm text-slate-500">Cargando pipeline…</div>
+          ) : !pipelineConfig ? (
+            <div className="rounded-lg border border-dashed border-slate-200 p-6 text-center">
+              <p className="text-sm text-slate-500">Aún no hay un pipeline configurado.</p>
+              <Button size="sm" className="mt-3" disabled={pipelineConfigSaving} onClick={() => void createDefaultPipeline()}>
+                Crear pipeline por defecto
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                {pipelineConfig.stages.map((stage, index) => {
+                  const hasData = stage.count > 0
+                  const locked = hasData && stage.enabled
+                  return (
+                    <div key={stage.key} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
+                      <span className="w-6 text-center text-[11px] font-semibold text-slate-400">{index + 1}</span>
+                      <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: stage.color ?? '#64748b' }} />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-medium text-slate-900">{stage.label}</div>
+                        <div className="text-[11px] text-slate-500">{hasData ? `${stage.count} registro(s)` : 'Sin datos'}</div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={locked}
+                        onClick={() => toggleStageEnabled(stage.key)}
+                        title={locked ? 'No se puede desactivar porque ya tiene información' : 'Activar / desactivar'}
+                        className={cn(
+                          'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition',
+                          stage.enabled ? 'bg-emerald-500' : 'bg-slate-200',
+                          locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                        )}
+                      >
+                        <span className={cn('inline-block h-4 w-4 transform rounded-full bg-white shadow transition', stage.enabled ? 'translate-x-6' : 'translate-x-1')} />
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                <p className="text-xs font-semibold text-slate-700">Agregar nueva tarjeta</p>
+                <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto]">
+                  <Input value={newStageLabel} onChange={(event) => setNewStageLabel(event.target.value)} placeholder="Nombre de la etapa (ej. Llamada)" className="h-9 text-xs" />
+                  <select className={SELECT_FILTER_CLASS + ' sm:w-44'} value={newStagePosition} onChange={(event) => setNewStagePosition(event.target.value)}>
+                    <option value="start">Al inicio</option>
+                    <option value="end">Al final</option>
+                    {pipelineConfig.stages.map((stage) => (
+                      <option key={stage.key} value={stage.key}>Después de “{stage.label}”</option>
+                    ))}
+                  </select>
+                </div>
+                <Button size="sm" className="mt-2" disabled={!newStageLabel.trim()} onClick={addStage}>
+                  Agregar
+                </Button>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" disabled={pipelineConfigSaving} onClick={() => setPipelineConfigOpen(false)}>
+              Cancelar
+            </Button>
+            <Button disabled={pipelineConfigSaving || !pipelineConfig} onClick={() => void savePipelineConfig()}>
+              {pipelineConfigSaving ? 'Guardando…' : 'Guardar cambios'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={deleteDialogOpen}

@@ -57,6 +57,7 @@ type ReportPrefs = {
       columns?: number
       height?: number
     }
+    funnelHeight?: number
     pinnedFilters?: string[]
   }
 }
@@ -133,7 +134,7 @@ function normalizeChatPrefs(value: unknown): Required<NonNullable<ReportPrefs['c
 
 function normalizeCrmLeadsPrefs(value: unknown): Required<NonNullable<ReportPrefs['crmLeads']>> {
   if (!isPlainObject(value)) {
-    return { cards: { columns: 3, height: 210 }, pinnedFilters: [] }
+    return { cards: { columns: 3, height: 210 }, funnelHeight: 420, pinnedFilters: [] }
   }
 
   const cards = isPlainObject(value.cards) ? value.cards : {}
@@ -143,9 +144,13 @@ function normalizeCrmLeadsPrefs(value: unknown): Required<NonNullable<ReportPref
   const height = typeof cards.height === 'number' && Number.isFinite(cards.height)
     ? Math.min(520, Math.max(150, Math.round(cards.height)))
     : 210
+  const funnelHeight = typeof value.funnelHeight === 'number' && Number.isFinite(value.funnelHeight)
+    ? Math.min(900, Math.max(220, Math.round(value.funnelHeight)))
+    : 420
 
   return {
     cards: { columns, height },
+    funnelHeight,
     pinnedFilters: normalizeStringList(value.pinnedFilters),
   }
 }
@@ -207,7 +212,7 @@ function defaultPrefs() {
     tasks: { pinnedTaskIds: [] },
     intelligence: { recommendations: { openedCount: 0, uniqueActionIds: [], lastOpenedAt: null } },
     builder: { widgets: [], templates: [], history: [], lastTemplateId: null },
-    crmLeads: { cards: { columns: 3, height: 210 }, pinnedFilters: [] },
+    crmLeads: { cards: { columns: 3, height: 210 }, funnelHeight: 420, pinnedFilters: [] },
   }
   const tutorial: TutorialPrefs = { seen: {} }
   const dataView: DataViewPrefs = {}

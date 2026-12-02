@@ -4,7 +4,6 @@ import { prisma } from '@/lib/prisma'
 import { requireCapabilityAccess } from '@/lib/api-rbac'
 import { buildCrmScopeWhere, resolveCrmRequestScope } from '@/lib/crm-scope'
 import {
-  DEFAULT_LEAD_PIPELINE_STAGES,
   inferLeadStageKeyFromLifecycle,
   normalizeString,
   readPipelineStages,
@@ -60,13 +59,15 @@ export async function GET(request: Request) {
     }
 
     const rawStages = pipeline ? readPipelineStages(pipeline.stagesJson) : []
-    const stages = (rawStages.length ? rawStages : DEFAULT_LEAD_PIPELINE_STAGES).map((stage) => ({
-      key: stage.key,
-      label: stage.label,
-      color: stage.color,
-      kind: stage.kind,
-      count: countByKey.get(stage.key) ?? 0,
-    }))
+    const stages = rawStages
+      .filter((stage) => stage.enabled !== false)
+      .map((stage) => ({
+        key: stage.key,
+        label: stage.label,
+        color: stage.color,
+        kind: stage.kind,
+        count: countByKey.get(stage.key) ?? 0,
+      }))
     const total = Array.from(countByKey.values()).reduce((sum, value) => sum + value, 0)
 
     return NextResponse.json({

@@ -1,6 +1,8 @@
 'use client'
 
-import { Building2, Mail, Phone } from 'lucide-react'
+import { Building2, Eye, Mail, Pencil, Phone, Trash2 } from 'lucide-react'
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
+import { RowActionsMenu } from '@/components/ui/row-actions-menu'
 import { cn } from '@/lib/utils'
 import { CrmLeadsScoreBadge } from '@/components/crm/crm-leads-score-badge'
 import {
@@ -32,6 +34,8 @@ export function CrmLeadsCards({
   selectedIds,
   onSelect,
   onToggleSelect,
+  onEdit,
+  onDelete,
   columns = 3,
   height = 210,
 }: {
@@ -41,6 +45,8 @@ export function CrmLeadsCards({
   selectedIds: Set<string>
   onSelect: (lead: CrmLeadRow) => void
   onToggleSelect: (leadId: string) => void
+  onEdit: (lead: CrmLeadRow) => void
+  onDelete: (lead: CrmLeadRow) => void
   columns?: number
   height?: number
 }) {
@@ -74,10 +80,8 @@ export function CrmLeadsCards({
         const phone = lead.contact?.celular || lead.contact?.telefono || lead.celular || lead.telefono
 
         return (
-          <button
+          <div
             key={lead.id}
-            type="button"
-            onClick={() => onSelect(lead)}
             style={{ minHeight: height }}
             className={cn(
               'group rounded-xl border bg-white p-4 text-left shadow-sm transition',
@@ -99,11 +103,22 @@ export function CrmLeadsCards({
                   type="checkbox"
                   checked={selectedIds.has(lead.id)}
                   onChange={() => onToggleSelect(lead.id)}
-                  onClick={(event) => event.stopPropagation()}
                   className="h-3.5 w-3.5 rounded border-slate-300"
                   aria-label={`Seleccionar ${lead.nombre}`}
                 />
                 <CrmLeadsScoreBadge score={lead.score} band={lead.scoreBand} />
+                <RowActionsMenu label={lead.nombre} align="end" className="h-7 w-7">
+                  <DropdownMenuItem className="gap-2" onSelect={() => onSelect(lead)}>
+                    <Eye className="h-3.5 w-3.5" /> Ver detalle
+                  </DropdownMenuItem>
+                  <DropdownMenuItem className="gap-2" onSelect={() => onEdit(lead)}>
+                    <Pencil className="h-3.5 w-3.5" /> Editar
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="gap-2 text-rose-600 focus:text-rose-600" onSelect={() => onDelete(lead)}>
+                    <Trash2 className="h-3.5 w-3.5" /> Eliminar
+                  </DropdownMenuItem>
+                </RowActionsMenu>
               </div>
             </div>
 
@@ -144,7 +159,7 @@ export function CrmLeadsCards({
               </span>
               <span className="ml-2 shrink-0 text-[11px] text-slate-400">{formatRelativeDate(lead.createdAt)}</span>
             </div>
-          </button>
+          </div>
         )
       })}
     </div>

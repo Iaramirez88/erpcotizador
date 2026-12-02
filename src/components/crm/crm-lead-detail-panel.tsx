@@ -30,12 +30,10 @@ const NEXT_STATUS_OPTIONS: CrmLeadLifecycleStatus[] = [
 export function CrmLeadDetailPanel({
   leadId,
   owners,
-  onClose,
   onChanged,
 }: {
   leadId: string | null
   owners: CrmLeadOwner[]
-  onClose: () => void
   onChanged: () => void
 }) {
   const { toast } = useToast()
@@ -102,11 +100,7 @@ export function CrmLeadDetailPanel({
   }
 
   if (!leadId) {
-    return (
-      <aside className="hidden w-[360px] shrink-0 rounded-xl border border-dashed border-slate-200 bg-white p-6 text-center text-xs text-slate-500 xl:block">
-        Selecciona un lead para ver su detalle, puntuación e historial.
-      </aside>
-    )
+    return null
   }
 
   const contact = data?.detail?.contact ?? null
@@ -117,21 +111,16 @@ export function CrmLeadDetailPanel({
   const enrollments = data?.detail?.sequenceEnrollments ?? []
 
   return (
-    <aside className="fixed inset-y-0 right-0 z-40 w-full overflow-y-auto border-l border-slate-200 bg-white p-4 shadow-2xl sm:w-[420px] xl:static xl:z-auto xl:w-[380px] xl:shrink-0 xl:rounded-xl xl:border xl:shadow-sm">
+    <div className="space-y-4">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Detalle del lead</p>
           <h2 className="text-base font-semibold text-slate-900">{data?.nombre ?? 'Cargando…'}</h2>
           <p className="text-xs text-slate-500">{data?.empresaNombre || contact?.empresaNombre || '—'}</p>
         </div>
-        <div className="flex items-center gap-1">
-          <Button size="sm" variant="ghost" onClick={() => void load()} title="Recargar">
-            <RefreshCw className={cn('h-3.5 w-3.5', loading ? 'animate-spin' : '')} />
-          </Button>
-          <Button size="sm" variant="ghost" onClick={onClose}>
-            Cerrar
-          </Button>
-        </div>
+        <Button size="sm" variant="ghost" onClick={() => void load()} title="Recargar">
+          <RefreshCw className={cn('h-3.5 w-3.5', loading ? 'animate-spin' : '')} />
+        </Button>
       </div>
 
       {error ? <p className="mt-3 rounded-md bg-rose-50 p-2 text-xs text-rose-700">{error}</p> : null}
@@ -404,7 +393,7 @@ export function CrmLeadDetailPanel({
           </div>
         </div>
       ) : null}
-    </aside>
+    </div>
   )
 }
 

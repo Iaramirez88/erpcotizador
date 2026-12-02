@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { requireCapabilityAccess } from '@/lib/api-rbac'
 import {
   DEFAULT_LEAD_PIPELINE_STAGES,
+  inferLeadStageKeyFromLifecycle,
   normalizeString,
   readPipelineStages,
   slugifyStageKey,
@@ -36,6 +37,7 @@ function parseStages(value: unknown): { stages: CrmPipelineStageDef[]; error: st
       color: normalizeString(row.color) || null,
       sortOrder: Number.isFinite(Number(row.sortOrder)) ? Number(row.sortOrder) : stages.length,
       kind: (['OPEN', 'WON', 'LOST', 'CLOSED'].includes(kindRaw) ? kindRaw : 'OPEN') as CrmPipelineStageDef['kind'],
+      enabled: row.enabled !== false,
     })
   }
 
@@ -60,17 +62,54 @@ export async function GET() {
 
     const defaultStages = DEFAULT_LEAD_PIPELINE_STAGES
 
-    return NextResponse.json({
-      success: true,
-      data: pipelines.map((pipeline) => {
+    const data = await Promise.all(
+      pipelines.map(async (pipeline) => {
         const stages = readPipelineStages(pipeline.stagesJson)
+        const [leadGroups, opportunityGroups, implicitGroups] = await Promise.all([
+          prisma.crmLead.groupBy({
+            by: ['pipelineStageId'],
+            where: { empresaId: access.empresaId, pipelineId: pipeline.id, pipelineStageId: { not: null } },
+            _count: { _all: true },
+          }),
+          prisma.crmOpportunity.groupBy({
+            by: ['pipelineStageId'],
+            where: { empresaId: access.empresaId, pipelineId: pipeline.id, pipelineStageId: { not: null } },
+            _count: { _all: true },
+          }),
+          prisma.crmLead.groupBy({
+            by: ['lifecycleStatus'],
+            where: { empresaId: access.empresaId, pipelineId: pipeline.id, pipelineStageId: null },
+            _count: { _all: true },
+          }),
+        ])
+
+        const stageCounts: Record<string, number> = {}
+        for (const group of leadGroups) {
+          if (!group.pipelineStageId) continue
+          stageCounts[group.pipelineStageId] = (stageCounts[group.pipelineStageId] ?? 0) + (group._count?._all ?? 0)
+        }
+        for (const group of opportunityGroups) {
+          if (!group.pipelineStageId) continue
+          stageCounts[group.pipelineStageId] = (stageCounts[group.pipelineStageId] ?? 0) + (group._count?._all ?? 0)
+        }
+        for (const group of implicitGroups) {
+          const key = inferLeadStageKeyFromLifecycle(group.lifecycleStatus)
+          stageCounts[key] = (stageCounts[key] ?? 0) + (group._count?._all ?? 0)
+        }
+
         return {
           ...pipeline,
-          stages: stages.length ? stages : defaultStages,
+          stages,
+          stageCounts,
           opportunitiesCount: pipeline._count.opportunities,
           leadsCount: pipeline._count.leads,
         }
-      }),
+      })
+    )
+
+    return NextResponse.json({
+      success: true,
+      data,
       defaultStages,
     })
   } catch (error) {
