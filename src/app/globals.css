@@ -141,6 +141,11 @@ html {
   overflow-x: hidden;
 }
 
+/* Título de página unificado: todos los h1 comparten el mismo tamaño (1rem). */
+h1 {
+  font-size: 1rem !important;
+}
+
 .erp-shell {
   background: #ffffff;
   overflow-x: hidden;
@@ -384,7 +389,7 @@ html {
   }
 
   .erp-shell h1 {
-    font-size: clamp(1.35rem, 5.6vw, 1.9rem);
+    font-size: 1rem;
     line-height: 1.15;
   }
 

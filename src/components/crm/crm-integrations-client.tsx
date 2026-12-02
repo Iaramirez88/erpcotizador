@@ -28,6 +28,7 @@ import type { ChatbotCanvasConnection, ChatbotCanvasNode } from '@/components/cr
 import { useI18n } from '@/components/providers/i18n-provider'
 import { CrmIntegrationsChatbotBuilderModal } from '@/components/crm/crm-integrations-chatbot-builder-modal'
 import { CrmIntegrationsMetricsTab } from '@/components/crm/crm-integrations-metrics-tab'
+import { CrmMessagingConsumption } from '@/components/crm/crm-messaging-consumption'
 import { CrmMarketingSeoTab } from '@/components/crm/crm-marketing-seo-tab'
 import { CrmGoogleChannelConnectors } from '@/components/crm/crm-google-channel-connectors'
 import { CrmIntegrationsChatbotWizardSections } from '@/components/crm/crm-integrations-chatbot-wizard-sections'
@@ -251,7 +252,7 @@ type ImplementationAssetCard = {
 type WizardStep = 'template' | 'purpose' | 'config' | 'review' | 'implementation'
 type ChatbotPreviewMode = 'floating' | 'compact' | 'expanded'
 type ChatbotPreviewViewport = 'desktop' | 'mobile'
-type CrmWorkspaceView = 'operations' | 'chatbots' | 'google' | 'marketing' | 'addons' | 'metrics'
+type CrmWorkspaceView = 'operations' | 'chatbots' | 'google' | 'marketing' | 'addons' | 'metrics' | 'messaging'
 type ChatbotsPanelView = 'channels' | 'studio'
 type CrmOperationsPanelView = 'preview' | 'readiness' | 'assets'
 type LauncherPosition = 'left' | 'center' | 'right'
@@ -5182,13 +5183,14 @@ export function CrmIntegrationsClient() {
 
       <Tabs value={workspaceView} onValueChange={(value) => setWorkspaceView(value as CrmWorkspaceView)} className="space-y-4">
         <div className="flex flex-col gap-2.5 rounded-[24px] border border-slate-200 bg-white/90 p-2.5 shadow-[0_18px_40px_-32px_rgba(15,23,42,0.28)] md:flex-row md:items-center md:justify-between">
-          <TabsList className="grid h-auto grid-cols-2 rounded-[18px] border border-slate-200 bg-slate-50 p-1 sm:grid-cols-3 lg:grid-cols-6">
+          <TabsList className="grid h-auto grid-cols-2 rounded-[18px] border border-slate-200 bg-slate-50 p-1 sm:grid-cols-3 lg:grid-cols-7">
             <TabsTrigger value="operations" className="rounded-[14px] px-4 py-2 data-[state=active]:bg-white">{language === 'en' ? 'Operations' : 'Operación'}</TabsTrigger>
             <TabsTrigger value="chatbots" className="rounded-[14px] px-4 py-2 data-[state=active]:bg-white">Chatbots</TabsTrigger>
             <TabsTrigger value="google" className="rounded-[14px] px-4 py-2 data-[state=active]:bg-white">Google</TabsTrigger>
             <TabsTrigger value="marketing" className="rounded-[14px] px-4 py-2 data-[state=active]:bg-white">Marketing y SEO</TabsTrigger>
             <TabsTrigger value="addons" className="rounded-[14px] px-4 py-2 data-[state=active]:bg-white">{language === 'en' ? 'Addons' : 'Addons'}</TabsTrigger>
             <TabsTrigger value="metrics" className="rounded-[14px] px-4 py-2 data-[state=active]:bg-white">KPIs</TabsTrigger>
+            <TabsTrigger value="messaging" className="rounded-[14px] px-4 py-2 data-[state=active]:bg-white">Consumo de mensajería</TabsTrigger>
           </TabsList>
           {workspaceView === 'metrics' ? (
             <p className="px-2 text-[13px] text-slate-500">
@@ -5210,6 +5212,9 @@ export function CrmIntegrationsClient() {
           ) : null}
           {workspaceView === 'google' ? (
             <p className="px-2 text-[13px] text-slate-500">Autoriza y administra Google Ads, Analytics y Search Console de forma independiente.</p>
+          ) : null}
+          {workspaceView === 'messaging' ? (
+            <p className="px-2 text-[13px] text-slate-500">Cuotas comerciales internas de Joinclap por canal y empresa.</p>
           ) : null}
         </div>
 
@@ -5347,6 +5352,10 @@ export function CrmIntegrationsClient() {
 
         <TabsContent value="addons" className="space-y-4">
           <CrmAddonsMarketplaceCard />
+        </TabsContent>
+
+        <TabsContent value="messaging" className="space-y-4">
+          <CrmMessagingConsumption />
         </TabsContent>
 
         <CrmIntegrationsMetricsTab
