@@ -39,7 +39,7 @@ export function CrmFunnelChart({
       {stages.length ? (
         stages.map((stage, index) => {
           // Anchura decreciente en forma de embudo (más ancho arriba).
-          const widthPct = Math.max(14, 100 - index * 7)
+          const barWidthPct = Math.max(14, 100 - index * 7)
           const sharePct = max ? Math.round((stage.count / max) * 100) : 0
           const conversionPct = topCount ? Math.round((stage.count / topCount) * 100) : 0
 
@@ -56,7 +56,7 @@ export function CrmFunnelChart({
                     onStageClick ? 'cursor-pointer hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:ring-offset-1' : 'cursor-default'
                   )}
                   style={{
-                    width: `${widthPct}%`,
+                    width: `${barWidthPct}%`,
                     background: `linear-gradient(90deg, ${hexToRgba(stage.color, 0.95)}, ${hexToRgba(stage.color, 0.78)})`,
                   }}
                 >

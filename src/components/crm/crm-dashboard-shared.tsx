@@ -23,6 +23,7 @@ type PipelineStageDef = {
   color?: string | null
   sortOrder: number
   kind?: string | null
+  enabled?: boolean
 }
 
 type StagePalette = {

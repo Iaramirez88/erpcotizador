@@ -25,7 +25,7 @@ export function CrmNegotiationsPageHeader({
   const helperContent = info ?? description
 
   return (
-    <section className={cn('sticky top-0 z-20 space-y-3 border-b border-[#2b2e401a] bg-white/96 px-1 pt-1 pb-3 backdrop-blur supports-[backdrop-filter]:bg-white/88', className)}>
+    <section className={cn('space-y-3 border-b border-[#2b2e401a] px-1 pt-1 pb-3', className)}>
       <ErpBreadcrumbs items={breadcrumbs} />
       <div className="space-y-1.5">
         <div className="flex items-start gap-2">

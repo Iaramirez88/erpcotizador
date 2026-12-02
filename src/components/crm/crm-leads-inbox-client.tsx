@@ -21,6 +21,7 @@ import {
 import { CrmLeadsTable, type CrmLeadsSortKey } from '@/components/crm/crm-leads-table'
 import { CrmLeadsCards } from '@/components/crm/crm-leads-cards'
 import { CrmNegotiationsTabs } from '@/components/crm/crm-negotiations-tabs'
+import { CrmNegotiationsPageHeader } from '@/components/crm/crm-negotiations-page-header'
 import { CrmLeadDetailPanel } from '@/components/crm/crm-lead-detail-panel'
 import { CrmFunnelChart, type FunnelStageDatum } from '@/components/crm/crm-funnel-chart'
 import type {
@@ -74,6 +75,14 @@ const SELECT_FILTER_CLASS =
 
 const STAGE_COLOR_PALETTE = ['#0ea5e9', '#0f766e', '#7c3aed', '#2563eb', '#d97706', '#f59e0b', '#16a34a', '#dc2626']
 
+const WIDTH_PCT_OPTIONS = [25, 33, 50, 66, 75, 90, 100] as const
+
+function snapWidthPct(value: number): number {
+  return WIDTH_PCT_OPTIONS.reduce((best, option) => (
+    Math.abs(option - value) < Math.abs(best - value) ? option : best
+  ), 100)
+}
+
 type PipelineStageRow = {
   key: string
   label: string
@@ -97,13 +106,17 @@ export function CrmLeadsInboxClient() {
   const { toast } = useToast()
   const [stage, setStage] = useState<string | null>(null)
   const [pinnedFilters, setPinnedFilters] = useState<string[]>([])
-  const [cardPrefs, setCardPrefs] = useState<{ columns: number; height: number }>({ columns: 3, height: 210 })
+  const [cardPrefs, setCardPrefs] = useState<{ widthPct: number; height: number }>({ widthPct: 33, height: 210 })
   const [funnelHeight, setFunnelHeight] = useState(420)
-  const [funnelResizing, setFunnelResizing] = useState<{ startY: number; startHeight: number } | null>(null)
+  const [funnelWidthPct, setFunnelWidthPct] = useState(100)
+  const [funnelResizing, setFunnelResizing] = useState<{ startX: number; startY: number; startHeight: number; startWidthPct: number; startBoxWidth: number } | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [resizing, setResizing] = useState<{ startX: number; startY: number; startColumns: number; startHeight: number } | null>(null)
+  const [resizing, setResizing] = useState<{ startX: number; startY: number; startWidthPct: number; startHeight: number; startBoxWidth: number } | null>(null)
   const cardPrefsRef = useRef(cardPrefs)
   const funnelHeightRef = useRef(420)
+  const funnelWidthPctRef = useRef(100)
+  const funnelBoxRef = useRef<HTMLDivElement | null>(null)
+  const cardsBoxRef = useRef<HTMLDivElement | null>(null)
   const persistPrefsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [filters, setFilters] = useState<CrmLeadsFilterState>(EMPTY_LEADS_FILTERS)
   const [page, setPage] = useState(1)
@@ -230,12 +243,17 @@ export function CrmLeadsInboxClient() {
       try {
         const res = await fetch('/api/ui-preferences', { cache: 'no-store' })
         const json = (await res.json().catch(() => null)) as
-          | { success?: boolean; data?: { report?: { crmLeads?: { cards?: { columns?: number; height?: number }; funnelHeight?: number; pinnedFilters?: string[] } } } }
+          | { success?: boolean; data?: { report?: { crmLeads?: { cards?: { columns?: number; widthPct?: number; height?: number }; funnelHeight?: number; funnelWidthPct?: number; pinnedFilters?: string[] } } } }
           | null
         if (cancelled || !json?.success) return
         const prefs = json.data?.report?.crmLeads
+        const storedWidthPct = typeof prefs?.cards?.widthPct === 'number'
+          ? snapWidthPct(prefs.cards.widthPct)
+          : typeof prefs?.cards?.columns === 'number'
+            ? snapWidthPct(100 / Math.min(5, Math.max(1, Math.round(prefs.cards.columns))))
+            : 33
         const nextCards = {
-          columns: typeof prefs?.cards?.columns === 'number' ? Math.min(5, Math.max(1, Math.round(prefs.cards.columns))) : 3,
+          widthPct: storedWidthPct,
           height: typeof prefs?.cards?.height === 'number' ? Math.min(520, Math.max(150, Math.round(prefs.cards.height))) : 210,
         }
         setCardPrefs(nextCards)
@@ -243,6 +261,9 @@ export function CrmLeadsInboxClient() {
         const nextFunnelHeight = typeof prefs?.funnelHeight === 'number' ? Math.min(900, Math.max(220, Math.round(prefs.funnelHeight))) : 420
         setFunnelHeight(nextFunnelHeight)
         funnelHeightRef.current = nextFunnelHeight
+        const nextFunnelWidthPct = typeof prefs?.funnelWidthPct === 'number' ? snapWidthPct(prefs.funnelWidthPct) : 100
+        setFunnelWidthPct(nextFunnelWidthPct)
+        funnelWidthPctRef.current = nextFunnelWidthPct
         setPinnedFilters(Array.isArray(prefs?.pinnedFilters) ? prefs.pinnedFilters.filter((key): key is string => typeof key === 'string') : [])
       } catch {
         // ignore
@@ -264,9 +285,10 @@ export function CrmLeadsInboxClient() {
     function handlePointerMove(event: PointerEvent) {
       const deltaX = event.clientX - active.startX
       const deltaY = event.clientY - active.startY
-      const nextColumns = Math.min(5, Math.max(1, active.startColumns + Math.round(deltaX / 72)))
+      const widthDelta = active.startBoxWidth ? (deltaX / active.startBoxWidth) * 100 : 0
+      const nextWidthPct = snapWidthPct(active.startWidthPct + widthDelta)
       const nextHeight = Math.min(520, Math.max(150, Math.round(active.startHeight + deltaY)))
-      const next = { columns: nextColumns, height: nextHeight }
+      const next = { widthPct: nextWidthPct, height: nextHeight }
       cardPrefsRef.current = next
       setCardPrefs(next)
     }
@@ -294,9 +316,14 @@ export function CrmLeadsInboxClient() {
 
     function handlePointerMove(event: PointerEvent) {
       const deltaY = event.clientY - active.startY
+      const deltaX = event.clientX - active.startX
       const nextHeight = Math.min(900, Math.max(220, Math.round(active.startHeight + deltaY)))
+      const widthDelta = active.startBoxWidth ? (deltaX / active.startBoxWidth) * 100 : 0
+      const nextWidthPct = snapWidthPct(active.startWidthPct + widthDelta)
       funnelHeightRef.current = nextHeight
+      funnelWidthPctRef.current = nextWidthPct
       setFunnelHeight(nextHeight)
+      setFunnelWidthPct(nextWidthPct)
     }
 
     function finishPointer() {
@@ -340,6 +367,7 @@ export function CrmLeadsInboxClient() {
             crmLeads: {
               cards: cardPrefsRef.current,
               funnelHeight: funnelHeightRef.current,
+              funnelWidthPct: funnelWidthPctRef.current,
               pinnedFilters: nextPinned ?? pinnedFilters,
             },
           },
@@ -378,15 +406,22 @@ export function CrmLeadsInboxClient() {
     setResizing({
       startX: event.clientX,
       startY: event.clientY,
-      startColumns: cardPrefsRef.current.columns,
+      startWidthPct: cardPrefsRef.current.widthPct,
       startHeight: cardPrefsRef.current.height,
+      startBoxWidth: cardsBoxRef.current?.clientWidth ?? 0,
     })
   }
 
   function handleFunnelResizeStart(event: ReactPointerEvent<HTMLButtonElement>) {
     event.preventDefault()
     event.stopPropagation()
-    setFunnelResizing({ startY: event.clientY, startHeight: funnelHeightRef.current })
+    setFunnelResizing({
+      startX: event.clientX,
+      startY: event.clientY,
+      startHeight: funnelHeightRef.current,
+      startWidthPct: funnelWidthPctRef.current,
+      startBoxWidth: funnelBoxRef.current?.clientWidth ?? 0,
+    })
   }
 
   async function loadFunnel() {
@@ -669,52 +704,62 @@ export function CrmLeadsInboxClient() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-lg font-semibold text-slate-900">Bandeja de leads</h1>
-          <p className="text-xs text-slate-500">
-            {facets.all} leads · alcance {facets.scope} · {pagination.total} en la vista actual
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center overflow-hidden rounded-lg border border-slate-200">
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              className={cn(
-                'flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium transition',
-                viewMode === 'list' ? 'bg-slate-100 text-slate-900' : 'bg-white text-slate-500 hover:text-slate-700'
-              )}
-            >
-              <List className="h-3.5 w-3.5" /> Lista
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('cards')}
-              className={cn(
-                'flex items-center gap-1 border-l border-slate-200 px-2.5 py-1.5 text-[11px] font-medium transition',
-                viewMode === 'cards' ? 'bg-slate-100 text-slate-900' : 'bg-white text-slate-500 hover:text-slate-700'
-              )}
-            >
-              <LayoutGrid className="h-3.5 w-3.5" /> Cartas
-            </button>
+      <CrmNegotiationsPageHeader
+        breadcrumbs={[
+          { label: 'Inicio', href: '/dashboard' },
+          { label: 'CRM', href: '/dashboard/crm' },
+          { label: 'Bandeja de leads' },
+        ]}
+        title="Bandeja de leads"
+        description={`${facets.all} leads · alcance ${facets.scope} · ${pagination.total} en la vista actual`}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center overflow-hidden rounded-lg border border-slate-200">
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={cn(
+                  'flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium transition',
+                  viewMode === 'list' ? 'bg-slate-100 text-slate-900' : 'bg-white text-slate-500 hover:text-slate-700'
+                )}
+              >
+                <List className="h-3.5 w-3.5" /> Lista
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('cards')}
+                className={cn(
+                  'flex items-center gap-1 border-l border-slate-200 px-2.5 py-1.5 text-[11px] font-medium transition',
+                  viewMode === 'cards' ? 'bg-slate-100 text-slate-900' : 'bg-white text-slate-500 hover:text-slate-700'
+                )}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" /> Cartas
+              </button>
+            </div>
+            <Button size="sm" variant="outline" onClick={() => setShowFunnel((current) => !current)}>
+              <Funnel className="h-3.5 w-3.5" /> Embudo
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => void loadLeads()} disabled={loading}>
+              <RefreshCw className={loading ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} /> Actualizar
+            </Button>
+            <Button size="sm" onClick={() => setShowNewLead((current) => !current)}>
+              <Plus className="h-3.5 w-3.5" /> Nuevo lead
+            </Button>
           </div>
-          <Button size="sm" variant="outline" onClick={() => setShowFunnel((current) => !current)}>
-            <Funnel className="h-3.5 w-3.5" /> Embudo
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => void loadLeads()} disabled={loading}>
-            <RefreshCw className={loading ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} /> Actualizar
-          </Button>
-          <Button size="sm" onClick={() => setShowNewLead((current) => !current)}>
-            <Plus className="h-3.5 w-3.5" /> Nuevo lead
-          </Button>
-        </div>
-      </div>
+        }
+      />
 
       <CrmNegotiationsTabs />
 
       {showFunnel ? (
-        <div className="relative rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div
+          ref={funnelBoxRef}
+          className="relative rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+          style={{
+            maxWidth: funnelWidthPct < 100 ? `${funnelWidthPct}%` : undefined,
+            marginInline: funnelWidthPct < 100 ? 'auto' : undefined,
+          }}
+        >
           <div className="mb-3 flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">Pipeline de Oportunidades</h2>
@@ -736,7 +781,7 @@ export function CrmLeadsInboxClient() {
           <button
             type="button"
             onPointerDown={handleFunnelResizeStart}
-            title="Redimensionar embudo"
+            title="Redimensionar embudo (arrastra en diagonal: horizontal para el ancho, vertical para el alto)"
             aria-label="Redimensionar embudo"
             className="absolute bottom-3 right-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white/95 text-slate-500 shadow-sm transition hover:border-sky-300 hover:text-sky-700"
           >
@@ -1040,7 +1085,7 @@ export function CrmLeadsInboxClient() {
 
       <div className="space-y-3">
           {viewMode === 'cards' ? (
-            <div className="relative">
+            <div className="relative" ref={cardsBoxRef}>
               <CrmLeadsCards
                 leads={leads}
                 loading={loading}
@@ -1050,13 +1095,13 @@ export function CrmLeadsInboxClient() {
                 onToggleSelect={toggleSelect}
                 onEdit={openEditLead}
                 onDelete={requestSingleDelete}
-                columns={cardPrefs.columns}
+                widthPct={cardPrefs.widthPct}
                 height={cardPrefs.height}
               />
               <button
                 type="button"
                 onPointerDown={handleCardResizeStart}
-                title="Redimensionar cartas"
+                title="Redimensionar cartas (arrastra en diagonal: horizontal para el ancho, vertical para el alto)"
                 aria-label="Redimensionar cartas"
                 className="absolute bottom-2 right-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white/95 text-slate-500 shadow-sm transition hover:border-sky-300 hover:text-sky-700"
               >
@@ -1068,7 +1113,7 @@ export function CrmLeadsInboxClient() {
               {resizing ? (
                 <div className="pointer-events-none absolute inset-0 z-20 rounded-xl ring-2 ring-sky-300 ring-offset-2">
                   <span className="absolute right-2 top-2 rounded-full border border-sky-200 bg-white/95 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-sky-700 shadow-sm">
-                    {cardPrefs.columns} col · {cardPrefs.height}px
+                    {cardPrefs.widthPct}% · {cardPrefs.height}px
                   </span>
                 </div>
               ) : null}

@@ -12,18 +12,10 @@ import {
   type CrmLeadRow,
 } from '@/components/crm/crm-leads-types'
 
-function cardGridClass(columns: number) {
-  switch (columns) {
-    case 1:
-      return 'grid-cols-1'
-    case 2:
-      return 'grid-cols-1 sm:grid-cols-2'
-    case 4:
-      return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
-    case 5:
-      return 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5'
-    default:
-      return 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3'
+function cardFlexStyle(widthPct: number, height: number) {
+  return {
+    flex: `0 0 calc(${widthPct}% - 0.75rem)`,
+    minHeight: height,
   }
 }
 
@@ -36,7 +28,7 @@ export function CrmLeadsCards({
   onToggleSelect,
   onEdit,
   onDelete,
-  columns = 3,
+  widthPct = 33,
   height = 210,
 }: {
   leads: CrmLeadRow[]
@@ -47,14 +39,14 @@ export function CrmLeadsCards({
   onToggleSelect: (leadId: string) => void
   onEdit: (lead: CrmLeadRow) => void
   onDelete: (lead: CrmLeadRow) => void
-  columns?: number
+  widthPct?: number
   height?: number
 }) {
   if (loading) {
     return (
-      <div className={`grid gap-3 ${cardGridClass(columns)}`}>
+      <div className="flex flex-wrap gap-3">
         {Array.from({ length: 6 }).map((_, index) => (
-          <div key={index} className="animate-pulse rounded-xl border border-slate-100 bg-slate-50" style={{ minHeight: height }} />
+          <div key={index} className="animate-pulse rounded-xl border border-slate-100 bg-slate-50" style={cardFlexStyle(widthPct, height)} />
         ))}
       </div>
     )
@@ -73,7 +65,7 @@ export function CrmLeadsCards({
   }
 
   return (
-    <div className={`grid gap-3 ${cardGridClass(columns)}`}>
+    <div className="flex flex-wrap gap-3">
       {leads.map((lead) => {
         const sourceLabel = lead.originLabel || lead.sourceLabel || lead.source
         const email = lead.contact?.email || lead.email
@@ -82,7 +74,7 @@ export function CrmLeadsCards({
         return (
           <div
             key={lead.id}
-            style={{ minHeight: height }}
+            style={cardFlexStyle(widthPct, height)}
             className={cn(
               'group rounded-xl border bg-white p-4 text-left shadow-sm transition',
               selectedId === lead.id

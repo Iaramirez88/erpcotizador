@@ -35,7 +35,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { ArrowUpRight, Bot, CircleDot, FileText, GripVertical, MessageCircle, PhoneCall, Plus, Settings2, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Bot, ChevronDown, ChevronUp, CircleDot, FileText, GripVertical, MessageCircle, PhoneCall, Plus, Search, Settings2, Trash2 } from 'lucide-react'
 import { CrmLinkedFilesPanel } from '@/components/crm/crm-linked-files-panel'
 import { ORIGIN_BRAND_LOGOS } from '@/components/crm/crm-brand-logos'
 import { CrmNegotiationsPageHeader } from '@/components/crm/crm-negotiations-page-header'
@@ -376,22 +376,24 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
     const boardActive = activePipelineStages.length > 0
 
     if (boardActive) {
-      return activePipelineStages.map((stage, index) => {
-        const items = filteredOpportunities
-          .filter((row) => {
-            const key = row.pipelineStageId || ''
-            if (key) return key === stage.key
-            return index === 0
-          })
-          .sort((left, right) => {
-            const leftClose = left.expectedCloseAt ? new Date(left.expectedCloseAt).getTime() : Number.MAX_SAFE_INTEGER
-            const rightClose = right.expectedCloseAt ? new Date(right.expectedCloseAt).getTime() : Number.MAX_SAFE_INTEGER
-            if (leftClose !== rightClose) return leftClose - rightClose
-            return new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime()
-          })
-        const total = items.reduce((sum, row) => sum + (row.expectedValue || 0), 0)
-        return { key: stage.key, label: stage.label, color: stage.color ?? null, items, total }
-      })
+      return activePipelineStages
+        .filter((stage) => stage.enabled !== false)
+        .map((stage, index) => {
+          const items = filteredOpportunities
+            .filter((row) => {
+              const key = row.pipelineStageId || ''
+              if (key) return key === stage.key
+              return index === 0
+            })
+            .sort((left, right) => {
+              const leftClose = left.expectedCloseAt ? new Date(left.expectedCloseAt).getTime() : Number.MAX_SAFE_INTEGER
+              const rightClose = right.expectedCloseAt ? new Date(right.expectedCloseAt).getTime() : Number.MAX_SAFE_INTEGER
+              if (leftClose !== rightClose) return leftClose - rightClose
+              return new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime()
+            })
+          const total = items.reduce((sum, row) => sum + (row.expectedValue || 0), 0)
+          return { key: stage.key, label: stage.label, color: stage.color ?? null, items, total }
+        })
     }
 
     return visibleStageSettings.map((stage) => {
@@ -827,12 +829,28 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
   function addPipelineStageDraft() {
     setPipelineStageDrafts((prev) => [
       ...prev,
-      { key: `stage_${Date.now().toString(36)}`, label: `Nueva etapa ${prev.length + 1}`, color: '#64748b', sortOrder: (prev.length + 1) * 10, kind: 'OPEN' },
+      { key: `stage_${Date.now().toString(36)}`, label: `Nueva etapa ${prev.length + 1}`, color: '#64748b', sortOrder: (prev.length + 1) * 10, kind: 'OPEN', enabled: true },
     ])
   }
 
   function removePipelineStageDraft(key: string) {
     setPipelineStageDrafts((prev) => prev.filter((item) => item.key !== key))
+  }
+
+  function movePipelineStageDraft(index: number, direction: -1 | 1) {
+    setPipelineStageDrafts((prev) => {
+      const sorted = [...prev].sort((a, b) => a.sortOrder - b.sortOrder)
+      const target = index + direction
+      if (target < 0 || target >= sorted.length) return prev
+      const next = [...sorted]
+      const [moved] = next.splice(index, 1)
+      next.splice(target, 0, moved)
+      return next.map((item, itemIndex) => ({ ...item, sortOrder: (itemIndex + 1) * 10 }))
+    })
+  }
+
+  function togglePipelineStageEnabled(key: string) {
+    setPipelineStageDrafts((prev) => prev.map((item) => (item.key === key ? { ...item, enabled: item.enabled === false } : item)))
   }
 
   async function persistPipelineStages() {
@@ -846,6 +864,7 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
           color: item.color?.trim() || null,
           sortOrder: Number(item.sortOrder) || (index + 1) * 10,
           kind: item.kind || 'OPEN',
+          enabled: item.enabled !== false,
         }))
         .sort((a, b) => a.sortOrder - b.sortOrder)
       const json = await requestJson(`/api/crm/pipelines/${activePipelineId}`, {
@@ -1303,16 +1322,12 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
   }
 
   const opportunityPipelineBoard = (
-    <div className={isFocusedOpportunities ? 'w-full overflow-x-auto pb-3 md:overflow-visible' : 'w-full overflow-x-auto pb-2 md:overflow-visible'}>
-      <div
-        className={isFocusedOpportunities
-          ? 'flex min-w-max gap-4 md:min-w-0 md:flex-nowrap [&>*:nth-child(n+7)]:hidden'
-          : 'flex min-w-max gap-4 md:min-w-0 md:flex-nowrap [&>*:nth-child(n+7)]:hidden'}
-      >
+    <div className={isFocusedOpportunities ? 'w-full overflow-x-auto pb-3' : 'w-full overflow-x-auto pb-2'}>
+      <div className="flex gap-4">
         {opportunitiesByStage.map((column) => (
                 <Card
                   key={column.key}
-                  className={`w-[260px] shrink-0 overflow-hidden rounded-[24px] border-slate-200 bg-white shadow-[0_18px_40px_-34px_rgba(15,23,42,0.35)] transition-all md:min-w-0 md:flex-1 ${dragTargetStage === column.key ? 'ring-2 ring-sky-400 shadow-[0_24px_50px_-30px_rgba(14,165,233,0.35)]' : ''}`}
+                  className={`min-w-[220px] flex-1 overflow-hidden rounded-[24px] border-slate-200 bg-white shadow-[0_18px_40px_-34px_rgba(15,23,42,0.35)] transition-all ${dragTargetStage === column.key ? 'ring-2 ring-sky-400 shadow-[0_24px_50px_-30px_rgba(14,165,233,0.35)]' : ''}`}
                   onDragOver={(event) => {
                     event.preventDefault()
                     if (draggingOpportunityId) {
@@ -1609,8 +1624,8 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
         <DropdownMenuItem className="rounded-xl px-3 py-2 text-sm" onSelect={() => setOpportunityClearFiltersDialogOpen(true)}>
           Limpiar filtros
         </DropdownMenuItem>
-        <DropdownMenuItem className="rounded-xl px-3 py-2 text-sm" onSelect={openStageDialog}>
-          Configurar pipeline
+        <DropdownMenuItem className="rounded-xl px-3 py-2 text-sm" onSelect={openPipelineStageDialog} disabled={!activePipelineId}>
+          Configurar etapas
         </DropdownMenuItem>
         <DropdownMenuItem className="rounded-xl px-3 py-2 text-sm" onSelect={openPipelinesDialog}>
           Gestionar pipelines
@@ -1788,20 +1803,19 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
             title="Oportunidades y pipeline comercial"
           />
 
-          <CrmNegotiationsTabs />
+          <CrmNegotiationsTabs
+            right={
+              <>
+                <div className="relative min-w-0 flex-1 sm:w-64 lg:w-80">
+                  <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar oportunidad, lead o cliente..." className="h-9 pl-8 text-sm" />
+                </div>
+                {opportunityOptionsMenu}
+              </>
+            }
+          />
 
           <section className="space-y-3">
-            <Card className="rounded-[22px] border-slate-200 bg-white/92 shadow-[0_16px_30px_-28px_rgba(15,23,42,0.2)]">
-              <CardContent className="p-2.5">
-                <div className="flex items-center gap-2">
-                  <div className="min-w-0 flex-1">
-                    <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por oportunidad, lead o cliente..." className="h-10 rounded-xl border-slate-200 bg-white text-sm" />
-                  </div>
-                  {opportunityOptionsMenu}
-                </div>
-              </CardContent>
-            </Card>
-
             {opportunityPipelineBoard}
 
             {focusedOpportunityTab === 'list' ? opportunityListBoard : null}
@@ -1813,7 +1827,7 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
             breadcrumbs={[
               { label: 'Inicio', href: '/dashboard' },
               { label: 'CRM', href: '/dashboard/crm' },
-              { label: 'Seguimiento' },
+              { label: 'Actividades' },
             ]}
             title="Actividades y seguimiento comercial"
             actions={
@@ -2609,31 +2623,56 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
         <DialogContent className="max-h-[90vh] max-w-2xl overflow-hidden p-0">
           <DialogHeader className="border-b border-slate-100 px-6 py-5">
             <DialogTitle>Etapas del tablero</DialogTitle>
-            <DialogDescription>Agrega, elimina, renombra o recolorea las etapas de este pipeline.</DialogDescription>
+            <DialogDescription>Agrega, elimina, reordena, activa/desactiva, renombra o recolorea las etapas de este pipeline.</DialogDescription>
           </DialogHeader>
           <div className="max-h-[calc(90vh-148px)] overflow-y-auto px-6 py-5">
             <div className="space-y-3">
               {pipelineStageDrafts
                 .slice()
                 .sort((a, b) => a.sortOrder - b.sortOrder)
-                .map((stage) => (
-                  <div key={stage.key} className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_120px_110px_40px] sm:items-end">
-                    <div className="grid gap-2">
-                      <Label>Nombre</Label>
-                      <Input value={stage.label} onChange={(e) => updatePipelineStageDraft(stage.key, { label: e.target.value })} />
+                .map((stage, index) => (
+                  <div key={stage.key} className="rounded-lg border p-3">
+                    <div className="grid gap-3 sm:grid-cols-[1fr_120px_110px] sm:items-end">
+                      <div className="grid gap-2">
+                        <Label>Nombre</Label>
+                        <Input value={stage.label} onChange={(e) => updatePipelineStageDraft(stage.key, { label: e.target.value })} />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label>Orden</Label>
+                        <Input type="number" value={stage.sortOrder} onChange={(e) => updatePipelineStageDraft(stage.key, { sortOrder: Number(e.target.value) || 0 })} />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label>Color</Label>
+                        <Input type="color" value={stage.color || '#64748b'} onChange={(e) => updatePipelineStageDraft(stage.key, { color: e.target.value })} />
+                      </div>
                     </div>
-                    <div className="grid gap-2">
-                      <Label>Orden</Label>
-                      <Input type="number" value={stage.sortOrder} onChange={(e) => updatePipelineStageDraft(stage.key, { sortOrder: Number(e.target.value) || 0 })} />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label>Color</Label>
-                      <Input type="color" value={stage.color || '#64748b'} onChange={(e) => updatePipelineStageDraft(stage.key, { color: e.target.value })} />
-                    </div>
-                    <div className="flex items-end justify-end pb-1">
-                      <Button type="button" variant="ghost" size="icon" onClick={() => removePipelineStageDraft(stage.key)} title="Eliminar etapa">
-                        <Trash2 className="h-4 w-4 text-rose-600" />
-                      </Button>
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                      <div className="flex items-center gap-1.5">
+                        <Button type="button" variant="outline" size="icon" className="h-8 w-8" disabled={index === 0} onClick={() => movePipelineStageDraft(index, -1)} title="Subir etapa">
+                          <ChevronUp className="h-4 w-4" />
+                        </Button>
+                        <Button type="button" variant="outline" size="icon" className="h-8 w-8" disabled={index === pipelineStageDrafts.length - 1} onClick={() => movePipelineStageDraft(index, 1)} title="Bajar etapa">
+                          <ChevronDown className="h-4 w-4" />
+                        </Button>
+                        <span className="ml-1 text-[11px] font-semibold text-slate-400">{index + 1}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => togglePipelineStageEnabled(stage.key)}
+                          title={stage.enabled === false ? 'Etapa oculta. Clic para mostrar.' : 'Etapa visible. Clic para ocultar.'}
+                          className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition"
+                          style={{ backgroundColor: stage.enabled === false ? '#e2e8f0' : '#10b981' }}
+                        >
+                          <span
+                            className="inline-block h-4 w-4 transform rounded-full bg-white shadow transition"
+                            style={{ transform: stage.enabled === false ? 'translateX(0.25rem)' : 'translateX(1.5rem)' }}
+                          />
+                        </button>
+                        <Button type="button" variant="ghost" size="icon" onClick={() => removePipelineStageDraft(stage.key)} title="Eliminar etapa">
+                          <Trash2 className="h-4 w-4 text-rose-600" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 ))}
