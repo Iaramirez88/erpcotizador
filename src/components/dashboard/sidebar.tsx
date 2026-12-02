@@ -14,7 +14,6 @@ import { useUiStore } from "@/lib/ui-store"
 import { NavSettingsDialog, type NavSettingsItem, type SidebarTooltipPrefs } from "@/components/dashboard/nav-settings-dialog"
 import Header from "@/components/dashboard/header"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import Image from "next/image"
 import { useI18n } from "@/components/providers/i18n-provider"
 import { useTheme } from "@/components/providers/theme-provider"
 import { buildDashboardNavDefinitions, getDashboardSectionOrder, isOnboardingScopedDashboardHref, moduleForDashboardHref, sectionForDashboardHref, dashboardSectionLabel } from "@/lib/dashboard-navigation"
@@ -788,13 +787,8 @@ type UiPrefsResponse = {
   }
 }
 
-type EmpresaBranding = {
-  nombre: string
-  logo: string | null
-  nit: string
-}
-
-const JOINCLAP_FALLBACK_LOGO = '/icon-192.png'
+const JOINCLAP_LOGO = '/brand/logo-joinclap.png'
+const JOINCLAP_LOGO_ICON = '/brand/favicon-joinclap.png'
 
 export default function Sidebar({ user }: SidebarProps) {
   const pathname = usePathname() ?? ''
@@ -828,7 +822,6 @@ export default function Sidebar({ user }: SidebarProps) {
   const [recommendedNavOrder, setRecommendedNavOrder] = useState<string[]>([])
   const [allowedNavHrefs, setAllowedNavHrefs] = useState<string[]>(() => user.allowedNavHrefs ?? [])
   const [enabledModules, setEnabledModules] = useState<Set<string> | null>(null)
-  const [empresa, setEmpresa] = useState<EmpresaBranding | null>(null)
   const [planTier, setPlanTier] = useState<string | null>(null)
   const [isPersonal, setIsPersonal] = useState<boolean>(false)
   const [openSectionTitle, setOpenSectionTitle] = useState<string | null>(null)
@@ -1000,15 +993,10 @@ export default function Sidebar({ user }: SidebarProps) {
       try {
         const res = await fetch('/api/configuracion/empresa', { cache: 'no-store' })
         const json = (await res.json().catch(() => null)) as
-          | { ok?: boolean; data?: { nombre?: string; logo?: string | null; nit?: string } }
+          | { ok?: boolean; data?: { nit?: string } }
           | null
-        if (!cancelled && json?.ok && json.data?.nombre) {
-          setEmpresa({
-            nombre: json.data.nombre,
-            logo: json.data.logo ?? null,
-            nit: json.data.nit ?? '',
-          })
-          setIsPersonal((json.data.nit ?? '').startsWith('PERS-'))
+        if (!cancelled && json?.ok) {
+          setIsPersonal((json.data?.nit ?? '').startsWith('PERS-'))
         }
       } catch {}
       try {
@@ -1094,41 +1082,6 @@ export default function Sidebar({ user }: SidebarProps) {
       cancelled = true
     }
   }, [])
-
-  useEffect(() => {
-    function onBrandingUpdated(e: Event) {
-      const ce = e as CustomEvent<Partial<EmpresaBranding>>
-      const next = ce.detail
-      if (!next) return
-      setEmpresa((prev) => ({
-        nombre: next.nombre ?? prev?.nombre ?? 'SGDigital',
-        logo: next.logo !== undefined ? (next.logo ?? null) : (prev?.logo ?? null),
-        nit: next.nit ?? prev?.nit ?? '',
-      }))
-    }
-    window.addEventListener('empresa:branding-updated', onBrandingUpdated)
-    return () => window.removeEventListener('empresa:branding-updated', onBrandingUpdated)
-  }, [])
-
-  const empresaInitials = useMemo(() => {
-    const name = (empresa?.nombre ?? 'SGDigital').trim()
-    const parts = name.split(/\s+/).filter(Boolean)
-    const a = parts[0]?.[0] ?? 'S'
-    const b = parts.length > 1 ? parts[parts.length - 1]?.[0] ?? '' : ''
-    return (a + b).toUpperCase()
-  }, [empresa?.nombre])
-
-  const personalDisplayName = useMemo(() => {
-    const trimmedUserName = (user.name ?? '').trim()
-    if (trimmedUserName) return trimmedUserName
-    return 'Joinclap'
-  }, [user.name])
-
-  const sidebarBrandName = isPersonal ? personalDisplayName : (empresa?.nombre ?? 'SGDigital')
-  const sidebarBrandLogo = isPersonal && !(user.name ?? '').trim()
-    ? JOINCLAP_FALLBACK_LOGO
-    : (empresa?.logo ?? null)
-  const sidebarBrandAlt = sidebarBrandName || 'Joinclap'
 
   // Para persona individual, mostrar todos los módulos (candado si no está habilitado por plan).
   // Para empresa, ocultar directamente lo que el plan u override dejó apagado.
@@ -1302,7 +1255,6 @@ export default function Sidebar({ user }: SidebarProps) {
   const sectionHeaderTextOpen = isDark ? "text-[#b0b0b0]" : "text-[#101010]"
   const softButton = isDark ? "border-[#444444] text-[#e0e0e0] hover:bg-[#232323]" : "border-[#2b2e401a] text-[#101010] hover:bg-white"
   const userSecondaryText = isDark ? "text-[#b0b0b0]" : "text-[#101010]/62"
-  const userStrongText = isDark ? "text-[#e0e0e0]" : "text-[#101010]"
   const badgeSurface = isDark ? "bg-[#202020] text-[#e0e0e0]" : "bg-white text-[#101010]/72"
   const navFocusRing = isDark
     ? "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#888888]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#121212]"
@@ -1379,18 +1331,11 @@ export default function Sidebar({ user }: SidebarProps) {
                 sidebarCollapsed ? "justify-center" : "space-x-3",
               )}
             >
-              <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-[linear-gradient(135deg,#0f766e_0%,#2563eb_100%)] text-base font-bold text-primary-foreground shadow-[0_12px_24px_-18px_rgba(37,99,235,0.7)]">
-                {sidebarBrandLogo ? (
-                  <Image src={sidebarBrandLogo} alt={sidebarBrandAlt} width={36} height={36} className="h-9 w-9 object-contain" />
-                ) : (
-                  <span>{empresaInitials}</span>
-                )}
-              </div>
-              {!sidebarCollapsed ? (
-                <div>
-                  <h1 className={cn("text-sm font-bold leading-5", userStrongText)}>{sidebarBrandName}</h1>
-                </div>
-              ) : null}
+              {sidebarCollapsed ? (
+                <img src={JOINCLAP_LOGO_ICON} alt="Joinclap" className="h-8 w-8 object-contain" />
+              ) : (
+                <img src={JOINCLAP_LOGO} alt="Joinclap" className="h-7 w-auto object-contain" />
+              )}
             </Link>
 
             <div className={cn("flex items-center gap-1", sidebarCollapsed ? "flex-col-reverse" : "") }>

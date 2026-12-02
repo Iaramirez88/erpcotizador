@@ -4418,28 +4418,6 @@ export function CrmIntegrationsClient() {
     }
   }
 
-  const [connectingGmail, setConnectingGmail] = useState(false)
-
-  async function connectGmail() {
-    setConnectingGmail(true)
-    try {
-      const json = await requestJson<{ channelId: string }>(`/api/crm/gmail/connect`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
-      })
-      if (!json.success || !json.data) {
-        alert(json.error || 'No se pudo conectar Gmail.')
-        return
-      }
-      await loadChannels()
-      setSelectedChannelId(json.data.channelId)
-      setActiveAssetTab('bridge')
-    } finally {
-      setConnectingGmail(false)
-    }
-  }
-
   async function setChannelArchived(channelId: string, archived: boolean) {
     setUpdatingChannelId(channelId)
     try {
@@ -5157,21 +5135,10 @@ export function CrmIntegrationsClient() {
         ]}
         title={language === 'en' ? 'Automation and lead capture center' : 'Centro de automatización y captura de leads'}
         description={language === 'en' ? 'Activate channels, generate scripts for forms and chatbot, and set up operational bridges for email and social networks without duplicating ERP modules. Everything lands in leads, conversations, and opportunities in the existing CRM.' : 'Activa canales, genera scripts para formularios y chatbot, y monta bridges operativos para correo y redes sin duplicar módulos del ERP. Todo termina en leads, conversaciones y oportunidades del CRM existente.'}
-        actions={
-          <>
-            <Button variant="outline" className="rounded-2xl border-slate-200 bg-white/85" onClick={() => void loadChannels()}>
-              {language === 'en' ? 'Refresh' : 'Refrescar'}
-            </Button>
-            <Button asChild variant="outline" className="rounded-2xl border-slate-200 bg-white/85">
-              <Link href="/dashboard/chat">{language === 'en' ? 'Open omnichannel inbox' : 'Abrir bandeja omnicanal'}</Link>
-            </Button>
-            <Button variant="outline" className="rounded-2xl border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100" onClick={() => void connectGmail()} disabled={connectingGmail}>
-              {connectingGmail ? 'Conectando...' : 'Conectar Gmail'}
-            </Button>
-            <Button className="rounded-2xl bg-slate-950 text-white hover:bg-slate-800" onClick={openCreateWizard}>
-              {language === 'en' ? 'New channel' : 'Nuevo canal'}
-            </Button>
-          </>
+        toolbar={
+          <Button className="rounded-2xl bg-slate-950 text-white hover:bg-slate-800" onClick={openCreateWizard}>
+            {language === 'en' ? 'New channel' : 'Nuevo canal'}
+          </Button>
         }
         stats={[
           { label: language === 'en' ? 'Active channels' : 'Canales activos', value: stats.active, hint: language === 'en' ? 'Production ready to receive leads' : 'Producción lista para recibir leads', tone: 'teal' },

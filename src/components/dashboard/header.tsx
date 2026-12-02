@@ -34,6 +34,7 @@ import {
 interface HeaderProps {
   user: {
     name?: string | null
+    email?: string | null
     role?: string
     image?: string | null
     isImpersonating?: boolean
@@ -545,18 +546,35 @@ export default function Header({ user, variant = 'sticky' }: HeaderProps) {
                 variant="ghost"
                 size="icon"
                 type="button"
-                className={isSidebarFooter ? 'h-10 w-10 self-start rounded-full p-0 hover:bg-accent/60 dark:hover:bg-[#232323]' : isMobileFooter ? mobileProfileTriggerClass : profileTriggerClass}
+                className={isSidebarFooter ? 'flex h-10 w-full items-center justify-start gap-2.5 rounded-xl px-2.5 hover:bg-accent/60 dark:hover:bg-[#232323]' : isMobileFooter ? mobileProfileTriggerClass : profileTriggerClass}
                 aria-label={t('header.profile')}
               >
-                <div className={isMobileFooter ? 'relative h-11 w-11 overflow-hidden rounded-full bg-muted' : 'relative h-8 w-8 overflow-hidden rounded-full bg-muted'}>
-                  {user.image ? (
-                    <Image src={user.image} alt={user.name ?? t('header.user')} fill className="object-cover" sizes={isMobileFooter ? '44px' : '32px'} unoptimized />
-                  ) : (
-                    <div className="grid h-full w-full place-items-center bg-muted text-[11px] font-semibold text-foreground">
-                      {initials}
+                {isSidebarFooter ? (
+                  <>
+                    <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-muted">
+                      {user.image ? (
+                        <Image src={user.image} alt={user.name ?? t('header.user')} fill className="object-cover" sizes="32px" unoptimized />
+                      ) : (
+                        <div className="grid h-full w-full place-items-center bg-muted text-[11px] font-semibold text-foreground">
+                          {initials}
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
+                    <span className="min-w-0 flex-1 truncate text-left text-sm font-medium text-foreground">
+                      {user.name?.trim() || user.email?.trim() || t('header.user')}
+                    </span>
+                  </>
+                ) : (
+                  <div className={isMobileFooter ? 'relative h-11 w-11 overflow-hidden rounded-full bg-muted' : 'relative h-8 w-8 overflow-hidden rounded-full bg-muted'}>
+                    {user.image ? (
+                      <Image src={user.image} alt={user.name ?? t('header.user')} fill className="object-cover" sizes={isMobileFooter ? '44px' : '32px'} unoptimized />
+                    ) : (
+                      <div className="grid h-full w-full place-items-center bg-muted text-[11px] font-semibold text-foreground">
+                        {initials}
+                      </div>
+                    )}
+                  </div>
+                )}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
