@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { WorkflowsClient } from '@/components/workflows/workflows-client'
+import { WorkflowsCanvasClient } from '@/components/workflows/workflows-canvas-client'
 import { auth } from '@/lib/auth'
 import { canAccessCapability } from '@/lib/api-rbac'
 import { resolveUserIdFromSession } from '@/lib/session-user'
@@ -41,5 +41,5 @@ export default async function WorkflowsPage() {
     )
   }
 
-  return <WorkflowsClient />
+  return <WorkflowsCanvasClient />
 }

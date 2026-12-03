@@ -29,13 +29,15 @@ function nextBranchLabel(current: string | null): 'true' | 'false' | null {
   return 'true'
 }
 
-export function WorkflowCanvas({ nodes, edges, onMoveNode, onConnectEdge, onNodeClick, onEdgeLabel }: {
+export function WorkflowCanvas({ nodes, edges, onMoveNode, onConnectEdge, onNodeClick, onEdgeLabel, height = 420, className }: {
   nodes: WorkflowNode[]
   edges: WorkflowEdge[]
   onMoveNode: (id: string, position: Position) => void
   onConnectEdge: (fromId: string, toId: string) => void
   onNodeClick: (id: string) => void
   onEdgeLabel: (id: string, label: 'true' | 'false' | null) => void
+  height?: number | string
+  className?: string
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [draggingId, setDraggingId] = useState<string | null>(null)
@@ -135,11 +137,11 @@ export function WorkflowCanvas({ nodes, edges, onMoveNode, onConnectEdge, onNode
   }
 
   return (
-    <div className="relative">
+    <div className={cn('relative', className)}>
       <div
         ref={containerRef}
         className="relative overflow-auto rounded-2xl border border-slate-200 bg-[radial-gradient(circle,#e2e8f0_1px,transparent_1px)] [background-size:20px_20px]"
-        style={{ height: 420 }}
+        style={{ height }}
       >
         <div className="relative" style={{ width: canvasSize.width * zoom, height: canvasSize.height * zoom }}>
           <div style={{ transform: `scale(${zoom})`, transformOrigin: 'top left', width: canvasSize.width, height: canvasSize.height }}>

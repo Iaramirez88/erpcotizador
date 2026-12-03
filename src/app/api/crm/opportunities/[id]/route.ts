@@ -12,6 +12,7 @@ import {
   parseOpportunityStage,
 } from '@/lib/crm'
 import { syncCrmOpportunityFollowUpTaskById } from '@/lib/crm-follow-up'
+import { deleteCrmOpportunityCascade } from '@/lib/crm-opportunity-delete'
 import { getBridgeKindFromSettings, getCrmOriginMeta } from '@/lib/crm-origin'
 
 export const runtime = 'nodejs'
@@ -244,5 +245,39 @@ export async function PATCH(request: Request, context: RouteContext) {
   } catch (error) {
     console.error('Error actualizando oportunidad CRM:', error)
     return NextResponse.json({ error: 'Error actualizando oportunidad CRM' }, { status: 500 })
+  }
+}
+
+export async function DELETE(_: Request, context: RouteContext) {
+  try {
+    const access = await requireCapabilityAccess({
+      domain: 'CAPTACION',
+      subdomain: 'OPPORTUNITIES',
+      action: 'DELETE',
+      scope: 'SEDE',
+    })
+    if (!access.ok) return access.response
+
+    const { id } = await context.params
+    const current = await getOpportunity(id, access.empresaId)
+    if (!current) return NextResponse.json({ error: 'Oportunidad no encontrada' }, { status: 404 })
+
+    if (current.sedeId) {
+      const denied = await assertCrmCapabilitySedeAccess({ sedeId: current.sedeId, empresaId: access.empresaId, domain: 'CAPTACION', subdomain: 'OPPORTUNITIES', action: 'DELETE' })
+      if (denied) return denied
+    }
+
+    const deleted = await prisma.$transaction((tx) =>
+      deleteCrmOpportunityCascade(tx, { empresaId: access.empresaId, opportunityId: id })
+    )
+
+    if (!deleted) {
+      return NextResponse.json({ error: 'Oportunidad no encontrada' }, { status: 404 })
+    }
+
+    return NextResponse.json({ success: true, data: { id } })
+  } catch (error) {
+    console.error('Error al eliminar oportunidad CRM:', error)
+    return NextResponse.json({ error: 'Error al eliminar oportunidad CRM' }, { status: 500 })
   }
 }

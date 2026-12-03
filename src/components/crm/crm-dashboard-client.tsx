@@ -185,6 +185,7 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
   const [opportunityDealOpen, setOpportunityDealOpen] = useState(false)
   const [opportunityDealLoading, setOpportunityDealLoading] = useState(false)
   const [activeOpportunityDetail, setActiveOpportunityDetail] = useState<OpportunityDetail | null>(null)
+  const [deletingOpportunityId, setDeletingOpportunityId] = useState<string | null>(null)
   const [stageManualOrder, setStageManualOrder] = useState<Partial<Record<OpportunityStage, string[]>>>({})
   const [opportunityTitleTouched, setOpportunityTitleTouched] = useState(false)
   const lastSuggestedOpportunityTitleRef = useRef('')
@@ -1222,6 +1223,27 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
     }
   }
 
+  async function deleteOpportunity(opportunity: Opportunity) {
+    if (!window.confirm(`¿Eliminar la oportunidad "${opportunity.title}"? Esta acción es irreversible. Se eliminarán la oportunidad y sus tareas y actividades vinculadas.`)) {
+      return
+    }
+    setDeletingOpportunityId(opportunity.id)
+    try {
+      const json = await requestJson(`/api/crm/opportunities/${opportunity.id}`, { method: 'DELETE' })
+      if (!json.success) {
+        alert(json.error || 'No se pudo eliminar la oportunidad.')
+        return
+      }
+      setOpportunityDealOpen(false)
+      setActiveOpportunityDetail(null)
+      await loadData()
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'No se pudo eliminar la oportunidad.')
+    } finally {
+      setDeletingOpportunityId(null)
+    }
+  }
+
   async function submitTask() {
     if (!taskForm.title.trim()) {
       alert('El título es requerido para la tarea.')
@@ -2175,12 +2197,12 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
         <DialogContent className="ml-auto h-[100vh] max-h-[100vh] w-full max-w-2xl rounded-none rounded-l-[30px] border-l border-slate-200 bg-white/98 p-0 shadow-[0_28px_80px_-30px_rgba(15,23,42,0.38)] sm:max-w-2xl">
           <div className="flex h-full min-h-0 flex-col">
             <DialogHeader className="border-b border-slate-100 bg-[linear-gradient(180deg,#ffffff,#f8fbff)] px-6 py-5">
-              <DialogTitle>Deal en foco</DialogTitle>
+              <DialogTitle>Oportunidad en foco</DialogTitle>
               <DialogDescription>Consulta el contexto completo del negocio sin abandonar el pipeline.</DialogDescription>
             </DialogHeader>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-              {opportunityDealLoading && !activeOpportunityDetail ? <p className="text-sm text-slate-500">Cargando deal...</p> : null}
+              {opportunityDealLoading && !activeOpportunityDetail ? <p className="text-sm text-slate-500">Cargando oportunidad...</p> : null}
               {activeOpportunityDetail ? (
                 <div className="space-y-5">
                   <div className="rounded-[26px] border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#fbfdff)] p-5 shadow-sm">
@@ -2234,8 +2256,8 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
                   </div>
 
                   <div className="rounded-[24px] border border-slate-200 bg-white p-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Descripción del deal</p>
-                    <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700">{activeOpportunityDetail.description?.trim() || 'Todavía no hay una descripción detallada para este deal.'}</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Descripción de la oportunidad</p>
+                    <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700">{activeOpportunityDetail.description?.trim() || 'Todavía no hay una descripción detallada para esta oportunidad.'}</p>
                   </div>
 
                   <div className="rounded-[24px] border border-slate-200 bg-white p-4">
@@ -2251,14 +2273,14 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
                         </Button>
                       </div>
                     ) : (
-                      <p className="mt-3 text-sm text-slate-600">Este deal aún no tiene cotización enlazada.</p>
+                      <p className="mt-3 text-sm text-slate-600">Esta oportunidad aún no tiene cotización enlazada.</p>
                     )}
                   </div>
 
                   <CrmLinkedFilesPanel
                     entityType="OPPORTUNITY"
                     entityId={activeOpportunityDetail.id}
-                    title="Repositorio del deal"
+                    title="Repositorio de la oportunidad"
                     emptyLabel="Todavía no hay archivos compartidos o vinculados a esta oportunidad."
                   />
                 </div>
@@ -2267,9 +2289,20 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
 
             <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 px-6 py-4">
               {activeOpportunityDetail ? (
-                <Button variant="outline" className="rounded-xl" onClick={() => void openEditOpportunityDialog(activeOpportunityDetail)}>
-                  Editar deal
-                </Button>
+                <>
+                  <Button variant="outline" className="rounded-xl" onClick={() => void openEditOpportunityDialog(activeOpportunityDetail)}>
+                    Editar oportunidad
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="rounded-xl text-rose-700 hover:text-rose-800"
+                    disabled={deletingOpportunityId === activeOpportunityDetail.id}
+                    onClick={() => void deleteOpportunity(activeOpportunityDetail)}
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    {deletingOpportunityId === activeOpportunityDetail.id ? 'Eliminando…' : 'Eliminar'}
+                  </Button>
+                </>
               ) : null}
               <Button variant="outline" className="rounded-xl" onClick={() => setOpportunityDealOpen(false)}>
                 Cerrar

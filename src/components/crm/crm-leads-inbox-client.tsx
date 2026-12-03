@@ -83,6 +83,13 @@ function snapWidthPct(value: number): number {
   ), 100)
 }
 
+const MIN_SPLIT_WIDTH_PCT = 20
+const MAX_SPLIT_WIDTH_PCT = 70
+
+function clampSplitWidthPct(value: number): number {
+  return Math.min(MAX_SPLIT_WIDTH_PCT, Math.max(MIN_SPLIT_WIDTH_PCT, Math.round(value)))
+}
+
 type PipelineStageRow = {
   key: string
   label: string
@@ -108,14 +115,15 @@ export function CrmLeadsInboxClient() {
   const [pinnedFilters, setPinnedFilters] = useState<string[]>([])
   const [cardPrefs, setCardPrefs] = useState<{ widthPct: number; height: number }>({ widthPct: 33, height: 210 })
   const [funnelHeight, setFunnelHeight] = useState(420)
-  const [funnelWidthPct, setFunnelWidthPct] = useState(100)
-  const [funnelResizing, setFunnelResizing] = useState<{ startX: number; startY: number; startHeight: number; startWidthPct: number; startBoxWidth: number } | null>(null)
+  const [funnelWidthPct, setFunnelWidthPct] = useState(30)
+  const [funnelResizing, setFunnelResizing] = useState<{ startY: number; startHeight: number } | null>(null)
+  const [dividerResizing, setDividerResizing] = useState<{ startX: number; startWidthPct: number; startRowWidth: number } | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [resizing, setResizing] = useState<{ startX: number; startY: number; startWidthPct: number; startHeight: number; startBoxWidth: number } | null>(null)
   const cardPrefsRef = useRef(cardPrefs)
   const funnelHeightRef = useRef(420)
-  const funnelWidthPctRef = useRef(100)
-  const funnelBoxRef = useRef<HTMLDivElement | null>(null)
+  const funnelWidthPctRef = useRef(30)
+  const splitRowRef = useRef<HTMLDivElement | null>(null)
   const cardsBoxRef = useRef<HTMLDivElement | null>(null)
   const persistPrefsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [filters, setFilters] = useState<CrmLeadsFilterState>(EMPTY_LEADS_FILTERS)
@@ -261,7 +269,7 @@ export function CrmLeadsInboxClient() {
         const nextFunnelHeight = typeof prefs?.funnelHeight === 'number' ? Math.min(900, Math.max(220, Math.round(prefs.funnelHeight))) : 420
         setFunnelHeight(nextFunnelHeight)
         funnelHeightRef.current = nextFunnelHeight
-        const nextFunnelWidthPct = typeof prefs?.funnelWidthPct === 'number' ? snapWidthPct(prefs.funnelWidthPct) : 100
+        const nextFunnelWidthPct = typeof prefs?.funnelWidthPct === 'number' ? clampSplitWidthPct(prefs.funnelWidthPct) : 30
         setFunnelWidthPct(nextFunnelWidthPct)
         funnelWidthPctRef.current = nextFunnelWidthPct
         setPinnedFilters(Array.isArray(prefs?.pinnedFilters) ? prefs.pinnedFilters.filter((key): key is string => typeof key === 'string') : [])
@@ -316,14 +324,9 @@ export function CrmLeadsInboxClient() {
 
     function handlePointerMove(event: PointerEvent) {
       const deltaY = event.clientY - active.startY
-      const deltaX = event.clientX - active.startX
       const nextHeight = Math.min(900, Math.max(220, Math.round(active.startHeight + deltaY)))
-      const widthDelta = active.startBoxWidth ? (deltaX / active.startBoxWidth) * 100 : 0
-      const nextWidthPct = snapWidthPct(active.startWidthPct + widthDelta)
       funnelHeightRef.current = nextHeight
-      funnelWidthPctRef.current = nextWidthPct
       setFunnelHeight(nextHeight)
-      setFunnelWidthPct(nextWidthPct)
     }
 
     function finishPointer() {
@@ -342,6 +345,35 @@ export function CrmLeadsInboxClient() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [funnelResizing])
+
+  useEffect(() => {
+    if (!dividerResizing) return
+    const active = dividerResizing
+
+    function handlePointerMove(event: PointerEvent) {
+      const deltaX = event.clientX - active.startX
+      const widthDelta = active.startRowWidth ? (deltaX / active.startRowWidth) * 100 : 0
+      const nextWidthPct = clampSplitWidthPct(active.startWidthPct + widthDelta)
+      funnelWidthPctRef.current = nextWidthPct
+      setFunnelWidthPct(nextWidthPct)
+    }
+
+    function finishPointer() {
+      setDividerResizing(null)
+      schedulePrefsPersist()
+    }
+
+    window.addEventListener('pointermove', handlePointerMove)
+    window.addEventListener('pointerup', finishPointer)
+    window.addEventListener('pointercancel', finishPointer)
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove)
+      window.removeEventListener('pointerup', finishPointer)
+      window.removeEventListener('pointercancel', finishPointer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dividerResizing])
 
   function patchFilters(patch: Partial<CrmLeadsFilterState>) {
     setPage(1)
@@ -416,11 +448,18 @@ export function CrmLeadsInboxClient() {
     event.preventDefault()
     event.stopPropagation()
     setFunnelResizing({
-      startX: event.clientX,
       startY: event.clientY,
       startHeight: funnelHeightRef.current,
+    })
+  }
+
+  function handleDividerResizeStart(event: ReactPointerEvent<HTMLDivElement>) {
+    event.preventDefault()
+    event.stopPropagation()
+    setDividerResizing({
+      startX: event.clientX,
       startWidthPct: funnelWidthPctRef.current,
-      startBoxWidth: funnelBoxRef.current?.clientWidth ?? 0,
+      startRowWidth: splitRowRef.current?.clientWidth ?? 0,
     })
   }
 
@@ -713,85 +752,213 @@ export function CrmLeadsInboxClient() {
         title="Bandeja de leads"
         description={`${facets.all} leads · alcance ${facets.scope} · ${pagination.total} en la vista actual`}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" onClick={() => setShowNewLead((current) => !current)}>
+            <Plus className="h-3.5 w-3.5" /> Nuevo lead
+          </Button>
+        }
+      />
+
+      <CrmNegotiationsTabs
+        right={
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <div className="relative w-full min-w-[160px] sm:w-64 lg:w-72">
+              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Input
+                value={filters.q}
+                onChange={(event) => patchFilters({ q: event.target.value })}
+                placeholder="Buscar…"
+                className="h-9 pl-8 text-xs"
+              />
+            </div>
+
             <div className="flex items-center overflow-hidden rounded-lg border border-slate-200">
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
+                title="Ver como lista"
                 className={cn(
-                  'flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium transition',
+                  'flex h-9 w-9 items-center justify-center transition',
                   viewMode === 'list' ? 'bg-slate-100 text-slate-900' : 'bg-white text-slate-500 hover:text-slate-700'
                 )}
               >
-                <List className="h-3.5 w-3.5" /> Lista
+                <List className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode('cards')}
+                title="Ver como tarjetas"
                 className={cn(
-                  'flex items-center gap-1 border-l border-slate-200 px-2.5 py-1.5 text-[11px] font-medium transition',
+                  'flex h-9 w-9 items-center justify-center border-l border-slate-200 transition',
                   viewMode === 'cards' ? 'bg-slate-100 text-slate-900' : 'bg-white text-slate-500 hover:text-slate-700'
                 )}
               >
-                <LayoutGrid className="h-3.5 w-3.5" /> Cartas
+                <LayoutGrid className="h-4 w-4" />
               </button>
             </div>
-            <Button size="sm" variant="outline" onClick={() => setShowFunnel((current) => !current)}>
-              <Funnel className="h-3.5 w-3.5" /> Embudo
+
+            <Button
+              size="icon"
+              variant="outline"
+              className="h-9 w-9"
+              onClick={() => setShowFunnel((current) => !current)}
+              title="Mostrar u ocultar embudo"
+            >
+              <Funnel className="h-4 w-4" />
             </Button>
-            <Button size="sm" variant="outline" onClick={() => void loadLeads()} disabled={loading}>
-              <RefreshCw className={loading ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} /> Actualizar
+
+            <Button size="icon" variant="outline" className="h-9 w-9" onClick={() => void loadLeads()} disabled={loading} title="Actualizar">
+              <RefreshCw className={loading ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
             </Button>
-            <Button size="sm" onClick={() => setShowNewLead((current) => !current)}>
-              <Plus className="h-3.5 w-3.5" /> Nuevo lead
-            </Button>
+
+            <div className="relative">
+              <Button size="sm" variant="outline" onClick={() => setMenuOpen((current) => !current)} className="h-9 gap-1.5">
+                <MoreHorizontal className="h-4 w-4" />
+                <span className="hidden max-w-[8rem] truncate sm:inline">
+                  {stage ? funnel.stages.find((item) => item.key === stage)?.label ?? 'Etapa' : 'Todos'}
+                </span>
+                {(filters.source || filters.scoreBand || filters.ownerUserId || filters.serviceInterest || filters.unassigned || filters.createdFrom || filters.createdTo) ? (
+                  <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+                ) : null}
+              </Button>
+              {menuOpen ? (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
+                  <div className="absolute right-0 top-full z-50 mt-2 max-h-[70vh] w-[320px] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
+                    <p className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Ver</p>
+                    <div className="space-y-0.5">
+                      <button
+                        type="button"
+                        onClick={() => selectStage(null)}
+                        className={cn(
+                          'flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium transition',
+                          !stage ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-100'
+                        )}
+                      >
+                        <span>Todos</span>
+                        <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums">{funnel.total}</span>
+                      </button>
+                      {funnel.stages.map((funnelStage) => (
+                        <button
+                          key={funnelStage.key}
+                          type="button"
+                          onClick={() => selectStage(funnelStage.key)}
+                          className={cn(
+                            'flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium transition',
+                            stage === funnelStage.key ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-100'
+                          )}
+                        >
+                          <span className="truncate">{funnelStage.label}</span>
+                          <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums', stage === funnelStage.key ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500')}>
+                            {funnelStage.count}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="my-2.5 h-px bg-slate-100" />
+                    <div className="flex items-center justify-between px-1 pb-1.5">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Filtros</p>
+                      <SlidersHorizontal className="h-3.5 w-3.5 text-slate-300" />
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-1.5">
+                        <div className="min-w-0 flex-1">
+                          <select className={SELECT_FILTER_CLASS} value={filters.source} onChange={(event) => patchFilters({ source: event.target.value })}>
+                            {SOURCE_FILTER_OPTIONS.map((option) => (
+                              <option key={option.value} value={option.value}>{option.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <button type="button" onClick={() => togglePinFilter('source')} className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-400 hover:text-slate-700" title="Anclar filtro">
+                          {pinnedFilters.includes('source') ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <div className="min-w-0 flex-1">
+                          <select className={SELECT_FILTER_CLASS} value={filters.scoreBand} onChange={(event) => patchFilters({ scoreBand: event.target.value })}>
+                            {SCORE_FILTER_OPTIONS.map((option) => (
+                              <option key={option.value} value={option.value}>{option.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <button type="button" onClick={() => togglePinFilter('scoreBand')} className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-400 hover:text-slate-700" title="Anclar filtro">
+                          {pinnedFilters.includes('scoreBand') ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <div className="min-w-0 flex-1">
+                          <select className={SELECT_FILTER_CLASS} value={filters.ownerUserId} onChange={(event) => patchFilters({ ownerUserId: event.target.value, unassigned: false })}>
+                            <option value="">Todos los responsables</option>
+                            {owners.map((owner) => (
+                              <option key={owner.id} value={owner.id}>{owner.name || owner.email}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <button type="button" onClick={() => togglePinFilter('ownerUserId')} className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-400 hover:text-slate-700" title="Anclar filtro">
+                          {pinnedFilters.includes('ownerUserId') ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <div className="min-w-0 flex-1">
+                          <button
+                            type="button"
+                            onClick={() => patchFilters({ unassigned: !filters.unassigned, ownerUserId: '' })}
+                            className={cn(
+                              'h-9 w-full rounded-full border px-3 text-[11px] font-medium transition',
+                              filters.unassigned ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                            )}
+                          >
+                            Solo sin responsable
+                          </button>
+                        </div>
+                        <button type="button" onClick={() => togglePinFilter('unassigned')} className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-400 hover:text-slate-700" title="Anclar filtro">
+                          {pinnedFilters.includes('unassigned') ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <div className="min-w-0 flex-1">
+                          <Input value={filters.serviceInterest} onChange={(event) => patchFilters({ serviceInterest: event.target.value })} placeholder="Servicio de interés" className="h-9 text-xs" />
+                        </div>
+                        <button type="button" onClick={() => togglePinFilter('serviceInterest')} className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-400 hover:text-slate-700" title="Anclar filtro">
+                          {pinnedFilters.includes('serviceInterest') ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                          <Input type="date" value={filters.createdFrom} onChange={(event) => patchFilters({ createdFrom: event.target.value })} className="h-9 min-w-0 flex-1 text-xs" aria-label="Capturado desde" />
+                          <Input type="date" value={filters.createdTo} onChange={(event) => patchFilters({ createdTo: event.target.value })} className="h-9 min-w-0 flex-1 text-xs" aria-label="Capturado hasta" />
+                        </div>
+                        <button type="button" onClick={() => togglePinFilter('dates')} className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-400 hover:text-slate-700" title="Anclar filtro">
+                          {pinnedFilters.includes('dates') ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+                        </button>
+                      </div>
+
+                      {(filters.source || filters.scoreBand || filters.ownerUserId || filters.serviceInterest || filters.unassigned || filters.createdFrom || filters.createdTo) ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="w-full"
+                          onClick={() => {
+                            setFilters(EMPTY_LEADS_FILTERS)
+                            setPage(1)
+                          }}
+                        >
+                          Limpiar filtros
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                </>
+              ) : null}
+            </div>
           </div>
         }
       />
-
-      <CrmNegotiationsTabs />
-
-      {showFunnel ? (
-        <div
-          ref={funnelBoxRef}
-          className="relative rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
-          style={{
-            maxWidth: funnelWidthPct < 100 ? `${funnelWidthPct}%` : undefined,
-            marginInline: funnelWidthPct < 100 ? 'auto' : undefined,
-          }}
-        >
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">Pipeline de Oportunidades</h2>
-              <p className="text-xs text-slate-500">Embudo de leads con cantidad por etapa y % de actividad actual.</p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <Button size="sm" variant="outline" onClick={() => void openPipelineConfig()}>
-                Configurar pipeline
-              </Button>
-              <span className="text-xs font-medium text-slate-500">{funnel.total} leads</span>
-            </div>
-          </div>
-          <CrmFunnelChart
-            stages={funnel.stages}
-            total={funnel.total}
-            height={funnelHeight}
-            onStageClick={(funnelStage) => selectStage(funnelStage.key)}
-          />
-          <button
-            type="button"
-            onPointerDown={handleFunnelResizeStart}
-            title="Redimensionar embudo (arrastra en diagonal: horizontal para el ancho, vertical para el alto)"
-            aria-label="Redimensionar embudo"
-            className="absolute bottom-3 right-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white/95 text-slate-500 shadow-sm transition hover:border-sky-300 hover:text-sky-700"
-          >
-            <svg className="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-              <path d="M5 11L11 5" />
-              <path d="M8 11L11 8" />
-            </svg>
-          </button>
-        </div>
-      ) : null}
 
       {error ? (
         <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</div>
@@ -855,16 +1022,6 @@ export function CrmLeadsInboxClient() {
       ) : null}
 
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-        <div className="relative flex-1">
-          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          <Input
-            value={filters.q}
-            onChange={(event) => patchFilters({ q: event.target.value })}
-            placeholder="Buscar por nombre, empresa, correo o documento…"
-            className="h-9 pl-8 text-xs"
-          />
-        </div>
-
         {pinnedFilters.includes('source') ? (
           <select className={SELECT_FILTER_CLASS + ' lg:w-40'} value={filters.source} onChange={(event) => patchFilters({ source: event.target.value })}>
             {SOURCE_FILTER_OPTIONS.map((option) => (
@@ -919,152 +1076,6 @@ export function CrmLeadsInboxClient() {
           </div>
         ) : null}
 
-        <div className="relative">
-          <Button size="sm" variant="outline" onClick={() => setMenuOpen((current) => !current)} className="gap-1.5">
-            <MoreHorizontal className="h-4 w-4" />
-            <span className="hidden max-w-[9rem] truncate sm:inline">
-              {stage ? funnel.stages.find((item) => item.key === stage)?.label ?? 'Etapa' : 'Todos'}
-            </span>
-            {(filters.source || filters.scoreBand || filters.ownerUserId || filters.serviceInterest || filters.unassigned || filters.createdFrom || filters.createdTo) ? (
-              <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
-            ) : null}
-          </Button>
-          {menuOpen ? (
-            <>
-              <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
-              <div className="absolute right-0 top-full z-50 mt-2 max-h-[70vh] w-[320px] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
-                <p className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Ver</p>
-                <div className="space-y-0.5">
-                  <button
-                    type="button"
-                    onClick={() => selectStage(null)}
-                    className={cn(
-                      'flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium transition',
-                      !stage ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-100'
-                    )}
-                  >
-                    <span>Todos</span>
-                    <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums">{funnel.total}</span>
-                  </button>
-                  {funnel.stages.map((funnelStage) => (
-                    <button
-                      key={funnelStage.key}
-                      type="button"
-                      onClick={() => selectStage(funnelStage.key)}
-                      className={cn(
-                        'flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium transition',
-                        stage === funnelStage.key ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-100'
-                      )}
-                    >
-                      <span className="truncate">{funnelStage.label}</span>
-                      <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums', stage === funnelStage.key ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500')}>
-                        {funnelStage.count}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-
-                <div className="my-2.5 h-px bg-slate-100" />
-                <div className="flex items-center justify-between px-1 pb-1.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Filtros</p>
-                  <SlidersHorizontal className="h-3.5 w-3.5 text-slate-300" />
-                </div>
-                <div className="space-y-2">
-                  <div className="flex items-center gap-1.5">
-                    <div className="min-w-0 flex-1">
-                      <select className={SELECT_FILTER_CLASS} value={filters.source} onChange={(event) => patchFilters({ source: event.target.value })}>
-                        {SOURCE_FILTER_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>{option.label}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <button type="button" onClick={() => togglePinFilter('source')} className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-400 hover:text-slate-700" title="Anclar filtro">
-                      {pinnedFilters.includes('source') ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <div className="min-w-0 flex-1">
-                      <select className={SELECT_FILTER_CLASS} value={filters.scoreBand} onChange={(event) => patchFilters({ scoreBand: event.target.value })}>
-                        {SCORE_FILTER_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>{option.label}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <button type="button" onClick={() => togglePinFilter('scoreBand')} className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-400 hover:text-slate-700" title="Anclar filtro">
-                      {pinnedFilters.includes('scoreBand') ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <div className="min-w-0 flex-1">
-                      <select className={SELECT_FILTER_CLASS} value={filters.ownerUserId} onChange={(event) => patchFilters({ ownerUserId: event.target.value, unassigned: false })}>
-                        <option value="">Todos los responsables</option>
-                        {owners.map((owner) => (
-                          <option key={owner.id} value={owner.id}>{owner.name || owner.email}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <button type="button" onClick={() => togglePinFilter('ownerUserId')} className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-400 hover:text-slate-700" title="Anclar filtro">
-                      {pinnedFilters.includes('ownerUserId') ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
-                    </button>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <div className="min-w-0 flex-1">
-                      <button
-                        type="button"
-                        onClick={() => patchFilters({ unassigned: !filters.unassigned, ownerUserId: '' })}
-                        className={cn(
-                          'h-9 w-full rounded-full border px-3 text-[11px] font-medium transition',
-                          filters.unassigned ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
-                        )}
-                      >
-                        Solo sin responsable
-                      </button>
-                    </div>
-                    <button type="button" onClick={() => togglePinFilter('unassigned')} className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-400 hover:text-slate-700" title="Anclar filtro">
-                      {pinnedFilters.includes('unassigned') ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <div className="min-w-0 flex-1">
-                      <Input value={filters.serviceInterest} onChange={(event) => patchFilters({ serviceInterest: event.target.value })} placeholder="Servicio de interés" className="h-9 text-xs" />
-                    </div>
-                    <button type="button" onClick={() => togglePinFilter('serviceInterest')} className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-400 hover:text-slate-700" title="Anclar filtro">
-                      {pinnedFilters.includes('serviceInterest') ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                      <Input type="date" value={filters.createdFrom} onChange={(event) => patchFilters({ createdFrom: event.target.value })} className="h-9 min-w-0 flex-1 text-xs" aria-label="Capturado desde" />
-                      <Input type="date" value={filters.createdTo} onChange={(event) => patchFilters({ createdTo: event.target.value })} className="h-9 min-w-0 flex-1 text-xs" aria-label="Capturado hasta" />
-                    </div>
-                    <button type="button" onClick={() => togglePinFilter('dates')} className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-400 hover:text-slate-700" title="Anclar filtro">
-                      {pinnedFilters.includes('dates') ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
-                    </button>
-                  </div>
-
-                  {(filters.source || filters.scoreBand || filters.ownerUserId || filters.serviceInterest || filters.unassigned || filters.createdFrom || filters.createdTo) ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="w-full"
-                      onClick={() => {
-                        setFilters(EMPTY_LEADS_FILTERS)
-                        setPage(1)
-                      }}
-                    >
-                      Limpiar filtros
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-            </>
-          ) : null}
-        </div>
       </div>
 
       {selectedIds.size > 0 ? (
@@ -1083,7 +1094,70 @@ export function CrmLeadsInboxClient() {
         </div>
       ) : null}
 
-      <div className="space-y-3">
+      <div ref={splitRowRef} className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        {showFunnel ? (
+          <>
+            <div
+              className="relative min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-none"
+              style={{ width: `${funnelWidthPct}%`, minWidth: 240 }}
+            >
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900">Pipeline de Oportunidades</h2>
+                  <p className="text-xs text-slate-500">Embudo de leads con cantidad por etapa y % de actividad actual.</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Button size="sm" variant="outline" onClick={() => void openPipelineConfig()}>
+                    Configurar pipeline
+                  </Button>
+                  <span className="text-xs font-medium text-slate-500">{funnel.total} leads</span>
+                </div>
+              </div>
+              <CrmFunnelChart
+                stages={funnel.stages}
+                total={funnel.total}
+                height={funnelHeight}
+                onStageClick={(funnelStage) => selectStage(funnelStage.key)}
+              />
+              <button
+                type="button"
+                onPointerDown={handleFunnelResizeStart}
+                title="Redimensionar alto del embudo (arrastra verticalmente)"
+                aria-label="Redimensionar alto del embudo"
+                className="absolute bottom-3 right-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white/95 text-slate-500 shadow-sm transition hover:border-sky-300 hover:text-sky-700"
+              >
+                <svg className="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                  <path d="M5 11L11 5" />
+                  <path d="M8 11L11 8" />
+                </svg>
+              </button>
+              {funnelResizing ? (
+                <div className="pointer-events-none absolute inset-0 z-20 rounded-xl ring-2 ring-sky-300 ring-offset-2">
+                  <span className="absolute right-2 top-2 rounded-full border border-sky-200 bg-white/95 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-sky-700 shadow-sm">
+                    {funnelHeight}px
+                  </span>
+                </div>
+              ) : null}
+            </div>
+
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              onPointerDown={handleDividerResizeStart}
+              title="Redimensionar embudo y lista (arrastra horizontalmente)"
+              className="relative hidden w-3 shrink-0 cursor-col-resize self-stretch rounded-full bg-transparent transition hover:bg-sky-100 lg:flex lg:items-center lg:justify-center"
+            >
+              <div className="h-10 w-1 rounded-full bg-slate-200" />
+              {dividerResizing ? (
+                <span className="absolute left-1/2 top-4 -translate-x-1/2 rounded-full border border-sky-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-sky-700 shadow-sm">
+                  {funnelWidthPct}%
+                </span>
+              ) : null}
+            </div>
+          </>
+        ) : null}
+
+        <div className="min-w-0 flex-1 space-y-3">
           {viewMode === 'cards' ? (
             <div className="relative" ref={cardsBoxRef}>
               <CrmLeadsCards
@@ -1177,6 +1251,7 @@ export function CrmLeadsInboxClient() {
               </Button>
             </div>
           </div>
+        </div>
       </div>
 
       <Dialog open={Boolean(selectedId)} onOpenChange={(open) => { if (!open) setSelectedId(null) }}>
