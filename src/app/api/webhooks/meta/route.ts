@@ -6,6 +6,8 @@ import { normalizeString } from '@/lib/crm'
 import { enrichWebhookInboundEventsWithAttachments } from '@/lib/crm-webhook-media'
 import { getWebhookInboundMapping, normalizeWebhookInboundPayload } from '@/lib/crm-webhook-normalizer'
 import { fetchMetaLeadgenRecord, getMetaAccessToken, type MetaLeadgenRecord } from '@/lib/crm-meta'
+import { applyCampaignRecipientReply, applyCampaignRecipientStatusUpdate } from '@/lib/marketing/webhooks'
+import { providerToMarketingChannel } from '@/lib/marketing/types'
 
 export const runtime = 'nodejs'
 
@@ -111,6 +113,18 @@ async function applyMessageStatusUpdate(args: {
       affected += 1
     }
   }
+
+  // Actualiza destinatarios de campañas de difusión asociados al message id.
+  affected += await applyCampaignRecipientStatusUpdate({
+    client: args.client,
+    channelId: args.channelId,
+    update: {
+      providerMessageId: args.update.providerMessageId,
+      status: args.update.status,
+      errorMessage: args.update.errorMessage,
+      rawPayloadJson: args.update.rawPayloadJson,
+    },
+  })
 
   return affected
 }
@@ -529,6 +543,18 @@ async function processMetaWebhookForChannel(channel: MetaChannelRecord, body: Re
             normalizedDataJson: event.normalizedDataJson,
             attachmentsJson: event.attachmentsJson,
           })
+
+      if (event.eventDirection === 'INBOUND') {
+        const marketingChannel = providerToMarketingChannel(channel.provider)
+        if (marketingChannel) {
+          await applyCampaignRecipientReply({
+            client: tx,
+            channelId: channel.id,
+            channel: marketingChannel,
+            externalThreadId: event.externalThreadId,
+          })
+        }
+      }
 
       processed.push(artifacts)
     }

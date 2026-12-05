@@ -97,6 +97,8 @@ model User {
   crmContentBriefsCreated CrmContentBrief[] @relation("CrmContentBriefCreatedBy")
   crmConversationsAssigned CrmConversation[] @relation("CrmConversationAssignedTo")
   crmMessagesSent CrmMessage[] @relation("CrmMessageSentBy")
+  marketingCampaignsCreated MarketingCampaign[] @relation("MarketingCampaignCreatedBy")
+  marketingSuppressionsCreated MarketingSuppression[] @relation("MarketingSuppressionCreatedBy")
   internalChatParticipants InternalChatParticipant[]
   internalChatMessagesSent InternalChatMessage[] @relation("InternalChatMessageSentBy")
   internalChatsCreated InternalChatThread[] @relation("InternalChatThreadCreatedBy")
@@ -890,6 +892,11 @@ model Empresa {
   crmSeoSerpTasks CrmSeoSerpTask[]
   websiteSeoAudits WebsiteSeoAudit[]
   crmContentBriefs CrmContentBrief[]
+  marketingCampaigns           MarketingCampaign[]
+  marketingCampaignRecipients  MarketingCampaignRecipient[]
+  marketingMessageTemplates    MarketingMessageTemplate[]
+  marketingSuppressions        MarketingSuppression[]
+  marketingCampaignEvents      MarketingCampaignEvent[]
   internalChatThreads  InternalChatThread[]
   internalChatMessages InternalChatMessage[]
   productTypeOptions ProductTypeOption[]
@@ -2000,6 +2007,7 @@ model Sede {
   crmConversations     CrmConversation[]
   crmMessages          CrmMessage[]
   crmLeadCaptures      CrmLeadCapture[]
+  marketingCampaigns   MarketingCampaign[]
   compras           Compra[]                    @relation("SedeCompras")
   compraPagos       CompraPago[]                @relation("SedeCompraPagos")
   documentScans     DocumentScan[]              @relation("SedeScans")
@@ -3046,6 +3054,8 @@ enum CrmContactChannel {
   WHATSAPP
   SMS
   CALL
+  INSTAGRAM
+  MESSENGER
 }
 
 enum CrmConsentStatus {
@@ -3287,6 +3297,8 @@ model CrmContact {
   activities    CrmActivity[]
   consents      CrmContactConsent[]
   sequenceEnrollments CrmSequenceEnrollment[]
+  marketingRecipients MarketingCampaignRecipient[] @relation("MarketingRecipientContact")
+  marketingSuppressions MarketingSuppression[] @relation("MarketingSuppressionContact")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -3904,6 +3916,9 @@ model CrmChannelConnection {
   captures      CrmLeadCapture[]
 
   settingsVersions CrmChannelSettingsVersion[]
+
+  marketingCampaigns MarketingCampaign[] @relation("MarketingCampaignAccount")
+  marketingTemplates MarketingMessageTemplate[] @relation("MarketingTemplateAccount")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -4766,6 +4781,246 @@ model InternalChatMessage {
   @@index([threadId, occurredAt])
   @@index([sentByUserId, occurredAt])
   @@map("internal_chat_messages")
+}
+
+enum MarketingChannel {
+  WHATSAPP
+  INSTAGRAM
+  MESSENGER
+}
+
+enum MarketingCampaignStatus {
+  DRAFT
+  IN_REVIEW
+  SCHEDULED
+  PREPARING
+  SENDING
+  PAUSED
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+enum MarketingCommunicationType {
+  GENERAL_INFO
+  IMPORTANT_NOTICE
+  PROMOTION
+  NEWS
+  REMINDER
+  COMMERCIAL_FOLLOWUP
+  CUSTOMER_REACTIVATION
+}
+
+enum MarketingRecipientStatus {
+  PENDING
+  QUEUED
+  SENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  REPLIED
+  EXCLUDED
+  CANCELLED
+}
+
+enum MarketingTemplateStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PAUSED
+  DISABLED
+}
+
+enum MarketingCampaignEventType {
+  CREATED
+  SCHEDULED
+  STARTED
+  PAUSED
+  RESUMED
+  COMPLETED
+  FAILED
+  CANCELLED
+  MESSAGE_SENT
+  MESSAGE_DELIVERED
+  MESSAGE_READ
+  MESSAGE_FAILED
+  MESSAGE_REPLIED
+  RECIPIENT_EXCLUDED
+}
+
+model MarketingCampaign {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  sedeId String?
+  sede   Sede?   @relation(fields: [sedeId], references: [id], onDelete: SetNull)
+
+  name        String
+  description String? @db.Text
+  objective   String?
+  communicationType MarketingCommunicationType @default(GENERAL_INFO)
+  channel     MarketingChannel
+  accountId   String?
+  account     CrmChannelConnection? @relation("MarketingCampaignAccount", fields: [accountId], references: [id], onDelete: SetNull)
+
+  status      MarketingCampaignStatus @default(DRAFT)
+  scheduledAt DateTime?
+  timezone    String @default("America/Bogota")
+
+  messageJson Json @default("{}")
+  filtersJson Json @default("{}")
+  templateId  String?
+  template    MarketingMessageTemplate? @relation("MarketingCampaignTemplate", fields: [templateId], references: [id], onDelete: SetNull)
+
+  createdById String
+  createdBy   User   @relation("MarketingCampaignCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  audience   MarketingCampaignAudience?
+  recipients MarketingCampaignRecipient[]
+  events     MarketingCampaignEvent[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([empresaId, status, createdAt])
+  @@index([empresaId, channel, status])
+  @@index([empresaId, sedeId])
+  @@index([accountId])
+  @@map("marketing_campaigns")
+}
+
+model MarketingCampaignAudience {
+  id String @id @default(cuid())
+
+  campaignId String @unique
+  campaign   MarketingCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  filtersJson          Json @default("{}")
+  totalContacts        Int  @default(0)
+  eligibleContacts     Int  @default(0)
+  excludedContacts     Int  @default(0)
+  exclusionReasonsJson Json @default("{}")
+  snapshotAt           DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("marketing_campaign_audiences")
+}
+
+model MarketingCampaignRecipient {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  campaignId String
+  campaign   MarketingCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  contactId String?
+  contact   CrmContact? @relation("MarketingRecipientContact", fields: [contactId], references: [id], onDelete: SetNull)
+
+  channel             MarketingChannel
+  recipientIdentifier String
+  status              MarketingRecipientStatus @default(PENDING)
+  metaMessageId       String?
+  errorCode           String?
+  errorMessage        String? @db.Text
+  attempts            Int @default(0)
+  sentAt              DateTime?
+  deliveredAt         DateTime?
+  readAt              DateTime?
+  repliedAt           DateTime?
+  metaPayloadJson     Json @default("{}")
+
+  events MarketingCampaignEvent[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([campaignId, contactId])
+  @@index([empresaId, campaignId, status])
+  @@index([campaignId, status])
+  @@index([metaMessageId])
+  @@map("marketing_campaign_recipients")
+}
+
+model MarketingMessageTemplate {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  channel   MarketingChannel @default(WHATSAPP)
+  accountId String?
+  account   CrmChannelConnection? @relation("MarketingTemplateAccount", fields: [accountId], references: [id], onDelete: SetNull)
+
+  metaTemplateId String
+  name           String
+  language       String @default("es")
+  category       String?
+  status         MarketingTemplateStatus @default(PENDING)
+  componentsJson Json @default("{}")
+  syncedAt       DateTime?
+
+  campaigns MarketingCampaign[] @relation("MarketingCampaignTemplate")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([empresaId, accountId, metaTemplateId])
+  @@index([empresaId, channel, status])
+  @@map("marketing_message_templates")
+}
+
+model MarketingSuppression {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  contactId String
+  contact   CrmContact @relation("MarketingSuppressionContact", fields: [contactId], references: [id], onDelete: Cascade)
+
+  channel MarketingChannel
+  reason  String? @db.Text
+
+  createdById String?
+  createdBy   User? @relation("MarketingSuppressionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+
+  @@unique([empresaId, contactId, channel])
+  @@index([empresaId, channel])
+  @@map("marketing_suppressions")
+}
+
+model MarketingCampaignEvent {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  campaignId String?
+  campaign   MarketingCampaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  recipientId String?
+  recipient   MarketingCampaignRecipient? @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  eventType     MarketingCampaignEventType
+  eventDataJson Json @default("{}")
+  dedupeKey     String? @unique
+  occurredAt    DateTime @default(now())
+
+  @@index([empresaId, eventType, occurredAt])
+  @@index([campaignId, eventType])
+  @@map("marketing_campaign_events")
 }
 
 model Cliente {

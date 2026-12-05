@@ -74,6 +74,7 @@ export const DASHBOARD_NAV_CATALOG: DashboardNavCatalogItem[] = [
   { href: '/dashboard/crm/contactos', label: 'Contactos', labelKey: 'nav.crmContacts', section: 'Captación', layer: 'Captación', domain: 'Directorio comercial', moduleKey: 'CRM' },
   { href: '/dashboard/crm/scoring', label: 'Puntuación', labelKey: 'nav.crmScoring', section: 'Captación', layer: 'Captación', domain: 'Lead scoring', moduleKey: 'CRM' },
   { href: '/dashboard/crm/secuencias', label: 'Secuencias', labelKey: 'nav.crmSequences', section: 'Captación', layer: 'Captación', domain: 'Nutrición', moduleKey: 'CRM' },
+  { href: '/dashboard/crm/campanas', label: 'Campañas y Difusión', labelKey: 'nav.crmCampaigns', section: 'Captación', layer: 'Captación', domain: 'Marketing', moduleKey: 'CRM' },
   { href: '/dashboard/crm/oportunidades', label: 'Pipeline', labelKey: 'nav.crmPipeline', section: 'Captación', layer: 'Captación', domain: 'Oportunidades', moduleKey: 'CRM' },
   { href: '/dashboard/crm/tareas', label: 'Actividades', labelKey: 'nav.crmActivities', section: 'Captación', layer: 'Captación', domain: 'Tareas comerciales', moduleKey: 'CRM' },
   { href: '/dashboard/crm/negociaciones/pipeline', label: 'Pipeline', labelKey: 'nav.crmPipeline', section: 'Captación', layer: 'Captación', domain: 'Negociaciones', moduleKey: 'CRM' },
