@@ -53,6 +53,7 @@ export async function isContactSuppressed(args: {
 
 export async function setContactConsent(args: {
   client: MarketingConsentClient
+  empresaId: string
   contactId: string
   channel: MarketingChannel
   status: 'GRANTED' | 'REVOKED'
@@ -76,6 +77,7 @@ export async function setContactConsent(args: {
 
   return args.client.crmContactConsent.create({
     data: {
+      empresaId: args.empresaId,
       contactId: args.contactId,
       channel: consentChannel,
       status: args.status,
@@ -140,6 +142,7 @@ export async function optOutContact(args: {
   const [consent, suppression] = await Promise.all([
     setContactConsent({
       client: args.client,
+      empresaId: args.empresaId,
       contactId: args.contactId,
       channel: args.channel,
       status: 'REVOKED',

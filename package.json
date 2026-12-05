@@ -34,6 +34,7 @@
     "test:dashboard-access-rbac": "tsx scripts/test-dashboard-access-rbac.ts",
     "test:account-lifecycle": "tsx scripts/test-account-lifecycle.ts",
     "test:marketing": "tsx scripts/test-marketing-pure.ts",
+    "test:multi-tenant-isolation": "tsx scripts/test-multi-tenant-isolation.ts",
     "test:crm-captacion": "tsx scripts/test-crm-captacion.ts",
     "test:crm-web-form-reciprocity": "tsx scripts/test-crm-web-form-reciprocity.ts",
     "decision-engine:snapshot": "tsx scripts/capture-decision-engine-snapshot.ts",

@@ -133,7 +133,7 @@ export async function previewAudience(args: {
   design: CampaignMessageDesign
   filters: AudienceFilters
 }): Promise<AudiencePreview> {
-  const where = buildAudienceWhere(args.filters)
+  const where: Prisma.CrmContactWhereInput = { ...buildAudienceWhere(args.filters), empresaId: args.empresaId }
   const preview: AudiencePreview = {
     total: 0,
     eligible: 0,
@@ -306,7 +306,7 @@ export async function snapshotAudience(args: {
   design: CampaignMessageDesign
   filters: AudienceFilters
 }): Promise<{ totalContacts: number; eligibleContacts: number; excludedContacts: number }> {
-  const where = buildAudienceWhere(args.filters)
+  const where: Prisma.CrmContactWhereInput = { ...buildAudienceWhere(args.filters), empresaId: args.empresaId }
   let totalContacts = 0
   let eligibleContacts = 0
   let excludedContacts = 0

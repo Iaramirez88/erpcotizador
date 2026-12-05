@@ -2,12 +2,15 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-sgdigital}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sgdigital}
-      POSTGRES_DB: ${POSTGRES_DB:-sgdigital}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER es requerido}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD es requerido}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB es requerido}
     volumes:
       - db_data:/var/lib/postgresql/data
     # No exponer Postgres público en producción. Usa SSH tunnel si necesitas acceso.
+    mem_limit: ${POSTGRES_MEM_LIMIT:-1g}
+    cpus: ${POSTGRES_CPUS:-1.0}
+    pids_limit: ${POSTGRES_PIDS_LIMIT:-128}
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
@@ -17,11 +20,22 @@ services:
 
   redis:
     image: redis:7-alpine
-    command: ["redis-server", "--appendonly", "yes"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD es requerido}
+    command: ["sh", "-c", "redis-server --appendonly yes --requirepass \"$${REDIS_PASSWORD}\""]
     volumes:
       - redis_data:/data
     # No exponer Redis público en producción.
+    mem_limit: ${REDIS_MEM_LIMIT:-256m}
+    cpus: ${REDIS_CPUS:-0.25}
+    pids_limit: ${REDIS_PIDS_LIMIT:-64}
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
 
   ocr:
     build:
@@ -135,7 +149,16 @@ services:
       - scans_data:/app/public/scans
       - uploads_data:/app/public/uploads
       - soportes_data:/app/public/soportes
+    mem_limit: ${APP_MEM_LIMIT:-1g}
+    cpus: ${APP_CPUS:-1.5}
+    pids_limit: ${APP_PIDS_LIMIT:-256}
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
   caddy:
     image: caddy:2-alpine
@@ -148,6 +171,9 @@ services:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+    mem_limit: ${CADDY_MEM_LIMIT:-256m}
+    cpus: ${CADDY_CPUS:-0.25}
+    pids_limit: ${CADDY_PIDS_LIMIT:-64}
     restart: unless-stopped
 
   worker:
@@ -180,7 +206,16 @@ services:
     volumes:
       - runtime_data:/app/.runtime-data
       - scans_data:/app/public/scans
+    mem_limit: ${WORKER_MEM_LIMIT:-512m}
+    cpus: ${WORKER_CPUS:-1.0}
+    pids_limit: ${WORKER_PIDS_LIMIT:-128}
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('net').createConnection({host:'redis',port:6379}).on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
   marketing-worker:
     image: ${APP_RUNTIME_IMAGE:-plataforma-gestion-empresarial-runtime:latest}
@@ -199,7 +234,16 @@ services:
       migrate:
         condition: service_completed_successfully
     command: ["npm", "run", "worker:marketing"]
+    mem_limit: ${MARKETING_MEM_LIMIT:-512m}
+    cpus: ${MARKETING_CPUS:-0.5}
+    pids_limit: ${MARKETING_PIDS_LIMIT:-128}
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('net').createConnection({host:'redis',port:6379}).on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
   decision-engine-scheduler:
     image: ${APP_RUNTIME_IMAGE:-plataforma-gestion-empresarial-runtime:latest}
@@ -225,11 +269,19 @@ services:
         echo "Decision Engine scheduler iniciado (intervalo=$$interval s locale=$$locale)";
         while true; do
           echo "[$$(date -Iseconds)] Ejecutando snapshots del Decision Engine";
-          npm run decision-engine:schedule-snapshots -- --locale="$$locale" $$extra_args || true;
+          if ! npm run decision-engine:schedule-snapshots -- --locale="$$locale" $$extra_args; then
+            echo "[$$(date -Iseconds)] ERROR: falló la ejecución de snapshots (exit $$?)" >&2;
+          fi
           echo "[$$(date -Iseconds)] Siguiente ejecución en $$interval segundos";
           sleep "$$interval";
         done
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "process.exit(0)"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
 volumes:
   db_data:

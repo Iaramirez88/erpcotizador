@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Ajusta la propiedad de los volÃºmenes de la app a uid 1000 (usuario `node`).
+# Ajusta la propiedad de los volúmenes de la app a uid 1000 (usuario `node`).
 #
 # Debe ejecutarse ANTES de desplegar la imagen que ejecuta como no-root
-# (cambio de seguridad DS-0002). Es NO destructivo: solo cambia el dueÃ±o,
-# no borra ni mueve ningÃºn archivo. Es idempotente (seguro correrlo varias veces).
+# (cambio de seguridad DS-0002). Es NO destructivo: solo cambia el dueño,
+# no borra ni mueve ningún archivo. Es idempotente (seguro correrlo varias veces).
 #
 # Uso en el VPS:
 #   bash scripts/fix-volume-permissions.sh
@@ -25,4 +25,4 @@ for vol in "${volumes[@]}"; do
   docker run --rm -v "${vol}:/data" alpine chown -R 1000:1000 /data
 done
 
-echo "Listo. Propiedad de los volÃºmenes migrada a uid 1000 (node)."
+echo "Listo. Propiedad de los volúmenes migrada a uid 1000 (node)."

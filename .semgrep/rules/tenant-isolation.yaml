@@ -1,0 +1,32 @@
+rules:
+  # SQL Injection: uso de raw queries "Unsafe" con concatenación de strings.
+  - id: prisma-raw-query-unsafe
+    severity: ERROR
+    languages: [javascript, typescript]
+    message: >
+      Uso de $queryRawUnsafe/$executeRawUnsafe o raw query con concatenación.
+      Puede permitir SQL Injection. Preferir $queryRaw con template literal (${...}) o Prisma normal.
+    patterns:
+      - pattern-either:
+          - pattern: $DB.$queryRawUnsafe($SQL)
+          - pattern: $DB.$executeRawUnsafe($SQL)
+          - pattern: $DB.$queryRaw($SQL + ...)
+          - pattern: $DB.$executeRaw($SQL + ...)
+
+  # IDOR/BOLA (multi-tenant): acceso a un registro de un modelo multi-empresa SOLO por id,
+  # sin filtrar por empresaId ni sedeId en el `where`.
+  - id: tenant-access-by-id-only
+    severity: WARNING
+    languages: [javascript, typescript]
+    message: >
+      Acceso a un registro de un modelo multi-empresa únicamente por `id`, sin `empresaId`/`sedeId`
+      en el `where`. Revisar que el tenant se esté validando (guard o filtro). Riesgo IDOR/BOLA.
+    patterns:
+      - pattern-either:
+          - pattern: prisma.$MODEL.findUnique({ where: { id: $ID } })
+          - pattern: prisma.$MODEL.findFirst({ where: { id: $ID } })
+          - pattern: prisma.$MODEL.update({ where: { id: $ID }, ... })
+          - pattern: prisma.$MODEL.delete({ where: { id: $ID } })
+      - metavariable-regex:
+          metavariable: $MODEL
+          regex: '^(cliente|crmLead|crmContact|crmOpportunity|crmConversation|crmMessage|crmActivity|crmTask|crmLeadCapture|cotizacion|posInvoice|posPayment|posReturn|compra|remision|remisionItem|ordenTrabajo|material|terminado|inventoryMovement|inventoryStock|marketingCampaign|marketingCampaignRecipient|marketingSuppression|marketingMessageTemplate)$'

@@ -28,6 +28,8 @@ tsconfig.tsbuildinfo
 # Nota: el worker en producción necesita `scripts/ocr-worker.ts`.
 scripts/*
 !scripts/ocr-worker.ts
+!scripts/marketing-worker.ts
+!scripts/schedule-decision-engine-snapshots.ts
 !scripts/migrate-users-to-sgdigital.ts
 !scripts/seed-accounting-sample.ts
 !scripts/seed-rbac-v2-bootstrap.ts
