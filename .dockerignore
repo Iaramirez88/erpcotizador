@@ -29,6 +29,7 @@ tsconfig.tsbuildinfo
 scripts/*
 !scripts/ocr-worker.ts
 !scripts/marketing-worker.ts
+!scripts/notification-worker.ts
 !scripts/schedule-decision-engine-snapshots.ts
 !scripts/migrate-users-to-sgdigital.ts
 !scripts/seed-accounting-sample.ts

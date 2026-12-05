@@ -25,6 +25,7 @@
     "litografia:test": "tsx scripts/test-litografia-pricing.ts",
     "worker:ocr": "tsx scripts/ocr-worker.ts",
     "worker:marketing": "tsx scripts/marketing-worker.ts",
+    "worker:notifications": "tsx scripts/notification-worker.ts",
     "smoke:cotizaciones": "tsx scripts/smoke-cotizaciones.ts",
     "smoke:module-assignments": "tsx scripts/smoke-module-assignments.ts",
     "test:cotizacion-sequence": "tsx scripts/test-cotizacion-sequence-concurrency.ts",
@@ -106,7 +107,7 @@
   "overrides": {
     "qs": "6.15.0",
     "uuid": "11.1.1",
-    "cross-spawn": "7.1.0",
+    "cross-spawn": "7.1.1",
     "effect": "3.22.1",
     "happy-dom": "21.0.4",
     "@tiptap/core": "3.34.0",
@@ -132,7 +133,7 @@
     "@tiptap/extension-text-align": "3.34.0",
     "@tiptap/extension-underline": "3.34.0",
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "eslint-plugin-react-hooks": "7.0.1"
   },

@@ -1,6 +1,7 @@
 import webpush from 'web-push'
 import { DEFAULT_NOTIFICATION_ACTION_LABEL, normalizeNotificationActionUrl } from '@/lib/notifications'
 import { publishRealtimeNotification, type RealtimeNotificationPayload } from '@/lib/notification-realtime'
+import { enqueueWebPushNotifications, isNotificationQueueEnabled } from '@/lib/notification-queue'
 
 type DeliverableNotification = {
   id?: string | null
@@ -172,12 +173,12 @@ export function getWebPushPublicKey() {
   return getWebPushConfig().publicKey || null
 }
 
-export async function deliverNotifications(client: NotificationDeliveryClient, input: DeliverableNotification | DeliverableNotification[]) {
+export async function buildRealtimePayloads(client: NotificationDeliveryClient, input: DeliverableNotification | DeliverableNotification[]) {
   const payloads = (Array.isArray(input) ? input : [input])
     .map(normalizeRealtimePayload)
     .filter((payload): payload is RealtimeNotificationPayload => Boolean(payload))
 
-  if (!payloads.length) return
+  if (!payloads.length) return []
 
   const unreadCountMap = await resolveUnreadCountMap(client, Array.from(new Set(payloads.map((payload) => payload.userId))))
   const optimisticUnreadByUserId = new Map<string, number>()
@@ -186,7 +187,7 @@ export async function deliverNotifications(client: NotificationDeliveryClient, i
     optimisticUnreadByUserId.set(payload.userId, (optimisticUnreadByUserId.get(payload.userId) ?? 0) + 1)
   })
 
-  const payloadsWithCounts = payloads.map((payload) => ({
+  return payloads.map((payload) => ({
     ...payload,
     unreadCount: Math.max(
       unreadCountMap.get(payload.userId) ?? 0,
@@ -194,14 +195,18 @@ export async function deliverNotifications(client: NotificationDeliveryClient, i
       payload.unreadCount ?? 0,
     ),
   }))
+}
 
-  payloadsWithCounts.forEach((payload) => {
+export function publishRealtimeNotifications(payloads: RealtimeNotificationPayload[]) {
+  payloads.forEach((payload) => {
     publishRealtimeNotification(payload)
   })
+}
 
+export async function sendWebPushNotifications(client: NotificationDeliveryClient, payloads: RealtimeNotificationPayload[]) {
   if (!ensureWebPushConfiguration()) return
 
-  const userIds = Array.from(new Set(payloadsWithCounts.map((payload) => payload.userId)))
+  const userIds = Array.from(new Set(payloads.map((payload) => payload.userId)))
   const subscriptions = await client.webPushSubscription.findMany({
     where: { userId: { in: userIds } },
     select: {
@@ -216,7 +221,7 @@ export async function deliverNotifications(client: NotificationDeliveryClient, i
   if (!subscriptions.length) return
 
   const payloadsByUserId = new Map<string, RealtimeNotificationPayload[]>()
-  payloadsWithCounts.forEach((payload) => {
+  payloads.forEach((payload) => {
     const current = payloadsByUserId.get(payload.userId) ?? []
     current.push(payload)
     payloadsByUserId.set(payload.userId, current)
@@ -260,4 +265,33 @@ export async function deliverNotifications(client: NotificationDeliveryClient, i
       },
     })
   }
+}
+
+/**
+ * Despacha notificaciones: publica en tiempo real de inmediato (síncrono) y
+ * encola el web push (asíncrono). Si no hay Redis, cae a envío síncrono.
+ */
+export async function dispatchNotifications(client: NotificationDeliveryClient, input: DeliverableNotification | DeliverableNotification[]) {
+  try {
+    const payloads = await buildRealtimePayloads(client, input)
+    if (!payloads.length) return
+
+    publishRealtimeNotifications(payloads)
+
+    if (isNotificationQueueEnabled()) {
+      await enqueueWebPushNotifications(payloads)
+    } else {
+      await sendWebPushNotifications(client, payloads)
+    }
+  } catch (error) {
+    console.error('No se pudo despachar la notificación.', error)
+  }
+}
+
+/** Retrocompatibilidad: entrega síncrona (real-time + web push). */
+export async function deliverNotifications(client: NotificationDeliveryClient, input: DeliverableNotification | DeliverableNotification[]) {
+  const payloads = await buildRealtimePayloads(client, input)
+  if (!payloads.length) return
+  publishRealtimeNotifications(payloads)
+  await sendWebPushNotifications(client, payloads)
 }

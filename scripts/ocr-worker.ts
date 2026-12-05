@@ -41,6 +41,7 @@ const connection = parseRedisUrlToConnectionOptions(redisUrl)
 
 async function processJob(job: { data: OcrAnalyzeJob }) {
   const { scanId, mimeType, documentType, provider, useLlm } = job.data
+  const startedAt = Date.now()
 
   const scan = await prisma.documentScan.findUnique({
     where: { id: scanId },
@@ -91,12 +92,15 @@ async function processJob(job: { data: OcrAnalyzeJob }) {
         error: null,
       },
     })
+
+    console.log(`[OCR-WORKER] scanId=${scanId} PROCESADO durationMs=${Date.now() - startedAt}`)
   } catch (err) {
     const safeError = stripNullChars(err instanceof Error ? err.message : "Error desconocido")
     await prisma.documentScan.update({
       where: { id: scanId },
       data: { status: "FALLIDO", error: safeError },
     })
+    console.error(`[OCR-WORKER] scanId=${scanId} FALLIDO durationMs=${Date.now() - startedAt}: ${safeError}`)
     throw err
   }
 }
@@ -107,6 +111,8 @@ const worker = new Worker<OcrAnalyzeJob>(
   {
     connection,
     concurrency,
+    lockDuration: 15 * 60 * 1000, // detección de trabajos estancados (OCR lento)
+    maxStalledCount: 1,
   }
 )
 

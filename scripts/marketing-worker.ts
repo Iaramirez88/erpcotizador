@@ -37,9 +37,16 @@ const connection = parseRedisUrlToConnectionOptions(redisUrl)
 const worker = new Worker<MarketingCampaignJob>(
   'marketing-campaigns',
   async (job: Job<MarketingCampaignJob>) => {
-    await processRecipientJob(job.data)
+    const startedAt = Date.now()
+    try {
+      await processRecipientJob(job.data)
+      console.log(`[MARKETING-WORKER] recipientId=${job.data.recipientId} ok durationMs=${Date.now() - startedAt}`)
+    } catch (err) {
+      console.warn(`[MARKETING-WORKER] recipientId=${job.data.recipientId} reintentable durationMs=${Date.now() - startedAt}: ${err instanceof Error ? err.message : err}`)
+      throw err
+    }
   },
-  { connection, concurrency }
+  { connection, concurrency, lockDuration: 5 * 60 * 1000, maxStalledCount: 1 }
 )
 
 worker.on('ready', () => {

@@ -56,7 +56,7 @@ export function getOcrQueue() {
       attempts: 3,
       backoff: { type: "exponential", delay: 5000 },
       removeOnComplete: true,
-      removeOnFail: false,
+      removeOnFail: 1000, // retención acotada de fallidos (evita crecimiento sin límite)
     },
   })
   return _queue

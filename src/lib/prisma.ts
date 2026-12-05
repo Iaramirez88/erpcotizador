@@ -8,7 +8,7 @@
 import { PrismaClient } from '@prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { Pool } from 'pg'
-import { deliverNotifications } from '@/lib/notification-delivery'
+import { dispatchNotifications } from '@/lib/notification-delivery'
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined
@@ -261,7 +261,7 @@ const prismaExtended = prismaBase.$extends({
           userId: string | null
         }
 
-        void deliverNotifications(prismaBase, {
+        void dispatchNotifications(prismaBase, {
           id: createdNotification.id,
           type: createdNotification.type,
           title: createdNotification.title,
@@ -289,7 +289,7 @@ const prismaExtended = prismaBase.$extends({
           createdAt?: Date | null
           userId?: string | null
         }>
-        void deliverNotifications(prismaBase, items)
+        void dispatchNotifications(prismaBase, items)
 
         return result
       },
