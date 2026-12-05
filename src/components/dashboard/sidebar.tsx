@@ -6,7 +6,7 @@
 "use client"
 
 import Link from "next/link"
-import { Lock, Building2, Home, Briefcase, Store, Boxes, Landmark, BarChart3, Sparkles, Package, Shield, ChefHat, Bot, Funnel, Settings, ReceiptText, LayoutGrid, LifeBuoy, Workflow } from "lucide-react"
+import { Lock, Building2, Home, Briefcase, Store, Boxes, Landmark, BarChart3, Sparkles, Package, Shield, ChefHat, Bot, Funnel, Settings, ReceiptText, LayoutGrid, LifeBuoy, Workflow, Megaphone } from "lucide-react"
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 import { cn } from "@/lib/utils"
@@ -85,6 +85,7 @@ const NAV_DESCRIPTION_KEYS: Record<string, string> = {
   '/dashboard/crm/leads': 'nav.desc.crmLeads',
   '/dashboard/crm/oportunidades': 'nav.desc.crmOpportunities',
   '/dashboard/crm/tareas': 'nav.desc.crmActivities',
+  '/dashboard/crm/campanas': 'nav.desc.crmCampaigns',
   '/dashboard/espacios-trabajo': 'nav.desc.workspace',
   '/dashboard/chat': 'nav.desc.conversations',
   '/dashboard/ordenes': 'nav.desc.orders',
@@ -573,6 +574,11 @@ function buildModuleNavigation(t: (key: string) => string): NavItem[] {
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h8M8 14h5M5 5h14a2 2 0 012 2v8a2 2 0 01-2 2H9l-4 4v-4H5a2 2 0 01-2-2V7a2 2 0 012-2z" />
       </svg>
     ),
+  },
+  {
+    name: t('nav.crmCampaigns'),
+    href: "/dashboard/crm/campanas",
+    icon: <Megaphone className="h-5 w-5" />,
   },
 
   // Operaciones

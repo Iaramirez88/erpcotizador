@@ -27,6 +27,15 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . ./
 
+# Ejecutar como usuario no-root (Trivy DS-0002) y healthcheck (DS-0026).
+RUN useradd -u 1000 -m -s /bin/false ocr \
+  && chown -R ocr:ocr /app
+USER ocr
+ENV HOME=/home/ocr
+
 EXPOSE 8001
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD python -c "import socket; socket.create_connection(('localhost',8001), timeout=5)"
 
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8001"]
