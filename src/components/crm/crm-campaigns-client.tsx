@@ -280,14 +280,14 @@ function CampaignTable({ campaigns, loading, onEdit, onDuplicate, onDelete, onAc
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
       <table className="w-full min-w-[760px] text-sm">
-        <thead className="border-b border-slate-200 text-left text-slate-500">
+        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
           <tr>
-            <th className="sticky left-0 z-10 border-r border-border bg-card px-3 py-2.5 font-medium">Nombre</th>
+            <th className="sticky left-0 z-10 border-r border-border bg-slate-50 px-3 py-2.5 font-medium">Nombre</th>
             <th className="px-3 py-2.5 font-medium">Canal</th>
             <th className="px-3 py-2.5 font-medium">Audiencia</th>
             <th className="px-3 py-2.5 font-medium">Estado</th>
             <th className="px-3 py-2.5 font-medium">Creada</th>
-            <th className="sticky right-0 z-10 border-l border-border bg-card px-3 py-2.5 font-medium">Acciones</th>
+            <th className="sticky right-0 z-10 border-l border-border bg-slate-50 px-3 py-2.5 font-medium">Acciones</th>
           </tr>
         </thead>
         <tbody>

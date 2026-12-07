@@ -221,13 +221,13 @@ export default function TerminadosPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="border-b">
+                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                   <tr className="text-left">
-                    <th className="sticky left-0 z-10 border-r border-border bg-card pb-3 font-medium">Nombre</th>
+                    <th className="sticky left-0 z-10 border-r border-border bg-slate-50 pb-3 font-medium">Nombre</th>
                     <th className="pb-3 font-medium">Unidad</th>
                     <th className="pb-3 font-medium">Precio</th>
                     <th className="pb-3 font-medium">Estado</th>
-                    <th className="sticky right-0 z-10 border-l border-border bg-card pb-3 font-medium text-right">Acciones</th>
+                    <th className="sticky right-0 z-10 border-l border-border bg-slate-50 pb-3 font-medium text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>

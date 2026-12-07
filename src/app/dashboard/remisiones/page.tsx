@@ -503,15 +503,15 @@ export default function RemisionesPage() {
             ) : (
             <div className="overflow-x-auto rounded-xl border bg-white">
               <table className="min-w-full text-sm">
-                <thead>
+                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                   <tr className="border-b text-left text-muted-foreground">
-                    <th className="sticky left-0 z-10 border-r border-border bg-card py-2.5 pr-4 pl-4">Fecha</th>
+                    <th className="sticky left-0 z-10 border-r border-border bg-slate-50 py-2.5 pr-4 pl-4">Fecha</th>
                     <th className="py-2.5 pr-4">Número</th>
                     <th className="py-2.5 pr-4">Cliente</th>
                     <th className="py-2.5 pr-4">Sede</th>
                     <th className="py-2.5 pr-4">Estado</th>
                     <th className="py-2.5 pr-4">Detalle</th>
-                    <th className="sticky right-0 z-10 border-l border-border bg-card py-2.5 pr-4 text-right">Acciones</th>
+                    <th className="sticky right-0 z-10 border-l border-border bg-slate-50 py-2.5 pr-4 text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>

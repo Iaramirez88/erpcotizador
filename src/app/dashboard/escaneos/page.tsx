@@ -794,9 +794,9 @@ export default function EscaneosPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="border-b">
+                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                   <tr className="text-left">
-                    <th className="sticky left-0 z-10 border-r border-border bg-card pb-3 font-medium w-[40px]">
+                    <th className="sticky left-0 z-10 border-r border-border bg-slate-50 pb-3 font-medium w-[40px]">
                       <input
                         type="checkbox"
                         aria-label="Seleccionar todos"
@@ -811,12 +811,12 @@ export default function EscaneosPage() {
                         }}
                       />
                     </th>
-                    <th className="sticky left-[40px] z-10 border-r border-border bg-card pb-3 font-medium">Documento</th>
+                    <th className="sticky left-[40px] z-10 border-r border-border bg-slate-50 pb-3 font-medium">Documento</th>
                     <th className="pb-3 font-medium">Estado</th>
                     <th className="pb-3 font-medium">Captación</th>
                     <th className="pb-3 font-medium">Páginas</th>
                     <th className="pb-3 font-medium">Fecha</th>
-                    <th className="sticky right-0 z-10 border-l border-border bg-card pb-3 font-medium text-right">Acciones</th>
+                    <th className="sticky right-0 z-10 border-l border-border bg-slate-50 pb-3 font-medium text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1219,7 +1219,7 @@ export default function EscaneosPage() {
 
                         <div className="overflow-auto">
                           <table className="min-w-full text-sm">
-                            <thead>
+                            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                               <tr className="text-left text-gray-600 border-b">
                                 <th className="py-2.5 pr-3">Descripción</th>
                                 <th className="py-2.5 pr-3">Cant.</th>

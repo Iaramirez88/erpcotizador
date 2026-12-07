@@ -323,7 +323,7 @@ export function CrmContactsClient() {
         <div className="min-w-0 flex-1 space-y-2">
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="sticky left-0 z-10 border-r border-border bg-slate-50 px-3 py-2.5 font-semibold">Contacto</th>
                   <th className="px-3 py-2.5 font-semibold">Empresa</th>

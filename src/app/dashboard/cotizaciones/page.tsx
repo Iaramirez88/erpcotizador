@@ -1041,15 +1041,15 @@ export default function CotizacionesPage() {
           ) : (
           <div className="overflow-x-auto rounded-xl border bg-white">
             <table className="min-w-full text-sm">
-              <thead>
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr className="border-b text-left text-muted-foreground">
-                  <th className="sticky left-0 z-10 border-r border-border bg-card py-2.5 pr-4 pl-4">{t('quotes.columns.date')}</th>
+                  <th className="sticky left-0 z-10 border-r border-border bg-slate-50 py-2.5 pr-4 pl-4">{t('quotes.columns.date')}</th>
                   <th className="py-2.5 pr-4">{t('quotes.columns.number')}</th>
                   <th className="py-2.5 pr-4">{t('quotes.columns.client')}</th>
                   <th className="py-2.5 pr-4">{t('quotes.columns.status')}</th>
                   <th className="py-2.5 pr-4">{t('quotes.columns.items')}</th>
                   <th className="py-2.5 pr-4">{t('quotes.columns.total')}</th>
-                  <th className="sticky right-0 z-10 border-l border-border bg-card py-2.5 pr-4 text-right">{t('quotes.columns.actions')}</th>
+                  <th className="sticky right-0 z-10 border-l border-border bg-slate-50 py-2.5 pr-4 text-right">{t('quotes.columns.actions')}</th>
                 </tr>
               </thead>
               <tbody>

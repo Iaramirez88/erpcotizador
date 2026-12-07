@@ -2865,15 +2865,15 @@ export default function PosPage() {
                 ) : (
                 <div className="overflow-auto">
                   <table className="min-w-full text-sm">
-                    <thead>
+                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                       <tr className="text-left text-gray-600 border-b">
-                        <th className="sticky left-0 z-10 border-r border-border bg-card py-2.5 pr-4">{t('pos.invoices.columns.date')}</th>
+                        <th className="sticky left-0 z-10 border-r border-border bg-slate-50 py-2.5 pr-4">{t('pos.invoices.columns.date')}</th>
                         <th className="py-2.5 pr-4">{t('pos.invoices.columns.number')}</th>
                         <th className="py-2.5 pr-4">{t('pos.invoices.columns.client')}</th>
                         <th className="py-2.5 pr-4">{t('pos.invoices.columns.warehouse')}</th>
                         <th className="py-2.5 pr-4">{t('pos.invoices.columns.status')}</th>
                         <th className="py-2.5 pr-4">{t('pos.invoices.columns.total')}</th>
-                        <th className="sticky right-0 z-10 border-l border-border bg-card py-2.5 pr-2">{t('pos.invoices.columns.actions')}</th>
+                        <th className="sticky right-0 z-10 border-l border-border bg-slate-50 py-2.5 pr-2">{t('pos.invoices.columns.actions')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -3004,7 +3004,7 @@ export default function PosPage() {
               ) : (
                 <div className="overflow-auto">
                   <table className="min-w-full text-sm">
-                    <thead>
+                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                       <tr className="text-left text-gray-600 border-b">
                         <th className="py-2.5 pr-4">{t('pos.returns.columns.date')}</th>
                         <th className="py-2.5 pr-4">{t('pos.returns.columns.number')}</th>
@@ -3251,7 +3251,7 @@ export default function PosPage() {
                     <CardContent className="space-y-3">
                       <div className="overflow-auto">
                         <table className="min-w-[1500px] text-sm">
-                          <thead>
+                          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                             <tr className="border-b text-left text-gray-700">
                               <th rowSpan={2} className="py-2 pr-3 align-middle font-semibold whitespace-nowrap">Nro.</th>
                               <th rowSpan={2} className="py-2 pr-3 align-middle font-semibold whitespace-nowrap">{t('pos.dian.create.items.columns.description')}</th>
@@ -3432,7 +3432,7 @@ export default function PosPage() {
                     <CardContent className="space-y-3">
                       <div className="overflow-auto">
                         <table className="min-w-full text-sm">
-                          <thead>
+                          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                             <tr className="text-left text-gray-600 border-b">
                               <th className="py-2.5 pr-3">LinDR</th>
                               <th className="py-2.5 pr-3">Tipo</th>
@@ -3488,7 +3488,7 @@ export default function PosPage() {
                     <CardContent className="space-y-3">
                       <div className="overflow-auto">
                         <table className="min-w-full text-sm">
-                          <thead>
+                          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                             <tr className="text-left text-gray-600 border-b">
                               <th className="py-2.5 pr-3">Nro</th>
                               <th className="py-2.5 pr-3">Valor</th>
@@ -3527,7 +3527,7 @@ export default function PosPage() {
                     <CardContent className="space-y-3">
                       <div className="overflow-auto">
                         <table className="min-w-full text-sm">
-                          <thead>
+                          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                             <tr className="text-left text-gray-600 border-b">
                               <th className="py-2.5 pr-3">Nro</th>
                               <th className="py-2.5 pr-3">Tipo de Documento</th>
@@ -3651,7 +3651,7 @@ export default function PosPage() {
                       ) : (
                         <div className="overflow-auto">
                           <table className="min-w-full text-sm">
-                            <thead>
+                            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                               <tr className="text-left text-gray-600 border-b">
                                 <th className="py-2.5 pr-4">{t('pos.dian.historic.columns.date')}</th>
                                 <th className="py-2.5 pr-4">{t('pos.dian.historic.columns.direction')}</th>
@@ -3959,7 +3959,7 @@ export default function PosPage() {
                         </CardHeader>
                         <CardContent className="overflow-auto">
                           <table className="min-w-full text-sm">
-                            <thead>
+                            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                               <tr className="border-b text-left text-gray-600">
                                 <th className="py-2.5 pr-4">{t('pos.dian.configuration.guide.whereToFind.field')}</th>
                                 <th className="py-2.5 pr-4">{t('pos.dian.configuration.guide.whereToFind.source')}</th>
@@ -4343,7 +4343,7 @@ export default function PosPage() {
 
                       <div className="overflow-auto">
                         <table className="min-w-full text-sm">
-                          <thead>
+                          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                             <tr className="text-left text-gray-600 border-b">
                               <th className="py-2.5 pr-3">{t('pos.dian.numeration.columns.docType')}</th>
                               <th className="py-2.5 pr-3">{t('pos.dian.numeration.columns.prefix')}</th>
@@ -4511,7 +4511,7 @@ export default function PosPage() {
 
                       <div className="overflow-auto">
                         <table className="min-w-full text-sm">
-                          <thead>
+                          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                             <tr className="text-left text-gray-600 border-b">
                               <th className="py-2.5 pr-3">{t('pos.dian.configuration.products.columns.code')}</th>
                               <th className="py-2.5 pr-3">{t('pos.dian.configuration.products.columns.description')}</th>
@@ -4690,7 +4690,7 @@ export default function PosPage() {
                   {dianPreviewData?.items.length ? (
                     <div className="overflow-x-auto">
                       <table className="w-full text-sm">
-                        <thead>
+                        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                           <tr className="border-b text-left text-muted-foreground">
                             <th className="py-2.5 pr-3">{t('pos.dian.preview.items.description')}</th>
                             <th className="py-2.5 pr-3">{t('pos.dian.preview.items.quantity')}</th>
@@ -4801,7 +4801,7 @@ export default function PosPage() {
 
             <div className="rounded-md border overflow-auto max-h-[420px]">
               <table className="min-w-full text-sm">
-                <thead>
+                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                   <tr className="text-left text-gray-600 border-b">
                     <th className="py-2.5 px-3">{t('pos.clientPicker.columns.client')}</th>
                     <th className="py-2.5 px-3">{t('pos.clientPicker.columns.document')}</th>
@@ -4876,7 +4876,7 @@ export default function PosPage() {
 
             <div className="rounded-md border overflow-auto max-h-[420px]">
               <table className="min-w-full text-sm">
-                <thead>
+                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                   <tr className="text-left text-gray-600 border-b">
                     <th className="py-2.5 px-3">{t('pos.productPicker.columns.name')}</th>
                     <th className="py-2.5 px-3">{t('pos.productPicker.columns.unit')}</th>
@@ -4978,7 +4978,7 @@ export default function PosPage() {
 
               <div className="overflow-auto">
                 <table className="min-w-full text-xs">
-                  <thead>
+                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                     <tr className="text-left text-gray-600 border-b">
                       <th className="py-1 pr-3">{t('pos.items.columns.material')}</th>
                       <th className="py-1 pr-3">{t('pos.items.columns.description')}</th>
@@ -5198,7 +5198,7 @@ export default function PosPage() {
 
               <div className="overflow-auto">
                 <table className="min-w-full text-sm">
-                  <thead>
+                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                     <tr className="text-left text-gray-600 border-b">
                       <th className="py-2.5 pr-3">{t('pos.items.columns.material')}</th>
                       <th className="py-2.5 pr-3">{t('pos.items.columns.description')}</th>
@@ -5559,7 +5559,7 @@ export default function PosPage() {
                       <div className="text-sm font-medium text-gray-900">Pagos registrados</div>
                       <div className="overflow-auto rounded-md border">
                         <table className="min-w-full text-sm">
-                          <thead>
+                          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                             <tr className="border-b text-left text-gray-600">
                               <th className="py-2.5 px-3">Estado</th>
                               <th className="py-2.5 px-3">Proveedor</th>
@@ -5595,7 +5595,7 @@ export default function PosPage() {
 
                   <div className="overflow-auto">
                     <table className="min-w-full text-sm">
-                      <thead>
+                      <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                         <tr className="text-left text-gray-600 border-b">
                           <th className="py-2.5 pr-4">{t('pos.items.columns.description')}</th>
                           <th className="py-2.5 pr-4">{t('pos.items.columns.quantity')}</th>
@@ -5855,7 +5855,7 @@ export default function PosPage() {
 
               <div className="overflow-auto">
                 <table className="min-w-full text-sm">
-                  <thead>
+                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                     <tr className="text-left text-gray-600 border-b">
                       <th className="py-2.5 pr-4">{t('pos.items.columns.description')}</th>
                       <th className="py-2.5 pr-4">{t('pos.items.columns.quantity')}</th>

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, ArrowLeft, BellOff, Check, CheckCheck, ChevronDown, Clock3, Copy, FileAudio, Image as ImageIcon, Info, LogOut, MoreVertical, Paperclip, Plus, Search, SendHorizontal, Smile, Trash2, Users, X } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, BellOff, Bot, Check, CheckCheck, ChevronDown, Clock3, Copy, FileAudio, Image as ImageIcon, Info, LogOut, MoreVertical, Paperclip, Plus, Search, SendHorizontal, Smile, Sparkles, Trash2, Users, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ChatImagePreview } from '@/components/ui/chat-image-preview'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -16,6 +16,7 @@ import { useChatMutePreferences } from '@/hooks/use-chat-mute-preferences'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { uploadFileWithProgress } from '@/lib/upload-file-with-progress'
+import { JOINCLAP_AGENTS, getJoinclapAgent, type JoinclapAgentId, type JoinclapChatMessage } from '@/lib/joinclap-ai'
 
 const CHAT_DRAWER_TOGGLE_EVENT = 'dashboard:toggle-conversations-drawer'
 const CHAT_DRAWER_VISIBILITY_EVENT = 'dashboard:conversations-drawer-visibility'
@@ -159,7 +160,15 @@ const SUPPORT_EMAIL = 'ivanimage@hotmail.com'
 const SUPPORT_WHATSAPP = '3115385427'
 const SUPPORT_WHATSAPP_URL = 'https://wa.me/573115385427'
 const SUPPORT_EMAIL_SUBJECT = 'Soporte configuración inicial'
-const SUPPORT_TAB_LABEL = 'Ayuda y soporte'
+const SUPPORT_TAB_LABEL = 'Agentes IA'
+const AI_CONVERSATIONS_STORAGE_KEY = 'joinclap:ai:conversations'
+const AI_LAST_AGENT_STORAGE_KEY = 'joinclap:ai:lastAgent'
+
+function formatTokens(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
+  if (n >= 1_000) return `${Math.round(n / 1_000)}K`
+  return String(n)
+}
 const SUPPORT_REQUEST_TEMPLATE = [
   'Hola, necesito ayuda con:',
   '- Empresa o espacio:',
@@ -404,6 +413,12 @@ export default function FloatingChatDrawer({ canAccessTeamChat, canAccessCrmChat
   const [showCrmScrollToBottom, setShowCrmScrollToBottom] = useState(false)
   const [showTeamScrollToBottom, setShowTeamScrollToBottom] = useState(false)
   const [supportCopyStatus, setSupportCopyStatus] = useState<string | null>(null)
+  const [aiActiveAgentId, setAiActiveAgentId] = useState<JoinclapAgentId | null>(null)
+  const [aiConversations, setAiConversations] = useState<Record<string, JoinclapChatMessage[]>>({})
+  const [aiDraft, setAiDraft] = useState('')
+  const [aiSending, setAiSending] = useState(false)
+  const activeAiAgent = getJoinclapAgent(aiActiveAgentId)
+  const [aiCredits, setAiCredits] = useState<{ usedTokens: number; limitTokens: number } | null>(null)
   const { mutedCrmConversationIds, mutedTeamThreadIds, setMutedCrmConversationIds, setMutedTeamThreadIds } = useChatMutePreferences()
   const [threadSearchOpen, setThreadSearchOpen] = useState(false)
   const [threadSearch, setThreadSearch] = useState('')
@@ -939,6 +954,73 @@ export default function FloatingChatDrawer({ canAccessTeamChat, canAccessCrmChat
     } catch {
       setSupportCopyStatus('No se pudo copiar')
       window.setTimeout(() => setSupportCopyStatus(null), 2200)
+    }
+  }
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(AI_CONVERSATIONS_STORAGE_KEY)
+      if (stored) setAiConversations(JSON.parse(stored) as Record<string, JoinclapChatMessage[]>)
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(AI_CONVERSATIONS_STORAGE_KEY, JSON.stringify(aiConversations))
+    } catch {
+      /* ignore */
+    }
+  }, [aiConversations])
+
+  useEffect(() => {
+    void loadAiCredits()
+  }, [])
+
+  async function loadAiCredits() {
+    try {
+      const json = await requestJson<{ credits?: { usedTokens: number; limitTokens: number } }>('/api/ai/assistant')
+      if (json.success && json.data?.credits) setAiCredits(json.data.credits)
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function openAiAgent(agentId: JoinclapAgentId) {
+    setAiActiveAgentId(agentId)
+    try {
+      localStorage.setItem(AI_LAST_AGENT_STORAGE_KEY, agentId)
+    } catch {
+      /* ignore */
+    }
+  }
+
+  async function sendAiMessage() {
+    if (!aiActiveAgentId || !aiDraft.trim() || aiSending) return
+    const agentId = aiActiveAgentId
+    const userMessage: JoinclapChatMessage = { role: 'user', content: aiDraft.trim() }
+    const history = [...(aiConversations[agentId] ?? []), userMessage]
+    setAiConversations((prev) => ({ ...prev, [agentId]: history }))
+    setAiDraft('')
+    setAiSending(true)
+    try {
+      const json = await requestJson<{ content: string; credits?: { usedTokens: number; limitTokens: number } }>('/api/ai/assistant', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ agentId, messages: history }),
+      })
+      if (!json.success || !json.data) {
+        alert(json.error || 'No se pudo obtener respuesta.')
+        return
+      }
+      if (json.data.credits) setAiCredits(json.data.credits)
+      const next: JoinclapChatMessage[] = [...history, { role: 'assistant', content: json.data.content }]
+      setAiConversations((prev) => ({ ...prev, [agentId]: next }))
+    } catch {
+      alert('No se pudo conectar con el agente.')
+    } finally {
+      setAiSending(false)
     }
   }
 
@@ -2376,44 +2458,98 @@ export default function FloatingChatDrawer({ canAccessTeamChat, canAccessCrmChat
                   </button> : null}
                 </div>
 
-                <div className="mt-4 rounded-[22px] border border-sky-200 bg-sky-50 px-4 py-3 md:mt-0">
-                  <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <div>
-                      <div className="text-sm font-semibold text-slate-950">Envía la solicitud con contexto claro</div>
-                      <p className="mt-1 text-sm text-slate-600">Copia una plantilla rápida y compártela por correo o WhatsApp para acelerar la respuesta.</p>
+                {aiActiveAgentId ? (
+                  <div className="mt-4 flex min-h-0 flex-1 flex-col">
+                    <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                      <button type="button" onClick={() => setAiActiveAgentId(null)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50" aria-label="Volver a los agentes">
+                        <ArrowLeft className="h-4 w-4" />
+                      </button>
+                      <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', activeAiAgent?.accent.iconWrap)}>
+                        {activeAiAgent ? <activeAiAgent.icon className="h-4 w-4" /> : null}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-950">{activeAiAgent?.name}</p>
+                        <p className="truncate text-xs text-slate-500">{activeAiAgent?.tagline}</p>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      <Button type="button" variant="outline" className="h-10 rounded-xl px-4 text-[11px]" onClick={() => void copySupportTemplate()}>
-                        <Copy className="mr-2 h-4 w-4" />
-                        Copiar plantilla
+                    <div className="flex-1 space-y-3 overflow-y-auto py-3">
+                      {(aiConversations[aiActiveAgentId] ?? []).length === 0 && !aiSending ? (
+                        <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 p-4 text-sm text-slate-500">
+                          ¿En qué puedo ayudarte hoy? Describe lo que quieres analizar, resolver o gestionar.
+                        </div>
+                      ) : null}
+                      {(aiConversations[aiActiveAgentId] ?? []).map((message, index) => (
+                        <div key={index} className={message.role === 'user' ? 'flex justify-end' : 'flex justify-start'}>
+                          <div className={message.role === 'user' ? 'max-w-[85%] rounded-2xl rounded-br-sm bg-blue-600 px-3.5 py-2.5 text-sm text-white' : 'max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700'}>
+                            {message.content}
+                          </div>
+                        </div>
+                      ))}
+                      {aiSending ? (
+                        <div className="flex justify-start">
+                          <div className="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-400">Pensando…</div>
+                        </div>
+                      ) : null}
+                    </div>
+                    <div className="flex gap-2 border-t border-slate-100 pt-3">
+                      <Input value={aiDraft} onChange={(event) => setAiDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendAiMessage() } }} placeholder="Escribe tu mensaje..." className="h-10 flex-1" />
+                      <Button type="button" size="icon" className="h-10 w-10 rounded-xl" onClick={() => void sendAiMessage()} disabled={aiSending || !aiDraft.trim()} aria-label="Enviar">
+                        <SendHorizontal className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
-                  <div className="mt-3 rounded-2xl border border-white/80 bg-white/90 px-4 py-3 text-sm leading-6 text-slate-700 whitespace-pre-line">
-                    {SUPPORT_REQUEST_TEMPLATE}
+                ) : (
+                  <div className="mt-4">
+                    <div className="mb-4 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white p-4">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white">
+                          <Sparkles className="h-5 w-5" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-slate-950">Joinclap AI</p>
+                          <p className="text-xs text-slate-600">Un equipo de inteligencia artificial conectado con toda tu empresa. Elige un agente para empezar.</p>
+                        </div>
+                      </div>
+                      {aiCredits ? (
+                        <div className="mt-3">
+                          <div className="flex items-center justify-between text-xs text-slate-500">
+                            <span>Créditos del mes</span>
+                            <span className="font-medium text-slate-700">
+                              {formatTokens(aiCredits.usedTokens)}{aiCredits.limitTokens > 0 ? ` / ${formatTokens(aiCredits.limitTokens)}` : ' · sin límite'}
+                            </span>
+                          </div>
+                          {aiCredits.limitTokens > 0 ? (
+                            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                              <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${Math.min(100, (aiCredits.usedTokens / aiCredits.limitTokens) * 100)}%` }} />
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+                    <div className="grid gap-3">
+                      {JOINCLAP_AGENTS.map((agent) => {
+                        const hasHistory = (aiConversations[agent.id] ?? []).length > 0
+                        const AgentIcon = agent.icon
+                        return (
+                          <button key={agent.id} type="button" onClick={() => openAiAgent(agent.id)} className={cn('rounded-2xl border bg-white p-4 text-left transition hover:shadow-md', hasHistory ? agent.accent.selected : 'border-slate-200')}>
+                            <div className="flex items-start gap-3">
+                              <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', agent.accent.iconWrap)}>
+                                <AgentIcon className="h-5 w-5" />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2">
+                                  <p className="truncate text-sm font-semibold text-slate-950">{agent.name}</p>
+                                  {hasHistory ? <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">Conversación activa</span> : null}
+                                </div>
+                                <p className="mt-0.5 text-xs text-slate-500">{agent.tagline}</p>
+                              </div>
+                            </div>
+                          </button>
+                        )
+                      })}
+                    </div>
                   </div>
-                  {supportCopyStatus ? <div className="mt-2 text-xs font-medium text-sky-800">{supportCopyStatus}</div> : null}
-                </div>
-
-                <div className="mt-4 grid gap-3 md:grid-cols-2">
-                  <div className="rounded-[22px] border border-slate-200 bg-white p-4">
-                    <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Correo</div>
-                    <div className="mt-2 text-base font-semibold text-slate-950">{SUPPORT_EMAIL}</div>
-                    <p className="mt-2 text-sm text-slate-600">Úsalo para solicitudes formales, detalle del cambio y soporte de configuración.</p>
-                    <Button asChild className="mt-4 h-10 rounded-xl px-4 text-[11px]">
-                      <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(SUPPORT_EMAIL_SUBJECT)}&body=${encodeURIComponent(SUPPORT_REQUEST_TEMPLATE)}`}>Escribir por correo</a>
-                    </Button>
-                  </div>
-
-                  <div className="rounded-[22px] border border-slate-200 bg-white p-4">
-                    <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">WhatsApp</div>
-                    <div className="mt-2 text-base font-semibold text-slate-950">{SUPPORT_WHATSAPP}</div>
-                    <p className="mt-2 text-sm text-slate-600">Úsalo cuando necesites una respuesta más directa para revisar el cambio solicitado.</p>
-                    <Button asChild variant="outline" className="mt-4 h-10 rounded-xl px-4 text-[11px]">
-                      <a href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noreferrer">Abrir WhatsApp</a>
-                    </Button>
-                  </div>
-                </div>
+                )}
               </div>
             ) : null}
           </div>

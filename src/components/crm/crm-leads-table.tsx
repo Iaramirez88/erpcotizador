@@ -82,7 +82,7 @@ export function CrmLeadsTable({
     <>
       <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm lg:block">
         <table className="w-full min-w-[1040px] text-left text-sm">
-          <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
             <tr>
               <th className="sticky left-0 z-10 border-r border-border bg-slate-50 w-8 px-3 py-2.5">
                 <input

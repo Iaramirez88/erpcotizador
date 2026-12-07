@@ -706,9 +706,9 @@ export default function WebsiteServicesClient() {
             {!loading && visibleServices.length > 0 && dataViewMode === 'list' ? (
               <div className="max-w-full overflow-x-auto rounded-2xl border border-slate-200 px-4 py-4 md:px-5 md:py-5">
                   <table className="min-w-[1320px] w-full bg-white">
-                  <thead className="border-b border-slate-200">
+                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                     <tr className="text-left text-sm text-slate-500">
-                      <th className="sticky left-0 z-10 border-r border-border bg-card px-4 pb-4 font-medium first:pl-2">Servicio</th>
+                      <th className="sticky left-0 z-10 border-r border-border bg-slate-50 px-4 pb-4 font-medium first:pl-2">Servicio</th>
                       <th className="px-4 pb-4 font-medium">Dominio y URL</th>
                       <th className="px-4 pb-4 font-medium">Hosting</th>
                       <th className="px-4 pb-4 font-medium">Fechas</th>
@@ -727,7 +727,7 @@ export default function WebsiteServicesClient() {
                           {expirySortOrder === 'default' ? <span className="text-[11px] text-slate-400">Normal</span> : null}
                         </button>
                       </th>
-                      <th className="sticky right-0 z-10 border-l border-border bg-card px-4 pb-4 font-medium text-right last:pr-2">Acciones</th>
+                      <th className="sticky right-0 z-10 border-l border-border bg-slate-50 px-4 pb-4 font-medium text-right last:pr-2">Acciones</th>
                     </tr>
                   </thead>
                   <tbody>

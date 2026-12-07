@@ -8685,3 +8685,17 @@ model MessagingUsageEvent {
   @@map("messaging_usage_events")
 }
 
+/// Contador de créditos de IA por empresa (Joinclap AI).
+model AiUsageCounter {
+  id        String   @id @default(cuid())
+  empresaId String
+  window    String   @default("MONTHLY") // MONTHLY
+  periodKey String   // "YYYY-MM"
+  tokens    Int      @default(0)
+  requests  Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([empresaId, window, periodKey])
+  @@map("ai_usage_counters")
+}
+

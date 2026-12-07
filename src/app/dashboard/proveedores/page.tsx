@@ -298,14 +298,14 @@ export default function ProveedoresPage() {
           ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead>
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr className="border-b">
-                  <th className="sticky left-0 z-10 border-r border-border bg-card py-2.5 text-left">{t('suppliers.table.columns.name')}</th>
+                  <th className="sticky left-0 z-10 border-r border-border bg-slate-50 py-2.5 text-left">{t('suppliers.table.columns.name')}</th>
                   <th className="py-2.5 text-left">{t('suppliers.table.columns.nit')}</th>
                   <th className="py-2.5 text-left">{t('suppliers.table.columns.phone')}</th>
                   <th className="py-2.5 text-left">{t('suppliers.table.columns.email')}</th>
                   <th className="py-2.5 text-left">{t('suppliers.table.columns.address')}</th>
-                  <th className="sticky right-0 z-10 border-l border-border bg-card py-2.5 text-right">{t('suppliers.table.columns.actions')}</th>
+                  <th className="sticky right-0 z-10 border-l border-border bg-slate-50 py-2.5 text-right">{t('suppliers.table.columns.actions')}</th>
                 </tr>
               </thead>
               <tbody>

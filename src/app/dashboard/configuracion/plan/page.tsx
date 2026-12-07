@@ -913,14 +913,14 @@ export default function PlanPage() {
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="min-w-[760px] w-full text-sm">
-                      <thead>
+                      <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                         <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-[0.14em] text-slate-500">
-                          <th className="sticky left-0 z-10 border-r border-border bg-card px-3 py-2.5 font-semibold">Fecha</th>
+                          <th className="sticky left-0 z-10 border-r border-border bg-slate-50 px-3 py-2.5 font-semibold">Fecha</th>
                           <th className="px-3 py-2.5 font-semibold">Monto</th>
                           <th className="px-3 py-2.5 font-semibold">Estado</th>
                           <th className="px-3 py-2.5 font-semibold">ID de transacción</th>
                           <th className="px-3 py-2.5 font-semibold">Método de pago</th>
-                          <th className="sticky right-0 z-10 border-l border-border bg-card px-3 py-2.5 font-semibold">Recibo</th>
+                          <th className="sticky right-0 z-10 border-l border-border bg-slate-50 px-3 py-2.5 font-semibold">Recibo</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1805,7 +1805,7 @@ export default function PlanPage() {
                 </CardHeader>
                 <CardContent className="overflow-x-auto">
                   <table className="min-w-[920px] w-full text-sm">
-                    <thead>
+                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                       <tr className="border-b">
                         <th className="px-3 py-2.5 text-left font-semibold text-slate-900">Funcionalidad</th>
                         {comparisonPlans.map((plan) => (

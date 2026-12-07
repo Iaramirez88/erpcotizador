@@ -593,13 +593,13 @@ export default async function UsuariosPage({ searchParams }: PageProps) {
               {accessRequests.length ? (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead>
+                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                       <tr className="border-b">
-                        <th className="sticky left-0 z-10 border-r border-border bg-card py-2.5 text-left">Usuario</th>
+                        <th className="sticky left-0 z-10 border-r border-border bg-slate-50 py-2.5 text-left">Usuario</th>
                         <th className="py-2.5 text-left">Email</th>
                         <th className="py-2.5 text-left">Código</th>
                         <th className="py-2.5 text-left">Creada</th>
-                        <th className="sticky right-0 z-10 border-l border-border bg-card py-2.5 text-right">Acción</th>
+                        <th className="sticky right-0 z-10 border-l border-border bg-slate-50 py-2.5 text-right">Acción</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -660,7 +660,7 @@ export default async function UsuariosPage({ searchParams }: PageProps) {
               ) : null}
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-              <thead>
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr className="border-b">
                   <th className="py-2.5 text-left">{t('rbac.users.table.user')}</th>
                   <th className="py-2.5 text-left">{t('rbac.users.table.email')}</th>

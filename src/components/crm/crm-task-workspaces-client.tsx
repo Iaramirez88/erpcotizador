@@ -4852,7 +4852,7 @@ export function CrmTaskWorkspacesClient() {
                         className="grid gap-3 border-b border-slate-100 bg-white px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 xl:sticky xl:top-0 xl:z-10"
                         style={{ gridTemplateColumns: taskGridTemplate }}
                       >
-                        <span>Tarea</span>
+                        <span className="sticky left-0 z-10 bg-white">Tarea</span>
                         {showCrossWorkspaceColumn ? (
                           <span>Proyecto</span>
                         ) : null}
@@ -4897,7 +4897,7 @@ export function CrmTaskWorkspacesClient() {
                         {visibleExtraTaskColumns.includes("note") ? (
                           <span>Nota rápida</span>
                         ) : null}
-                        <span>Acciones</span>
+                        <span className="sticky right-0 z-10 bg-white">Acciones</span>
                       </div>
                       {paginatedTasks.map((task) => {
                         const statusMeta = STATUS_META[task.status];
@@ -4957,7 +4957,7 @@ export function CrmTaskWorkspacesClient() {
                                 aria-hidden="true"
                               />
                             ) : null}
-                            <div className="flex min-w-0 items-center gap-2">
+                            <div className="sticky left-0 z-10 flex min-w-0 items-center gap-2 bg-white">
                               <GripVertical className="h-3.5 w-3.5 shrink-0 cursor-grab text-slate-400 active:cursor-grabbing" />
                               <div className="min-w-0 flex-1">
                                 <Tooltip>
@@ -5083,7 +5083,7 @@ export function CrmTaskWorkspacesClient() {
                                 aria-hidden="true"
                               />
                             ) : null}
-                            <div className="flex items-center gap-1 overflow-hidden">
+                            <div className="sticky right-0 z-10 flex items-center gap-1 overflow-hidden bg-white">
                               <Button
                                 variant="outline"
                                 size="icon"
