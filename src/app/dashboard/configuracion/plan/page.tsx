@@ -915,27 +915,27 @@ export default function PlanPage() {
                     <table className="min-w-[760px] w-full text-sm">
                       <thead>
                         <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-[0.14em] text-slate-500">
-                          <th className="px-3 py-2 font-semibold">Fecha</th>
-                          <th className="px-3 py-2 font-semibold">Monto</th>
-                          <th className="px-3 py-2 font-semibold">Estado</th>
-                          <th className="px-3 py-2 font-semibold">ID de transacción</th>
-                          <th className="px-3 py-2 font-semibold">Método de pago</th>
-                          <th className="px-3 py-2 font-semibold">Recibo</th>
+                          <th className="sticky left-0 z-10 border-r border-border bg-card px-3 py-2.5 font-semibold">Fecha</th>
+                          <th className="px-3 py-2.5 font-semibold">Monto</th>
+                          <th className="px-3 py-2.5 font-semibold">Estado</th>
+                          <th className="px-3 py-2.5 font-semibold">ID de transacción</th>
+                          <th className="px-3 py-2.5 font-semibold">Método de pago</th>
+                          <th className="sticky right-0 z-10 border-l border-border bg-card px-3 py-2.5 font-semibold">Recibo</th>
                         </tr>
                       </thead>
                       <tbody>
                         {invoices.map((invoice) => (
                           <tr key={invoice.id} className="border-b border-slate-100 last:border-b-0">
-                            <td className="px-3 py-3 text-slate-700">{new Date(invoice.paidAt ?? invoice.createdAt).toLocaleString('es-CO')}</td>
-                            <td className="px-3 py-3 font-semibold text-slate-900">{formatCOP(invoice.amountCOP)}</td>
-                            <td className="px-3 py-3">
+                            <td className="sticky left-0 z-10 border-r border-border bg-white px-3 py-2.5 text-slate-700">{new Date(invoice.paidAt ?? invoice.createdAt).toLocaleString('es-CO')}</td>
+                            <td className="px-3 py-2.5 font-semibold text-slate-900">{formatCOP(invoice.amountCOP)}</td>
+                            <td className="px-3 py-2.5">
                               <span className={cn('inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold', invoiceStatusClass(invoice.status))}>
                                 {invoiceStatusLabel(invoice.status)}
                               </span>
                             </td>
-                            <td className="px-3 py-3 font-mono text-xs text-slate-600">{invoice.transactionId ?? invoice.externalReference}</td>
-                            <td className="px-3 py-3 text-slate-700">{invoice.paymentMethod ?? '—'}</td>
-                            <td className="px-3 py-3">
+                            <td className="px-3 py-2.5 font-mono text-xs text-slate-600">{invoice.transactionId ?? invoice.externalReference}</td>
+                            <td className="px-3 py-2.5 text-slate-700">{invoice.paymentMethod ?? '—'}</td>
+                            <td className="sticky right-0 z-10 border-l border-border bg-white px-3 py-2.5">
                               {invoice.status === 'PAID' ? (
                                 <Button variant="outline" size="sm" onClick={() => downloadReceipt(invoice.id)}>
                                   <Download className="mr-2 h-4 w-4" />
@@ -1807,7 +1807,7 @@ export default function PlanPage() {
                   <table className="min-w-[920px] w-full text-sm">
                     <thead>
                       <tr className="border-b">
-                        <th className="px-3 py-2 text-left font-semibold text-slate-900">Funcionalidad</th>
+                        <th className="px-3 py-2.5 text-left font-semibold text-slate-900">Funcionalidad</th>
                         {comparisonPlans.map((plan) => (
                           <th key={plan.tier} className="px-3 py-2 text-center font-semibold text-slate-900">{plan.nombre}</th>
                         ))}
@@ -1816,7 +1816,7 @@ export default function PlanPage() {
                     <tbody>
                       {comparisonFeatures.map((feature) => (
                         <tr key={feature.label} className="border-b last:border-b-0">
-                          <td className="px-3 py-2 text-slate-700">{feature.label}</td>
+                          <td className="px-3 py-2.5 text-slate-700">{feature.label}</td>
                           {comparisonPlans.map((plan) => (
                             <td key={`${feature.label}-${plan.tier}`} className="px-3 py-2 text-center">
                               {renderAvailability(feature.availability[plan.tier])}

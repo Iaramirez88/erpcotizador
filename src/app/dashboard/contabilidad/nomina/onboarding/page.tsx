@@ -250,13 +250,13 @@ export default function NominaOnboardingPage() {
             <table className="w-full min-w-[1120px] border-collapse text-left text-sm">
               <thead className="bg-slate-50 text-xs font-medium text-slate-500">
                 <tr>
-                  <th className="px-3 py-2.5">{language === 'en' ? 'Employee / journey' : 'Colaborador / journey'}</th>
+                  <th className="sticky left-0 z-10 border-r border-border bg-slate-50 px-3 py-2.5">{language === 'en' ? 'Employee / journey' : 'Colaborador / journey'}</th>
                   <th className="px-3 py-2.5">{language === 'en' ? 'Phase / location' : 'Fase / ubicación'}</th>
                   <th className="px-3 py-2.5">{language === 'en' ? 'Owner / workflow' : 'Responsable / workflow'}</th>
                   <th className="px-3 py-2.5">{language === 'en' ? 'Dates' : 'Fechas'}</th>
                   <th className="px-3 py-2.5">Checklist</th>
                   <th className="px-3 py-2.5">{language === 'en' ? 'Status' : 'Estado'}</th>
-                  <th className="px-3 py-2.5 text-right">{language === 'en' ? 'Actions' : 'Acciones'}</th>
+                  <th className="sticky right-0 z-10 border-l border-border bg-slate-50 px-3 py-2.5 text-right">{language === 'en' ? 'Actions' : 'Acciones'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -265,7 +265,7 @@ export default function NominaOnboardingPage() {
                   const nextStep = item.checklist.find((step) => step.status !== 'COMPLETADA' && step.status !== 'COMPLETADO')
                   return (
                     <tr key={item.id} className="align-middle hover:bg-slate-50/70">
-                      <td className="max-w-[240px] px-3 py-2.5">
+                      <td className="sticky left-0 z-10 border-r border-border bg-white max-w-[240px] px-3 py-2.5">
                         <div className="truncate font-medium text-slate-950">{item.employeeName}</div>
                         <div className="truncate text-xs text-slate-600">{item.title}</div>
                         <div className="truncate text-xs text-slate-400">{item.employeeRole ?? '—'}</div>
@@ -291,7 +291,7 @@ export default function NominaOnboardingPage() {
                         {nextStep ? <div className="mt-1 flex min-w-0 items-center gap-2"><span className="truncate text-xs text-slate-600" title={nextStep.title}>{nextStep.title}</span><span className={statusClass(nextStep.status)}>{nextStep.status.replaceAll('_', ' ')}</span></div> : <div className="mt-1 text-xs text-emerald-700">{language === 'en' ? 'Checklist completed' : 'Checklist completado'}</div>}
                       </td>
                       <td className="px-3 py-2.5"><span className={statusClass(item.status)}>{item.status.replaceAll('_', ' ')}</span></td>
-                      <td className="px-3 py-2.5"><div className="flex justify-end gap-1.5"><Button size="sm" variant="outline" className="h-8 rounded-lg px-2.5" onClick={() => openEdit(item)}>{copy.actions.edit}</Button><Button size="sm" variant="outline" className="h-8 rounded-lg px-2.5" onClick={() => void handleDelete(item.id)}>{copy.actions.remove}</Button></div></td>
+                      <td className="sticky right-0 z-10 border-l border-border bg-white px-3 py-2.5"><div className="flex justify-end gap-1.5"><Button size="sm" variant="outline" className="h-8 rounded-lg px-2.5" onClick={() => openEdit(item)}>{copy.actions.edit}</Button><Button size="sm" variant="outline" className="h-8 rounded-lg px-2.5" onClick={() => void handleDelete(item.id)}>{copy.actions.remove}</Button></div></td>
                     </tr>
                   )
                 })}

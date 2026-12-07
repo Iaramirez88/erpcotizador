@@ -505,25 +505,25 @@ export default function RemisionesPage() {
               <table className="min-w-full text-sm">
                 <thead>
                   <tr className="border-b text-left text-muted-foreground">
-                    <th className="py-2 pr-4 pl-4">Fecha</th>
-                    <th className="py-2 pr-4">Número</th>
-                    <th className="py-2 pr-4">Cliente</th>
-                    <th className="py-2 pr-4">Sede</th>
-                    <th className="py-2 pr-4">Estado</th>
-                    <th className="py-2 pr-4">Detalle</th>
-                    <th className="py-2 pr-4 text-right">Acciones</th>
+                    <th className="sticky left-0 z-10 border-r border-border bg-card py-2.5 pr-4 pl-4">Fecha</th>
+                    <th className="py-2.5 pr-4">Número</th>
+                    <th className="py-2.5 pr-4">Cliente</th>
+                    <th className="py-2.5 pr-4">Sede</th>
+                    <th className="py-2.5 pr-4">Estado</th>
+                    <th className="py-2.5 pr-4">Detalle</th>
+                    <th className="sticky right-0 z-10 border-l border-border bg-card py-2.5 pr-4 text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filtered.map((r) => (
                     <tr key={r.id} className="border-b last:border-b-0 align-top">
-                      <td className="py-3 pr-4 pl-4 whitespace-nowrap text-muted-foreground">
+                      <td className="sticky left-0 z-10 border-r border-border bg-white py-2.5 pr-4 pl-4 whitespace-nowrap text-muted-foreground">
                         {new Date(r.createdAt).toLocaleString('es-CO')}
                       </td>
-                      <td className="py-3 pr-4 font-medium text-foreground">{r.numero}</td>
-                      <td className="py-3 pr-4 text-foreground">{r.clienteNombre || 'Consumidor final'}</td>
-                      <td className="py-3 pr-4 text-muted-foreground">{r.warehouse?.nombre || '(global)'}</td>
-                      <td className="py-3 pr-4">
+                      <td className="py-2.5 pr-4 font-medium text-foreground">{r.numero}</td>
+                      <td className="py-2.5 pr-4 text-foreground">{r.clienteNombre || 'Consumidor final'}</td>
+                      <td className="py-2.5 pr-4 text-muted-foreground">{r.warehouse?.nombre || '(global)'}</td>
+                      <td className="py-2.5 pr-4">
                         <span
                           className={
                             'inline-flex rounded-full border px-2 py-1 text-xs font-medium ' +
@@ -535,7 +535,7 @@ export default function RemisionesPage() {
                           {r.status}
                         </span>
                       </td>
-                      <td className="py-3 pr-4">
+                      <td className="py-2.5 pr-4">
                         <div className="max-w-xs text-sm text-foreground">
                           {r.items?.length ? (
                             <>
@@ -554,7 +554,7 @@ export default function RemisionesPage() {
                           {r.note ? <div className="mt-1 text-xs text-muted-foreground">{r.note}</div> : null}
                         </div>
                       </td>
-                      <td className="py-3 pr-4">
+                      <td className="sticky right-0 z-10 border-l border-border bg-white py-2.5 pr-4">
                         <RowActionsMenu label={r.numero}>
                           {r.status === 'EMITIDA' ? (
                             <>

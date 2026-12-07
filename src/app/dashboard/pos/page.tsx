@@ -2867,29 +2867,29 @@ export default function PosPage() {
                   <table className="min-w-full text-sm">
                     <thead>
                       <tr className="text-left text-gray-600 border-b">
-                        <th className="py-2 pr-4">{t('pos.invoices.columns.date')}</th>
-                        <th className="py-2 pr-4">{t('pos.invoices.columns.number')}</th>
-                        <th className="py-2 pr-4">{t('pos.invoices.columns.client')}</th>
-                        <th className="py-2 pr-4">{t('pos.invoices.columns.warehouse')}</th>
-                        <th className="py-2 pr-4">{t('pos.invoices.columns.status')}</th>
-                        <th className="py-2 pr-4">{t('pos.invoices.columns.total')}</th>
-                        <th className="py-2 pr-2">{t('pos.invoices.columns.actions')}</th>
+                        <th className="sticky left-0 z-10 border-r border-border bg-card py-2.5 pr-4">{t('pos.invoices.columns.date')}</th>
+                        <th className="py-2.5 pr-4">{t('pos.invoices.columns.number')}</th>
+                        <th className="py-2.5 pr-4">{t('pos.invoices.columns.client')}</th>
+                        <th className="py-2.5 pr-4">{t('pos.invoices.columns.warehouse')}</th>
+                        <th className="py-2.5 pr-4">{t('pos.invoices.columns.status')}</th>
+                        <th className="py-2.5 pr-4">{t('pos.invoices.columns.total')}</th>
+                        <th className="sticky right-0 z-10 border-l border-border bg-card py-2.5 pr-2">{t('pos.invoices.columns.actions')}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {invoices.map((inv) => (
                         <tr key={inv.id} className="border-b last:border-b-0">
-                          <td className="py-2 pr-4 text-gray-700">{new Date(inv.createdAt).toLocaleString(locale)}</td>
-                          <td className="py-2 pr-4">
+                          <td className="sticky left-0 z-10 border-r border-border bg-white py-2.5 pr-4 text-gray-700">{new Date(inv.createdAt).toLocaleString(locale)}</td>
+                          <td className="py-2.5 pr-4">
                             <button className="text-blue-700 hover:underline" onClick={() => void openDetail(inv.id)}>
                               {inv.numero}
                             </button>
                           </td>
-                          <td className="py-2 pr-4 text-gray-900">{inv.clienteNombre}</td>
-                          <td className="py-2 pr-4 text-gray-700">{inv.warehouse?.nombre || t('common.na')}</td>
-                          <td className="py-2 pr-4 text-gray-700">{inv.status}</td>
-                          <td className="py-2 pr-4 font-medium">{formatCurrency(n(inv.total, 0))}</td>
-                          <td className="py-2 pr-2">
+                          <td className="py-2.5 pr-4 text-gray-900">{inv.clienteNombre}</td>
+                          <td className="py-2.5 pr-4 text-gray-700">{inv.warehouse?.nombre || t('common.na')}</td>
+                          <td className="py-2.5 pr-4 text-gray-700">{inv.status}</td>
+                          <td className="py-2.5 pr-4 font-medium">{formatCurrency(n(inv.total, 0))}</td>
+                          <td className="sticky right-0 z-10 border-l border-border bg-white py-2.5 pr-2">
                             <RowActionsMenu label={inv.numero}>
                               <DropdownMenuItem onSelect={(e) => {
                                 e.preventDefault();
@@ -3006,27 +3006,27 @@ export default function PosPage() {
                   <table className="min-w-full text-sm">
                     <thead>
                       <tr className="text-left text-gray-600 border-b">
-                        <th className="py-2 pr-4">{t('pos.returns.columns.date')}</th>
-                        <th className="py-2 pr-4">{t('pos.returns.columns.number')}</th>
-                        <th className="py-2 pr-4">{t('pos.returns.columns.invoice')}</th>
-                        <th className="py-2 pr-4">{t('pos.returns.columns.warehouse')}</th>
-                        <th className="py-2 pr-4">{t('pos.returns.columns.total')}</th>
-                        <th className="py-2 pr-2">{t('pos.returns.columns.actions')}</th>
+                        <th className="py-2.5 pr-4">{t('pos.returns.columns.date')}</th>
+                        <th className="py-2.5 pr-4">{t('pos.returns.columns.number')}</th>
+                        <th className="py-2.5 pr-4">{t('pos.returns.columns.invoice')}</th>
+                        <th className="py-2.5 pr-4">{t('pos.returns.columns.warehouse')}</th>
+                        <th className="py-2.5 pr-4">{t('pos.returns.columns.total')}</th>
+                        <th className="py-2.5 pr-2">{t('pos.returns.columns.actions')}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {returns.map((r) => (
                         <tr key={r.id} className="border-b last:border-b-0">
-                          <td className="py-2 pr-4 text-gray-700">{new Date(r.createdAt).toLocaleString(locale)}</td>
-                          <td className="py-2 pr-4">
+                          <td className="py-2.5 pr-4 text-gray-700">{new Date(r.createdAt).toLocaleString(locale)}</td>
+                          <td className="py-2.5 pr-4">
                             <button className="text-blue-700 hover:underline" onClick={() => void openReturnDetail(r.id)}>
                               {r.numero}
                             </button>
                           </td>
-                          <td className="py-2 pr-4 text-gray-700">{r.invoice?.numero || t('common.na')}</td>
-                          <td className="py-2 pr-4 text-gray-700">{r.warehouse?.nombre || t('common.na')}</td>
-                          <td className="py-2 pr-4 font-medium">{formatCurrency(n(r.total, 0))}</td>
-                          <td className="py-2 pr-2">
+                          <td className="py-2.5 pr-4 text-gray-700">{r.invoice?.numero || t('common.na')}</td>
+                          <td className="py-2.5 pr-4 text-gray-700">{r.warehouse?.nombre || t('common.na')}</td>
+                          <td className="py-2.5 pr-4 font-medium">{formatCurrency(n(r.total, 0))}</td>
+                          <td className="py-2.5 pr-2">
                             <Button type="button" size="sm" variant="outline" onClick={() => void openReturnDetail(r.id)}>
                               {t('pos.actions.view')}
                             </Button>
@@ -3266,17 +3266,17 @@ export default function PosPage() {
                               <th rowSpan={2} className="py-2 pr-2 align-middle"></th>
                             </tr>
                             <tr className="border-b text-left text-xs text-muted-foreground">
-                              <th className="py-2 pr-3 font-medium whitespace-nowrap">Valor</th>
-                              <th className="py-2 pr-3 font-medium whitespace-nowrap">%</th>
-                              <th className="py-2 pr-3 font-medium whitespace-nowrap">Valor</th>
-                              <th className="py-2 pr-3 font-medium whitespace-nowrap">%</th>
+                              <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Valor</th>
+                              <th className="py-2.5 pr-3 font-medium whitespace-nowrap">%</th>
+                              <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Valor</th>
+                              <th className="py-2.5 pr-3 font-medium whitespace-nowrap">%</th>
                             </tr>
                           </thead>
                           <tbody>
                             {dianCreateItems.map((it, idx) => (
                               <tr key={idx} className="border-b last:border-b-0 align-top">
-                                <td className="py-2 pr-3 align-middle font-semibold text-slate-700">{idx + 1}</td>
-                                <td className="py-2 pr-3 min-w-[320px]">
+                                <td className="py-2.5 pr-3 align-middle font-semibold text-slate-700">{idx + 1}</td>
+                                <td className="py-2.5 pr-3 min-w-[320px]">
                                   <div className="flex min-w-[290px] items-center gap-2">
                                     <div className="min-w-0 flex-1">
                                       <Input
@@ -3302,7 +3302,7 @@ export default function PosPage() {
                                     </Button>
                                   </div>
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input
                                     value={it.unitCode}
                                     onChange={(e) =>
@@ -3312,7 +3312,7 @@ export default function PosPage() {
                                     className="w-20"
                                   />
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input
                                     value={it.quantity}
                                     onChange={(e) =>
@@ -3321,7 +3321,7 @@ export default function PosPage() {
                                     className="w-24"
                                   />
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input
                                     value={it.unitPrice}
                                     onChange={(e) =>
@@ -3330,7 +3330,7 @@ export default function PosPage() {
                                     className="w-36"
                                   />
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input
                                     value={it.discountValue}
                                     onChange={(e) =>
@@ -3339,7 +3339,7 @@ export default function PosPage() {
                                     className="w-32"
                                   />
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input
                                     value={it.discountPct}
                                     onChange={(e) =>
@@ -3348,7 +3348,7 @@ export default function PosPage() {
                                     className="w-24"
                                   />
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input
                                     value={it.surchargeValue}
                                     onChange={(e) =>
@@ -3357,7 +3357,7 @@ export default function PosPage() {
                                     className="w-32"
                                   />
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input
                                     value={it.surchargePct}
                                     onChange={(e) =>
@@ -3366,7 +3366,7 @@ export default function PosPage() {
                                     className="w-24"
                                   />
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input
                                     value={it.commercialValue}
                                     onChange={(e) =>
@@ -3375,7 +3375,7 @@ export default function PosPage() {
                                     className="w-52"
                                   />
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input
                                     value={it.ivaPct}
                                     onChange={(e) =>
@@ -3384,12 +3384,12 @@ export default function PosPage() {
                                     className="w-24"
                                   />
                                 </td>
-                                <td className="py-2 pr-3 align-middle">
+                                <td className="py-2.5 pr-3 align-middle">
                                   <label className="flex h-10 items-center justify-center rounded-md border px-3">
                                     <input type="checkbox" checked={it.isFree} onChange={(e) => setDianCreateItems((prev) => prev.map((x, i) => (i === idx ? { ...x, isFree: e.target.checked } : x)))} />
                                   </label>
                                 </td>
-                                <td className="py-2 pr-2">
+                                <td className="py-2.5 pr-2">
                                   <Button
                                     type="button"
                                     size="sm"
@@ -3434,36 +3434,36 @@ export default function PosPage() {
                         <table className="min-w-full text-sm">
                           <thead>
                             <tr className="text-left text-gray-600 border-b">
-                              <th className="py-2 pr-3">LinDR</th>
-                              <th className="py-2 pr-3">Tipo</th>
-                              <th className="py-2 pr-3">Código</th>
-                              <th className="py-2 pr-3">Descripción</th>
-                              <th className="py-2 pr-3">% Porcentaje</th>
-                              <th className="py-2 pr-3">Valor</th>
-                              <th className="py-2 pr-2"></th>
+                              <th className="py-2.5 pr-3">LinDR</th>
+                              <th className="py-2.5 pr-3">Tipo</th>
+                              <th className="py-2.5 pr-3">Código</th>
+                              <th className="py-2.5 pr-3">Descripción</th>
+                              <th className="py-2.5 pr-3">% Porcentaje</th>
+                              <th className="py-2.5 pr-3">Valor</th>
+                              <th className="py-2.5 pr-2"></th>
                             </tr>
                           </thead>
                           <tbody>
                             {dianGlobalAdjustments.map((line, idx) => (
                               <tr key={idx} className="border-b last:border-b-0">
-                                <td className="py-2 pr-3"><Input value={line.lineNumber} onChange={(e) => setDianGlobalAdjustments((prev) => prev.map((item, i) => (i === idx ? { ...item, lineNumber: e.target.value } : item)))} className="w-20" /></td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3"><Input value={line.lineNumber} onChange={(e) => setDianGlobalAdjustments((prev) => prev.map((item, i) => (i === idx ? { ...item, lineNumber: e.target.value } : item)))} className="w-20" /></td>
+                                <td className="py-2.5 pr-3">
                                   <select className="h-10 w-36 rounded-md border px-3 text-sm" value={line.type} onChange={(e) => setDianGlobalAdjustments((prev) => prev.map((item, i) => (i === idx ? { ...item, type: e.target.value as DianGlobalAdjustmentType } : item)))}>
                                     <option value="descuento">descuento</option>
                                     <option value="recargo">recargo</option>
                                   </select>
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <select className="h-10 w-[280px] rounded-md border px-3 text-sm" value={line.code} onChange={(e) => setDianGlobalAdjustments((prev) => prev.map((item, i) => (i === idx ? { ...item, code: e.target.value } : item)))}>
                                     {DIAN_GLOBAL_ADJUSTMENT_CODES.map((option) => (
                                       <option key={option.value} value={option.value}>{option.label}</option>
                                     ))}
                                   </select>
                                 </td>
-                                <td className="py-2 pr-3"><Input value={line.description} onChange={(e) => setDianGlobalAdjustments((prev) => prev.map((item, i) => (i === idx ? { ...item, description: e.target.value } : item)))} className="w-60" /></td>
-                                <td className="py-2 pr-3"><Input value={line.percentage} onChange={(e) => setDianGlobalAdjustments((prev) => prev.map((item, i) => (i === idx ? { ...item, percentage: e.target.value } : item)))} className="w-24" /></td>
-                                <td className="py-2 pr-3"><Input value={line.value} onChange={(e) => setDianGlobalAdjustments((prev) => prev.map((item, i) => (i === idx ? { ...item, value: e.target.value } : item)))} className="w-28" /></td>
-                                <td className="py-2 pr-2">
+                                <td className="py-2.5 pr-3"><Input value={line.description} onChange={(e) => setDianGlobalAdjustments((prev) => prev.map((item, i) => (i === idx ? { ...item, description: e.target.value } : item)))} className="w-60" /></td>
+                                <td className="py-2.5 pr-3"><Input value={line.percentage} onChange={(e) => setDianGlobalAdjustments((prev) => prev.map((item, i) => (i === idx ? { ...item, percentage: e.target.value } : item)))} className="w-24" /></td>
+                                <td className="py-2.5 pr-3"><Input value={line.value} onChange={(e) => setDianGlobalAdjustments((prev) => prev.map((item, i) => (i === idx ? { ...item, value: e.target.value } : item)))} className="w-28" /></td>
+                                <td className="py-2.5 pr-2">
                                   <Button type="button" size="sm" variant="outline" onClick={() => setDianGlobalAdjustments((prev) => {
                                     const next = prev.filter((_, i) => i !== idx)
                                     return next.length ? next : [createDefaultGlobalAdjustment()]
@@ -3490,19 +3490,19 @@ export default function PosPage() {
                         <table className="min-w-full text-sm">
                           <thead>
                             <tr className="text-left text-gray-600 border-b">
-                              <th className="py-2 pr-3">Nro</th>
-                              <th className="py-2 pr-3">Valor</th>
-                              <th className="py-2 pr-3">Fecha recibido</th>
-                              <th className="py-2 pr-2"></th>
+                              <th className="py-2.5 pr-3">Nro</th>
+                              <th className="py-2.5 pr-3">Valor</th>
+                              <th className="py-2.5 pr-3">Fecha recibido</th>
+                              <th className="py-2.5 pr-2"></th>
                             </tr>
                           </thead>
                           <tbody>
                             {dianAdvanceLines.map((line, idx) => (
                               <tr key={idx} className="border-b last:border-b-0">
-                                <td className="py-2 pr-3"><Input value={line.number} onChange={(e) => setDianAdvanceLines((prev) => prev.map((item, i) => (i === idx ? { ...item, number: e.target.value } : item)))} className="w-24" /></td>
-                                <td className="py-2 pr-3"><Input value={line.value} onChange={(e) => setDianAdvanceLines((prev) => prev.map((item, i) => (i === idx ? { ...item, value: e.target.value } : item)))} className="w-32" /></td>
-                                <td className="py-2 pr-3"><Input type="date" value={line.receivedAt} onChange={(e) => setDianAdvanceLines((prev) => prev.map((item, i) => (i === idx ? { ...item, receivedAt: e.target.value } : item)))} className="w-44" /></td>
-                                <td className="py-2 pr-2">
+                                <td className="py-2.5 pr-3"><Input value={line.number} onChange={(e) => setDianAdvanceLines((prev) => prev.map((item, i) => (i === idx ? { ...item, number: e.target.value } : item)))} className="w-24" /></td>
+                                <td className="py-2.5 pr-3"><Input value={line.value} onChange={(e) => setDianAdvanceLines((prev) => prev.map((item, i) => (i === idx ? { ...item, value: e.target.value } : item)))} className="w-32" /></td>
+                                <td className="py-2.5 pr-3"><Input type="date" value={line.receivedAt} onChange={(e) => setDianAdvanceLines((prev) => prev.map((item, i) => (i === idx ? { ...item, receivedAt: e.target.value } : item)))} className="w-44" /></td>
+                                <td className="py-2.5 pr-2">
                                   <Button type="button" size="sm" variant="outline" onClick={() => setDianAdvanceLines((prev) => {
                                     const next = prev.filter((_, i) => i !== idx)
                                     return next.length ? next : [createDefaultAdvanceLine()]
@@ -3529,23 +3529,23 @@ export default function PosPage() {
                         <table className="min-w-full text-sm">
                           <thead>
                             <tr className="text-left text-gray-600 border-b">
-                              <th className="py-2 pr-3">Nro</th>
-                              <th className="py-2 pr-3">Tipo de Documento</th>
-                              <th className="py-2 pr-3">Referencia</th>
-                              <th className="py-2 pr-3">Número</th>
-                              <th className="py-2 pr-3">Fecha Referencia</th>
-                              <th className="py-2 pr-2"></th>
+                              <th className="py-2.5 pr-3">Nro</th>
+                              <th className="py-2.5 pr-3">Tipo de Documento</th>
+                              <th className="py-2.5 pr-3">Referencia</th>
+                              <th className="py-2.5 pr-3">Número</th>
+                              <th className="py-2.5 pr-3">Fecha Referencia</th>
+                              <th className="py-2.5 pr-2"></th>
                             </tr>
                           </thead>
                           <tbody>
                             {dianReferenceLines.map((line, idx) => (
                               <tr key={idx} className="border-b last:border-b-0">
-                                <td className="py-2 pr-3"><Input value={line.number} onChange={(e) => setDianReferenceLines((prev) => prev.map((item, i) => (i === idx ? { ...item, number: e.target.value } : item)))} className="w-20" /></td>
-                                <td className="py-2 pr-3"><Input value={line.documentType} onChange={(e) => setDianReferenceLines((prev) => prev.map((item, i) => (i === idx ? { ...item, documentType: e.target.value } : item)))} className="w-44" /></td>
-                                <td className="py-2 pr-3"><Input value={line.reference} onChange={(e) => setDianReferenceLines((prev) => prev.map((item, i) => (i === idx ? { ...item, reference: e.target.value } : item)))} className="w-40" /></td>
-                                <td className="py-2 pr-3"><Input value={line.documentNumber} onChange={(e) => setDianReferenceLines((prev) => prev.map((item, i) => (i === idx ? { ...item, documentNumber: e.target.value } : item)))} className="w-32" /></td>
-                                <td className="py-2 pr-3"><Input type="date" value={line.referenceDate} onChange={(e) => setDianReferenceLines((prev) => prev.map((item, i) => (i === idx ? { ...item, referenceDate: e.target.value } : item)))} className="w-40" /></td>
-                                <td className="py-2 pr-2">
+                                <td className="py-2.5 pr-3"><Input value={line.number} onChange={(e) => setDianReferenceLines((prev) => prev.map((item, i) => (i === idx ? { ...item, number: e.target.value } : item)))} className="w-20" /></td>
+                                <td className="py-2.5 pr-3"><Input value={line.documentType} onChange={(e) => setDianReferenceLines((prev) => prev.map((item, i) => (i === idx ? { ...item, documentType: e.target.value } : item)))} className="w-44" /></td>
+                                <td className="py-2.5 pr-3"><Input value={line.reference} onChange={(e) => setDianReferenceLines((prev) => prev.map((item, i) => (i === idx ? { ...item, reference: e.target.value } : item)))} className="w-40" /></td>
+                                <td className="py-2.5 pr-3"><Input value={line.documentNumber} onChange={(e) => setDianReferenceLines((prev) => prev.map((item, i) => (i === idx ? { ...item, documentNumber: e.target.value } : item)))} className="w-32" /></td>
+                                <td className="py-2.5 pr-3"><Input type="date" value={line.referenceDate} onChange={(e) => setDianReferenceLines((prev) => prev.map((item, i) => (i === idx ? { ...item, referenceDate: e.target.value } : item)))} className="w-40" /></td>
+                                <td className="py-2.5 pr-2">
                                   <Button type="button" size="sm" variant="outline" onClick={() => setDianReferenceLines((prev) => {
                                     const next = prev.filter((_, i) => i !== idx)
                                     return next.length ? next : [createDefaultReferenceLine()]
@@ -3653,23 +3653,23 @@ export default function PosPage() {
                           <table className="min-w-full text-sm">
                             <thead>
                               <tr className="text-left text-gray-600 border-b">
-                                <th className="py-2 pr-4">{t('pos.dian.historic.columns.date')}</th>
-                                <th className="py-2 pr-4">{t('pos.dian.historic.columns.direction')}</th>
-                                <th className="py-2 pr-4">{t('pos.dian.historic.columns.type')}</th>
-                                <th className="py-2 pr-4">{t('pos.dian.historic.columns.number')}</th>
-                                <th className="py-2 pr-4">{t('pos.dian.historic.columns.status')}</th>
-                                <th className="py-2 pr-2">{t('pos.dian.historic.columns.actions')}</th>
+                                <th className="py-2.5 pr-4">{t('pos.dian.historic.columns.date')}</th>
+                                <th className="py-2.5 pr-4">{t('pos.dian.historic.columns.direction')}</th>
+                                <th className="py-2.5 pr-4">{t('pos.dian.historic.columns.type')}</th>
+                                <th className="py-2.5 pr-4">{t('pos.dian.historic.columns.number')}</th>
+                                <th className="py-2.5 pr-4">{t('pos.dian.historic.columns.status')}</th>
+                                <th className="py-2.5 pr-2">{t('pos.dian.historic.columns.actions')}</th>
                               </tr>
                             </thead>
                             <tbody>
                               {dianDocs.map((doc) => (
                                 <tr key={doc.id} className="border-b last:border-b-0">
-                                  <td className="py-2 pr-4 text-gray-700">{new Date(doc.createdAt).toLocaleString(locale)}</td>
-                                  <td className="py-2 pr-4 text-gray-700">{dianDirectionLabel(t, doc.direction)}</td>
-                                  <td className="py-2 pr-4 text-gray-900">{dianTypeLabel(dianDocTypes, doc.type)}</td>
-                                  <td className="py-2 pr-4 text-gray-700">{doc.numero || t('common.na')}</td>
-                                  <td className="py-2 pr-4 text-gray-700">{doc.status}</td>
-                                  <td className="py-2 pr-2">
+                                  <td className="py-2.5 pr-4 text-gray-700">{new Date(doc.createdAt).toLocaleString(locale)}</td>
+                                  <td className="py-2.5 pr-4 text-gray-700">{dianDirectionLabel(t, doc.direction)}</td>
+                                  <td className="py-2.5 pr-4 text-gray-900">{dianTypeLabel(dianDocTypes, doc.type)}</td>
+                                  <td className="py-2.5 pr-4 text-gray-700">{doc.numero || t('common.na')}</td>
+                                  <td className="py-2.5 pr-4 text-gray-700">{doc.status}</td>
+                                  <td className="py-2.5 pr-2">
                                     <Button
                                       type="button"
                                       size="sm"
@@ -3961,9 +3961,9 @@ export default function PosPage() {
                           <table className="min-w-full text-sm">
                             <thead>
                               <tr className="border-b text-left text-gray-600">
-                                <th className="py-2 pr-4">{t('pos.dian.configuration.guide.whereToFind.field')}</th>
-                                <th className="py-2 pr-4">{t('pos.dian.configuration.guide.whereToFind.source')}</th>
-                                <th className="py-2 pr-2">{t('pos.dian.configuration.guide.whereToFind.note')}</th>
+                                <th className="py-2.5 pr-4">{t('pos.dian.configuration.guide.whereToFind.field')}</th>
+                                <th className="py-2.5 pr-4">{t('pos.dian.configuration.guide.whereToFind.source')}</th>
+                                <th className="py-2.5 pr-2">{t('pos.dian.configuration.guide.whereToFind.note')}</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -3975,9 +3975,9 @@ export default function PosPage() {
                                 ['municipio', 'municipioSource', 'municipioNote'],
                               ].map(([field, source, note]) => (
                                 <tr key={field} className="border-b last:border-b-0 align-top">
-                                  <td className="py-2 pr-4 font-medium">{t(`pos.dian.configuration.guide.whereToFind.${field}`)}</td>
-                                  <td className="py-2 pr-4 text-muted-foreground">{t(`pos.dian.configuration.guide.whereToFind.${source}`)}</td>
-                                  <td className="py-2 pr-2 text-muted-foreground">{t(`pos.dian.configuration.guide.whereToFind.${note}`)}</td>
+                                  <td className="py-2.5 pr-4 font-medium">{t(`pos.dian.configuration.guide.whereToFind.${field}`)}</td>
+                                  <td className="py-2.5 pr-4 text-muted-foreground">{t(`pos.dian.configuration.guide.whereToFind.${source}`)}</td>
+                                  <td className="py-2.5 pr-2 text-muted-foreground">{t(`pos.dian.configuration.guide.whereToFind.${note}`)}</td>
                                 </tr>
                               ))}
                             </tbody>
@@ -4345,21 +4345,21 @@ export default function PosPage() {
                         <table className="min-w-full text-sm">
                           <thead>
                             <tr className="text-left text-gray-600 border-b">
-                              <th className="py-2 pr-3">{t('pos.dian.numeration.columns.docType')}</th>
-                              <th className="py-2 pr-3">{t('pos.dian.numeration.columns.prefix')}</th>
-                              <th className="py-2 pr-3">{t('pos.dian.numeration.columns.from')}</th>
-                              <th className="py-2 pr-3">{t('pos.dian.numeration.columns.to')}</th>
-                              <th className="py-2 pr-3">{t('pos.dian.numeration.columns.authorizationNumber')}</th>
-                              <th className="py-2 pr-3">{t('pos.dian.numeration.columns.expires')}</th>
-                              <th className="py-2 pr-3">{t('pos.dian.numeration.columns.current')}</th>
-                              <th className="py-2 pr-3">{t('pos.dian.numeration.columns.active')}</th>
-                              <th className="py-2 pr-2"></th>
+                              <th className="py-2.5 pr-3">{t('pos.dian.numeration.columns.docType')}</th>
+                              <th className="py-2.5 pr-3">{t('pos.dian.numeration.columns.prefix')}</th>
+                              <th className="py-2.5 pr-3">{t('pos.dian.numeration.columns.from')}</th>
+                              <th className="py-2.5 pr-3">{t('pos.dian.numeration.columns.to')}</th>
+                              <th className="py-2.5 pr-3">{t('pos.dian.numeration.columns.authorizationNumber')}</th>
+                              <th className="py-2.5 pr-3">{t('pos.dian.numeration.columns.expires')}</th>
+                              <th className="py-2.5 pr-3">{t('pos.dian.numeration.columns.current')}</th>
+                              <th className="py-2.5 pr-3">{t('pos.dian.numeration.columns.active')}</th>
+                              <th className="py-2.5 pr-2"></th>
                             </tr>
                           </thead>
                           <tbody>
                             {(Array.isArray(dianSettings.numeracion) ? dianSettings.numeracion : []).map((r, idx) => (
                               <tr key={idx} className="border-b last:border-b-0">
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <select
                                     className="w-56 h-10 rounded-md border px-2 text-sm"
                                     value={String(r.tipoDocumento ?? 'FACTURA_VENTA')}
@@ -4372,16 +4372,16 @@ export default function PosPage() {
                                     ))}
                                   </select>
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input value={String(r.prefijo ?? '')} onChange={(e) => updateDianNumeracionItem(idx, { prefijo: e.target.value })} className="w-32" />
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input value={String(r.desde ?? '')} onChange={(e) => updateDianNumeracionItem(idx, { desde: n(e.target.value, 0) })} className="w-28" />
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input value={String(r.hasta ?? '')} onChange={(e) => updateDianNumeracionItem(idx, { hasta: n(e.target.value, 0) })} className="w-28" />
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input
                                     value={String(r.nroAutorizacion ?? '')}
                                     onChange={(e) => updateDianNumeracionItem(idx, { nroAutorizacion: e.target.value })}
@@ -4389,7 +4389,7 @@ export default function PosPage() {
                                     placeholder={t('pos.dian.numeration.authorizationPlaceholder')}
                                   />
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input
                                     type="date"
                                     value={String(r.fechaVencimiento ?? '')}
@@ -4397,17 +4397,17 @@ export default function PosPage() {
                                     className="w-40"
                                   />
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input value={String(r.actual ?? '')} onChange={(e) => updateDianNumeracionItem(idx, { actual: n(e.target.value, 0) })} className="w-28" />
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <input
                                     type="checkbox"
                                     checked={Boolean(r.activo)}
                                     onChange={(e) => updateDianNumeracionItem(idx, { activo: e.target.checked })}
                                   />
                                 </td>
-                                <td className="py-2 pr-2">
+                                <td className="py-2.5 pr-2">
                                   <Button type="button" size="sm" variant="outline" onClick={() => removeDianNumeracionItem(idx)}>
                                     {t('common.remove')}
                                   </Button>
@@ -4513,17 +4513,17 @@ export default function PosPage() {
                         <table className="min-w-full text-sm">
                           <thead>
                             <tr className="text-left text-gray-600 border-b">
-                              <th className="py-2 pr-3">{t('pos.dian.configuration.products.columns.code')}</th>
-                              <th className="py-2 pr-3">{t('pos.dian.configuration.products.columns.description')}</th>
-                              <th className="py-2 pr-3">{t('pos.dian.configuration.products.columns.unitValue')}</th>
-                              <th className="py-2 pr-3">{t('pos.dian.configuration.products.columns.vatPercent')}</th>
-                              <th className="py-2 pr-2"></th>
+                              <th className="py-2.5 pr-3">{t('pos.dian.configuration.products.columns.code')}</th>
+                              <th className="py-2.5 pr-3">{t('pos.dian.configuration.products.columns.description')}</th>
+                              <th className="py-2.5 pr-3">{t('pos.dian.configuration.products.columns.unitValue')}</th>
+                              <th className="py-2.5 pr-3">{t('pos.dian.configuration.products.columns.vatPercent')}</th>
+                              <th className="py-2.5 pr-2"></th>
                             </tr>
                           </thead>
                           <tbody>
                             {(Array.isArray(dianSettings.productos) ? dianSettings.productos : []).map((p, idx) => (
                               <tr key={idx} className="border-b last:border-b-0">
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input
                                     value={String(p.codigo ?? '')}
                                     onChange={(e) =>
@@ -4536,7 +4536,7 @@ export default function PosPage() {
                                     className="w-40"
                                   />
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input
                                     value={String(p.descripcion ?? '')}
                                     onChange={(e) =>
@@ -4548,7 +4548,7 @@ export default function PosPage() {
                                     }
                                   />
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input
                                     value={String(p.unitPrice ?? '')}
                                     onChange={(e) =>
@@ -4561,7 +4561,7 @@ export default function PosPage() {
                                     className="w-36"
                                   />
                                 </td>
-                                <td className="py-2 pr-3">
+                                <td className="py-2.5 pr-3">
                                   <Input
                                     value={String(p.ivaPct ?? '')}
                                     onChange={(e) =>
@@ -4574,7 +4574,7 @@ export default function PosPage() {
                                     className="w-24"
                                   />
                                 </td>
-                                <td className="py-2 pr-2">
+                                <td className="py-2.5 pr-2">
                                   <Button
                                     type="button"
                                     size="sm"
@@ -4692,21 +4692,21 @@ export default function PosPage() {
                       <table className="w-full text-sm">
                         <thead>
                           <tr className="border-b text-left text-muted-foreground">
-                            <th className="py-2 pr-3">{t('pos.dian.preview.items.description')}</th>
-                            <th className="py-2 pr-3">{t('pos.dian.preview.items.quantity')}</th>
-                            <th className="py-2 pr-3">{t('pos.dian.preview.items.unitPrice')}</th>
-                            <th className="py-2 pr-3">IVA %</th>
-                            <th className="py-2">{t('pos.dian.preview.items.subtotal')}</th>
+                            <th className="py-2.5 pr-3">{t('pos.dian.preview.items.description')}</th>
+                            <th className="py-2.5 pr-3">{t('pos.dian.preview.items.quantity')}</th>
+                            <th className="py-2.5 pr-3">{t('pos.dian.preview.items.unitPrice')}</th>
+                            <th className="py-2.5 pr-3">IVA %</th>
+                            <th className="py-2.5">{t('pos.dian.preview.items.subtotal')}</th>
                           </tr>
                         </thead>
                         <tbody>
                           {dianPreviewData.items.map((item, idx) => (
                             <tr key={`${item.descripcion}-${idx}`} className="border-b last:border-b-0">
-                              <td className="py-2 pr-3">{item.descripcion}</td>
-                              <td className="py-2 pr-3">{item.quantity}</td>
-                              <td className="py-2 pr-3">{formatCurrency(item.unitPrice)}</td>
-                              <td className="py-2 pr-3">{item.ivaPct}</td>
-                              <td className="py-2">{formatCurrency(item.subtotal)}</td>
+                              <td className="py-2.5 pr-3">{item.descripcion}</td>
+                              <td className="py-2.5 pr-3">{item.quantity}</td>
+                              <td className="py-2.5 pr-3">{formatCurrency(item.unitPrice)}</td>
+                              <td className="py-2.5 pr-3">{item.ivaPct}</td>
+                              <td className="py-2.5">{formatCurrency(item.subtotal)}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -4803,32 +4803,32 @@ export default function PosPage() {
               <table className="min-w-full text-sm">
                 <thead>
                   <tr className="text-left text-gray-600 border-b">
-                    <th className="py-2 px-3">{t('pos.clientPicker.columns.client')}</th>
-                    <th className="py-2 px-3">{t('pos.clientPicker.columns.document')}</th>
-                    <th className="py-2 px-3">{t('pos.clientPicker.columns.email')}</th>
-                    <th className="py-2 px-3"></th>
+                    <th className="py-2.5 px-3">{t('pos.clientPicker.columns.client')}</th>
+                    <th className="py-2.5 px-3">{t('pos.clientPicker.columns.document')}</th>
+                    <th className="py-2.5 px-3">{t('pos.clientPicker.columns.email')}</th>
+                    <th className="py-2.5 px-3"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {clientePickerLoading ? (
                     <tr>
-                      <td className="py-3 px-3 text-sm text-muted-foreground" colSpan={4}>
+                      <td className="py-2.5 px-3 text-sm text-muted-foreground" colSpan={4}>
                         {t('common.loading')}
                       </td>
                     </tr>
                   ) : clientePickerItems.length === 0 ? (
                     <tr>
-                      <td className="py-3 px-3 text-sm text-muted-foreground" colSpan={4}>
+                      <td className="py-2.5 px-3 text-sm text-muted-foreground" colSpan={4}>
                         {t('pos.clientPicker.empty')}
                       </td>
                     </tr>
                   ) : (
                     clientePickerItems.map((c) => (
                       <tr key={c.id} className="border-b last:border-b-0">
-                        <td className="py-2 px-3 text-gray-900">{c.nombre}</td>
-                        <td className="py-2 px-3 text-gray-700">{c.documento || t('common.na')}</td>
-                        <td className="py-2 px-3 text-gray-700">{c.email || t('common.na')}</td>
-                        <td className="py-2 px-3 text-right">
+                        <td className="py-2.5 px-3 text-gray-900">{c.nombre}</td>
+                        <td className="py-2.5 px-3 text-gray-700">{c.documento || t('common.na')}</td>
+                        <td className="py-2.5 px-3 text-gray-700">{c.email || t('common.na')}</td>
+                        <td className="py-2.5 px-3 text-right">
                           <Button type="button" size="sm" onClick={() => onPickCliente(c)}>
                             {t('common.select')}
                           </Button>
@@ -4878,32 +4878,32 @@ export default function PosPage() {
               <table className="min-w-full text-sm">
                 <thead>
                   <tr className="text-left text-gray-600 border-b">
-                    <th className="py-2 px-3">{t('pos.productPicker.columns.name')}</th>
-                    <th className="py-2 px-3">{t('pos.productPicker.columns.unit')}</th>
-                    <th className="py-2 px-3">{t('pos.productPicker.columns.suggestedPrice')}</th>
-                    <th className="py-2 px-3"></th>
+                    <th className="py-2.5 px-3">{t('pos.productPicker.columns.name')}</th>
+                    <th className="py-2.5 px-3">{t('pos.productPicker.columns.unit')}</th>
+                    <th className="py-2.5 px-3">{t('pos.productPicker.columns.suggestedPrice')}</th>
+                    <th className="py-2.5 px-3"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {productoPickerLoading ? (
                     <tr>
-                      <td className="py-3 px-3 text-sm text-muted-foreground" colSpan={4}>
+                      <td className="py-2.5 px-3 text-sm text-muted-foreground" colSpan={4}>
                         {t('common.loading')}
                       </td>
                     </tr>
                   ) : productoPickerItems.length === 0 ? (
                     <tr>
-                      <td className="py-3 px-3 text-sm text-muted-foreground" colSpan={4}>
+                      <td className="py-2.5 px-3 text-sm text-muted-foreground" colSpan={4}>
                         {t('pos.productPicker.empty')}
                       </td>
                     </tr>
                   ) : (
                     productoPickerItems.map((m) => (
                       <tr key={m.id} className="border-b last:border-b-0">
-                        <td className="py-2 px-3 text-gray-900">{m.nombre}</td>
-                        <td className="py-2 px-3 text-gray-700">{formatUnidadMedidaLabel(m.unidadMedida)}</td>
-                        <td className="py-2 px-3 text-gray-700">{formatCurrency(priceSuggestion(m))}</td>
-                        <td className="py-2 px-3 text-right">
+                        <td className="py-2.5 px-3 text-gray-900">{m.nombre}</td>
+                        <td className="py-2.5 px-3 text-gray-700">{formatUnidadMedidaLabel(m.unidadMedida)}</td>
+                        <td className="py-2.5 px-3 text-gray-700">{formatCurrency(priceSuggestion(m))}</td>
+                        <td className="py-2.5 px-3 text-right">
                           <Button type="button" size="sm" onClick={() => onPickProducto(m)}>
                             {t('common.select')}
                           </Button>
@@ -4995,7 +4995,7 @@ export default function PosPage() {
                       const lineTotal = qty * unit
                       return (
                         <tr key={idx} className="border-b last:border-b-0">
-                          <td className="py-2 pr-3">
+                          <td className="py-2.5 pr-3">
                             <select
                               className="w-56 h-10 rounded-md border px-2 text-sm"
                               value={it.materialId}
@@ -5009,17 +5009,17 @@ export default function PosPage() {
                               ))}
                             </select>
                           </td>
-                          <td className="py-2 pr-3">
+                          <td className="py-2.5 pr-3">
                             <Input value={it.descripcion} onChange={(e) => updateReturnItem(idx, { descripcion: e.target.value })} />
                           </td>
-                          <td className="py-2 pr-3">
+                          <td className="py-2.5 pr-3">
                             <Input value={it.quantity} onChange={(e) => updateReturnItem(idx, { quantity: e.target.value })} className="w-24" />
                           </td>
-                          <td className="py-2 pr-3">
+                          <td className="py-2.5 pr-3">
                             <Input value={it.unitPrice} onChange={(e) => updateReturnItem(idx, { unitPrice: e.target.value })} className="w-32" />
                           </td>
-                          <td className="py-2 pr-3 font-medium">{formatCurrency(lineTotal)}</td>
-                          <td className="py-2 pr-2">
+                          <td className="py-2.5 pr-3 font-medium">{formatCurrency(lineTotal)}</td>
+                          <td className="py-2.5 pr-2">
                             <Button type="button" size="sm" variant="outline" onClick={() => removeReturnItem(idx)}>
                               {t('common.remove')}
                             </Button>
@@ -5200,13 +5200,13 @@ export default function PosPage() {
                 <table className="min-w-full text-sm">
                   <thead>
                     <tr className="text-left text-gray-600 border-b">
-                      <th className="py-2 pr-3">{t('pos.items.columns.material')}</th>
-                      <th className="py-2 pr-3">{t('pos.items.columns.description')}</th>
-                      <th className="py-2 pr-3">{t('pos.items.columns.quantity')}</th>
-                      <th className="py-2 pr-3">{t('pos.items.columns.unit')}</th>
-                      <th className="py-2 pr-3">{t('pos.items.columns.price')}</th>
-                      <th className="py-2 pr-3">{t('pos.items.columns.total')}</th>
-                      <th className="py-2 pr-2"></th>
+                      <th className="py-2.5 pr-3">{t('pos.items.columns.material')}</th>
+                      <th className="py-2.5 pr-3">{t('pos.items.columns.description')}</th>
+                      <th className="py-2.5 pr-3">{t('pos.items.columns.quantity')}</th>
+                      <th className="py-2.5 pr-3">{t('pos.items.columns.unit')}</th>
+                      <th className="py-2.5 pr-3">{t('pos.items.columns.price')}</th>
+                      <th className="py-2.5 pr-3">{t('pos.items.columns.total')}</th>
+                      <th className="py-2.5 pr-2"></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -5561,30 +5561,30 @@ export default function PosPage() {
                         <table className="min-w-full text-sm">
                           <thead>
                             <tr className="border-b text-left text-gray-600">
-                              <th className="py-2 px-3">Estado</th>
-                              <th className="py-2 px-3">Proveedor</th>
-                              <th className="py-2 px-3">Canal</th>
-                              <th className="py-2 px-3">Origen</th>
-                              <th className="py-2 px-3">Método</th>
-                              <th className="py-2 px-3">Monto</th>
-                              <th className="py-2 px-3">Referencia</th>
-                              <th className="py-2 px-3">Fecha</th>
+                              <th className="py-2.5 px-3">Estado</th>
+                              <th className="py-2.5 px-3">Proveedor</th>
+                              <th className="py-2.5 px-3">Canal</th>
+                              <th className="py-2.5 px-3">Origen</th>
+                              <th className="py-2.5 px-3">Método</th>
+                              <th className="py-2.5 px-3">Monto</th>
+                              <th className="py-2.5 px-3">Referencia</th>
+                              <th className="py-2.5 px-3">Fecha</th>
                             </tr>
                           </thead>
                           <tbody>
                             {detail.payments.map((payment) => (
                               <tr key={payment.id} className="border-b last:border-b-0 align-top">
-                                <td className="py-2 px-3 text-gray-900">{posPaymentStatusLabel(payment.status)}</td>
-                                <td className="py-2 px-3 text-gray-700">{posPaymentProviderLabel(payment.provider)}</td>
-                                <td className="py-2 px-3 text-gray-700">{posPaymentFlowLabel(payment.flow)}</td>
-                                <td className="py-2 px-3 text-gray-700">{posPaymentSourceLabel(payment.source)}</td>
-                                <td className="py-2 px-3 text-gray-700">{payment.method}</td>
-                                <td className="py-2 px-3 font-medium text-gray-900">{formatCurrency(n(payment.amount, 0))}</td>
-                                <td className="py-2 px-3 text-xs text-gray-600">
+                                <td className="py-2.5 px-3 text-gray-900">{posPaymentStatusLabel(payment.status)}</td>
+                                <td className="py-2.5 px-3 text-gray-700">{posPaymentProviderLabel(payment.provider)}</td>
+                                <td className="py-2.5 px-3 text-gray-700">{posPaymentFlowLabel(payment.flow)}</td>
+                                <td className="py-2.5 px-3 text-gray-700">{posPaymentSourceLabel(payment.source)}</td>
+                                <td className="py-2.5 px-3 text-gray-700">{payment.method}</td>
+                                <td className="py-2.5 px-3 font-medium text-gray-900">{formatCurrency(n(payment.amount, 0))}</td>
+                                <td className="py-2.5 px-3 text-xs text-gray-600">
                                   <div>{payment.externalReference || payment.boldPaymentId || payment.boldPaymentLinkId || t('common.na')}</div>
                                   {payment.note ? <div className="mt-1 text-gray-500">{payment.note}</div> : null}
                                 </td>
-                                <td className="py-2 px-3 text-gray-700">{new Date(payment.paidAt || payment.receivedAt).toLocaleString(locale)}</td>
+                                <td className="py-2.5 px-3 text-gray-700">{new Date(payment.paidAt || payment.receivedAt).toLocaleString(locale)}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -5597,21 +5597,21 @@ export default function PosPage() {
                     <table className="min-w-full text-sm">
                       <thead>
                         <tr className="text-left text-gray-600 border-b">
-                          <th className="py-2 pr-4">{t('pos.items.columns.description')}</th>
-                          <th className="py-2 pr-4">{t('pos.items.columns.quantity')}</th>
-                          <th className="py-2 pr-4">{t('pos.items.columns.unit')}</th>
-                          <th className="py-2 pr-4">{t('pos.items.columns.price')}</th>
-                          <th className="py-2 pr-4">{t('pos.items.columns.total')}</th>
+                          <th className="py-2.5 pr-4">{t('pos.items.columns.description')}</th>
+                          <th className="py-2.5 pr-4">{t('pos.items.columns.quantity')}</th>
+                          <th className="py-2.5 pr-4">{t('pos.items.columns.unit')}</th>
+                          <th className="py-2.5 pr-4">{t('pos.items.columns.price')}</th>
+                          <th className="py-2.5 pr-4">{t('pos.items.columns.total')}</th>
                         </tr>
                       </thead>
                       <tbody>
                         {detail.items.map((it) => (
                           <tr key={it.id} className="border-b last:border-b-0">
-                            <td className="py-2 pr-4 text-gray-900">{it.descripcion}</td>
-                            <td className="py-2 pr-4 text-gray-700">{n(it.quantity, 0).toLocaleString(locale)}</td>
-                            <td className="py-2 pr-4 text-gray-700">{it.unidadMedida || it.material?.unidadMedida || t('common.na')}</td>
-                            <td className="py-2 pr-4 text-gray-700">{formatCurrency(n(it.unitPrice, 0))}</td>
-                            <td className="py-2 pr-4 font-medium">{formatCurrency(n(it.total, 0))}</td>
+                            <td className="py-2.5 pr-4 text-gray-900">{it.descripcion}</td>
+                            <td className="py-2.5 pr-4 text-gray-700">{n(it.quantity, 0).toLocaleString(locale)}</td>
+                            <td className="py-2.5 pr-4 text-gray-700">{it.unidadMedida || it.material?.unidadMedida || t('common.na')}</td>
+                            <td className="py-2.5 pr-4 text-gray-700">{formatCurrency(n(it.unitPrice, 0))}</td>
+                            <td className="py-2.5 pr-4 font-medium">{formatCurrency(n(it.total, 0))}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -5857,19 +5857,19 @@ export default function PosPage() {
                 <table className="min-w-full text-sm">
                   <thead>
                     <tr className="text-left text-gray-600 border-b">
-                      <th className="py-2 pr-4">{t('pos.items.columns.description')}</th>
-                      <th className="py-2 pr-4">{t('pos.items.columns.quantity')}</th>
-                      <th className="py-2 pr-4">{t('pos.items.columns.price')}</th>
-                      <th className="py-2 pr-4">{t('pos.items.columns.total')}</th>
+                      <th className="py-2.5 pr-4">{t('pos.items.columns.description')}</th>
+                      <th className="py-2.5 pr-4">{t('pos.items.columns.quantity')}</th>
+                      <th className="py-2.5 pr-4">{t('pos.items.columns.price')}</th>
+                      <th className="py-2.5 pr-4">{t('pos.items.columns.total')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {returnDetail.items.map((it) => (
                       <tr key={it.id} className="border-b last:border-b-0">
-                        <td className="py-2 pr-4 text-gray-900">{it.descripcion}</td>
-                        <td className="py-2 pr-4 text-gray-700">{n(it.quantity, 0).toLocaleString(locale)}</td>
-                        <td className="py-2 pr-4 text-gray-700">{formatCurrency(n(it.unitPrice, 0))}</td>
-                        <td className="py-2 pr-4 font-medium">{formatCurrency(n(it.total, 0))}</td>
+                        <td className="py-2.5 pr-4 text-gray-900">{it.descripcion}</td>
+                        <td className="py-2.5 pr-4 text-gray-700">{n(it.quantity, 0).toLocaleString(locale)}</td>
+                        <td className="py-2.5 pr-4 text-gray-700">{formatCurrency(n(it.unitPrice, 0))}</td>
+                        <td className="py-2.5 pr-4 font-medium">{formatCurrency(n(it.total, 0))}</td>
                       </tr>
                     ))}
                   </tbody>

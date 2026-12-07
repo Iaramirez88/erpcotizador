@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Página de Clientes
  * Lista, crea, edita y elimina clientes
  */
@@ -903,7 +903,7 @@ export default function ClientesPage() {
 
               ) : (
               <div className="max-w-full overflow-x-auto">
-                <table className="min-w-[1400px] w-full">
+                <table className="min-w-[1400px] w-full text-sm">
                   <thead className="border-b">
                     <tr className="text-left">
                       <th className="sticky left-0 z-10 border-r border-border bg-card pb-3 font-medium">{t('customers.columns.name')}</th>
@@ -924,7 +924,7 @@ export default function ClientesPage() {
                   <tbody>
                     {clientes.map((cliente) => (
                       <tr key={cliente.id} className="border-b last:border-0">
-                        <td className="sticky left-0 z-10 border-r border-border bg-card py-4">
+                        <td className="sticky left-0 z-10 border-r border-border bg-card py-2.5">
                           <div className="flex items-center gap-3">
                             <ClienteAvatar nombre={cliente.nombre} fotoUrl={cliente.fotoUrl} size={36} />
                             <div className="min-w-0">
@@ -943,14 +943,14 @@ export default function ClientesPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="py-4">
+                        <td className="py-2.5">
                           <div>
                             <p className="text-sm">{cliente.tipoDocumento}</p>
                             <p className="font-mono text-sm">{cliente.documento}</p>
                           </div>
                         </td>
-                        <td className="py-4 text-sm">{cliente.sede?.nombre || naText}</td>
-                        <td className="py-4">
+                        <td className="py-2.5 text-sm">{cliente.sede?.nombre || naText}</td>
+                        <td className="py-2.5">
                           <span
                             className={
                               "text-xs px-2 py-1 rounded border " +
@@ -964,27 +964,27 @@ export default function ClientesPage() {
                             {cliente.segmento ? segmentoLabel(cliente.segmento) : naText}
                           </span>
                         </td>
-                        <td className="py-4 text-sm">{cliente.celular || cliente.telefono || t('customers.noPhone')}</td>
-                        <td className="py-4 text-sm">{cliente.ciudad || t('customers.naDash')}</td>
-                        <td className="py-4 text-center">
+                        <td className="py-2.5 text-sm">{cliente.celular || cliente.telefono || t('customers.noPhone')}</td>
+                        <td className="py-2.5 text-sm">{cliente.ciudad || t('customers.naDash')}</td>
+                        <td className="py-2.5 text-center">
                           <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 text-blue-700 text-sm font-medium">
                             {cliente.cotizacionesRangeCount || 0}
                           </span>
                         </td>
-                        <td className="py-4 text-center">
+                        <td className="py-2.5 text-center">
                           <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 text-slate-700 text-sm font-medium">
                             {cliente._count?.ordenes || 0}
                           </span>
                         </td>
-                        <td className="py-4 text-center">
+                        <td className="py-2.5 text-center">
                           <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 text-slate-700 text-sm font-medium">
                             {cliente.invoiceCount || 0}
                           </span>
                         </td>
-                        <td className="py-4 text-sm text-right">{fmtMoney(cliente.invoiceTotal, locale)}</td>
-                        <td className="py-4 text-sm text-right">{fmtMoney(cliente.invoiceCost, locale)}</td>
-                        <td className="py-4 text-sm">{fmtDate(cliente.ultimaActividadAt, locale, naText)}</td>
-                        <td className="sticky right-0 z-10 border-l border-border bg-card py-4">
+                        <td className="py-2.5 text-sm text-right">{fmtMoney(cliente.invoiceTotal, locale)}</td>
+                        <td className="py-2.5 text-sm text-right">{fmtMoney(cliente.invoiceCost, locale)}</td>
+                        <td className="py-2.5 text-sm">{fmtDate(cliente.ultimaActividadAt, locale, naText)}</td>
+                        <td className="sticky right-0 z-10 border-l border-border bg-card py-2.5">
                           {canManageClientes ? <RowActionsMenu label={cliente.nombre}>
                             <DropdownMenuItem
                               disabled={!resolveWhatsAppNumber(cliente) || openingChatClienteId === cliente.id}

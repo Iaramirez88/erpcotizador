@@ -9,6 +9,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit --incremental false",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "seed:rbac-v2": "tsx scripts/seed-rbac-v2-bootstrap.ts",
@@ -150,9 +152,11 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.1",
     "exceljs": "^4.4.0",
+    "jsdom": "^29.1.1",
     "prisma": "^7.6.0",
     "tailwindcss": "^4",
     "tsx": "^4.21.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }

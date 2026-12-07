@@ -322,10 +322,10 @@ export function CrmContactsClient() {
       <div className="flex flex-col gap-3 xl:flex-row">
         <div className="min-w-0 flex-1 space-y-2">
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-            <table className="w-full min-w-[760px] text-left text-xs">
+            <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="px-3 py-2.5 font-semibold">Contacto</th>
+                  <th className="sticky left-0 z-10 border-r border-border bg-slate-50 px-3 py-2.5 font-semibold">Contacto</th>
                   <th className="px-3 py-2.5 font-semibold">Empresa</th>
                   <th className="px-3 py-2.5 font-semibold">Estado</th>
                   <th className="px-3 py-2.5 font-semibold">Leads</th>
@@ -350,7 +350,7 @@ export function CrmContactsClient() {
                         selectedId === row.id ? 'bg-sky-50/60' : ''
                       )}
                     >
-                      <td className="px-3 py-2.5">
+                      <td className="sticky left-0 z-10 border-r border-border bg-white px-3 py-2.5">
                         <div className="font-semibold text-slate-900">
                           {[row.nombre, row.apellido].filter(Boolean).join(' ')}
                         </div>

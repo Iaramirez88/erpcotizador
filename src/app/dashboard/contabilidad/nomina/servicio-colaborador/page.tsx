@@ -64,20 +64,20 @@ function ServiceCasesTable({ rows, language, locale, onEdit, onDelete }: { rows:
       <table className="w-full min-w-[1160px] border-collapse text-left text-sm">
         <thead className="bg-slate-50 text-xs font-medium text-slate-500">
           <tr>
-            <th className="px-3 py-2.5">{language === 'en' ? 'Employee / case' : 'Colaborador / caso'}</th>
+            <th className="sticky left-0 z-10 border-r border-border bg-slate-50 px-3 py-2.5">{language === 'en' ? 'Employee / case' : 'Colaborador / caso'}</th>
             <th className="px-3 py-2.5">{language === 'en' ? 'Category / channel' : 'Categoría / canal'}</th>
             <th className="px-3 py-2.5">{language === 'en' ? 'Owner / period' : 'Responsable / período'}</th>
             <th className="px-3 py-2.5">{language === 'en' ? 'Priority / SLA' : 'Prioridad / SLA'}</th>
             <th className="px-3 py-2.5">{language === 'en' ? 'Dates' : 'Fechas'}</th>
             <th className="px-3 py-2.5">{language === 'en' ? 'Portal' : 'Portal'}</th>
             <th className="px-3 py-2.5">{language === 'en' ? 'Status' : 'Estado'}</th>
-            <th className="px-3 py-2.5 text-right">{language === 'en' ? 'Actions' : 'Acciones'}</th>
+            <th className="sticky right-0 z-10 border-l border-border bg-slate-50 px-3 py-2.5 text-right">{language === 'en' ? 'Actions' : 'Acciones'}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 bg-white">
           {rows.map((item) => (
             <tr key={item.id} className="align-middle hover:bg-slate-50/70">
-              <td className="max-w-[280px] px-3 py-2.5">
+              <td className="sticky left-0 z-10 border-r border-border bg-white max-w-[280px] px-3 py-2.5">
                 <div className="truncate font-medium text-slate-950">{item.employeeName}</div>
                 <div className="truncate text-xs text-slate-700">{item.title}</div>
                 <div className="truncate text-xs text-slate-400" title={item.summary}>{item.summary}</div>
@@ -88,7 +88,7 @@ function ServiceCasesTable({ rows, language, locale, onEdit, onDelete }: { rows:
               <td className="whitespace-nowrap px-3 py-2.5 text-slate-700"><div>{formatDate(item.requestedAt, locale)}</div><div className="text-xs text-slate-500">{item.resolvedAt ? `${language === 'en' ? 'Resolved' : 'Resuelto'}: ${formatDate(item.resolvedAt, locale)}` : item.firstResponseAt ? `${language === 'en' ? 'Response' : 'Respuesta'}: ${formatDate(item.firstResponseAt, locale)}` : (language === 'en' ? 'No response yet' : 'Sin respuesta')}</div></td>
               <td className="px-3 py-2.5"><span className={item.portalVisibility ? 'text-xs font-medium text-emerald-700' : 'text-xs text-slate-400'}>{item.portalVisibility ? (language === 'en' ? 'Visible' : 'Visible') : (language === 'en' ? 'Internal' : 'Interno')}</span></td>
               <td className="px-3 py-2.5"><span className={statusClass(item.status)}>{item.status.replaceAll('_', ' ')}</span></td>
-              <td className="px-3 py-2.5"><div className="flex justify-end gap-1.5"><Button size="sm" variant="outline" className="h-8 rounded-lg px-2.5" onClick={() => onEdit(item)}>{language === 'en' ? 'Edit' : 'Editar'}</Button><Button size="sm" variant="outline" className="h-8 rounded-lg px-2.5" onClick={() => onDelete(item.id)}>{language === 'en' ? 'Delete' : 'Eliminar'}</Button></div></td>
+              <td className="sticky right-0 z-10 border-l border-border bg-white px-3 py-2.5"><div className="flex justify-end gap-1.5"><Button size="sm" variant="outline" className="h-8 rounded-lg px-2.5" onClick={() => onEdit(item)}>{language === 'en' ? 'Edit' : 'Editar'}</Button><Button size="sm" variant="outline" className="h-8 rounded-lg px-2.5" onClick={() => onDelete(item.id)}>{language === 'en' ? 'Delete' : 'Eliminar'}</Button></div></td>
             </tr>
           ))}
           {!rows.length ? <tr><td colSpan={8} className="px-4 py-8 text-center text-slate-500">{language === 'en' ? 'No service cases in this queue.' : 'No hay casos de servicio en esta bandeja.'}</td></tr> : null}

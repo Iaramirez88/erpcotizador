@@ -1043,22 +1043,22 @@ export default function CotizacionesPage() {
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
-                  <th className="py-2 pr-4 pl-4">{t('quotes.columns.date')}</th>
-                  <th className="py-2 pr-4">{t('quotes.columns.number')}</th>
-                  <th className="py-2 pr-4">{t('quotes.columns.client')}</th>
-                  <th className="py-2 pr-4">{t('quotes.columns.status')}</th>
-                  <th className="py-2 pr-4">{t('quotes.columns.items')}</th>
-                  <th className="py-2 pr-4">{t('quotes.columns.total')}</th>
-                  <th className="py-2 pr-4 text-right">{t('quotes.columns.actions')}</th>
+                  <th className="sticky left-0 z-10 border-r border-border bg-card py-2.5 pr-4 pl-4">{t('quotes.columns.date')}</th>
+                  <th className="py-2.5 pr-4">{t('quotes.columns.number')}</th>
+                  <th className="py-2.5 pr-4">{t('quotes.columns.client')}</th>
+                  <th className="py-2.5 pr-4">{t('quotes.columns.status')}</th>
+                  <th className="py-2.5 pr-4">{t('quotes.columns.items')}</th>
+                  <th className="py-2.5 pr-4">{t('quotes.columns.total')}</th>
+                  <th className="sticky right-0 z-10 border-l border-border bg-card py-2.5 pr-4 text-right">{t('quotes.columns.actions')}</th>
                 </tr>
               </thead>
               <tbody>
                 {cotizaciones.map((cot) => (
                   <tr key={cot.id} className="border-b last:border-b-0 align-top">
-                    <td className="py-3 pr-4 pl-4 whitespace-nowrap text-muted-foreground">
+                    <td className="sticky left-0 z-10 border-r border-border bg-white py-2.5 pr-4 pl-4 whitespace-nowrap text-muted-foreground">
                       {formatDate(cot.createdAt)}
                     </td>
-                    <td className="py-3 pr-4">
+                    <td className="py-2.5 pr-4">
                       <div className="font-medium text-foreground">{cot.numero}</div>
                       {cot.ventaRealizadaAt ? (
                         <span className="mt-1 inline-flex rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-medium text-green-800">
@@ -1066,8 +1066,8 @@ export default function CotizacionesPage() {
                         </span>
                       ) : null}
                     </td>
-                    <td className="py-3 pr-4 text-foreground">{cot.cliente.nombre}</td>
-                    <td className="py-3 pr-4">
+                    <td className="py-2.5 pr-4 text-foreground">{cot.cliente.nombre}</td>
+                    <td className="py-2.5 pr-4">
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ${getEstadoColor(
                           cot.estado
@@ -1077,13 +1077,13 @@ export default function CotizacionesPage() {
                         {getEstadoLabel(cot.estado)}
                       </span>
                     </td>
-                    <td className="py-3 pr-4 text-foreground">
+                    <td className="py-2.5 pr-4 text-foreground">
                       <div>{cot.items.length}</div>
                       {(cot.postApprovalEditCount ?? 0) > 0 ? (
                         <div className="text-xs text-muted-foreground">Post-aprob.: {cot.postApprovalEditCount}</div>
                       ) : null}
                     </td>
-                    <td className="py-3 pr-4 whitespace-nowrap">
+                    <td className="py-2.5 pr-4 whitespace-nowrap">
                       <div className="font-medium text-foreground">{formatCurrency(cot.total)}</div>
                       {typeof cot.ganancia === 'number' && Number.isFinite(cot.ganancia) ? (
                         <div className="text-xs text-muted-foreground">
@@ -1094,7 +1094,7 @@ export default function CotizacionesPage() {
                         </div>
                       ) : null}
                     </td>
-                    <td className="py-3 pr-4">
+                    <td className="sticky right-0 z-10 border-l border-border bg-white py-2.5 pr-4">
                       <RowActionsMenu label={cot.numero}>
                         <DropdownMenuItem onSelect={(e) => {
                           e.preventDefault();

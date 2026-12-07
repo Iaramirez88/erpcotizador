@@ -300,23 +300,23 @@ export default function ProveedoresPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b">
-                  <th className="py-2 text-left">{t('suppliers.table.columns.name')}</th>
-                  <th className="py-2 text-left">{t('suppliers.table.columns.nit')}</th>
-                  <th className="py-2 text-left">{t('suppliers.table.columns.phone')}</th>
-                  <th className="py-2 text-left">{t('suppliers.table.columns.email')}</th>
-                  <th className="py-2 text-left">{t('suppliers.table.columns.address')}</th>
-                  <th className="py-2 text-right">{t('suppliers.table.columns.actions')}</th>
+                  <th className="sticky left-0 z-10 border-r border-border bg-card py-2.5 text-left">{t('suppliers.table.columns.name')}</th>
+                  <th className="py-2.5 text-left">{t('suppliers.table.columns.nit')}</th>
+                  <th className="py-2.5 text-left">{t('suppliers.table.columns.phone')}</th>
+                  <th className="py-2.5 text-left">{t('suppliers.table.columns.email')}</th>
+                  <th className="py-2.5 text-left">{t('suppliers.table.columns.address')}</th>
+                  <th className="sticky right-0 z-10 border-l border-border bg-card py-2.5 text-right">{t('suppliers.table.columns.actions')}</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((p) => (
                   <tr key={p.id} className="border-b">
-                    <td className="py-2">{p.nombre}</td>
-                    <td className="py-2">{p.nit ?? naText}</td>
-                    <td className="py-2">{p.telefono ?? naText}</td>
-                    <td className="py-2">{p.email ?? naText}</td>
-                    <td className="py-2">{p.direccion ?? naText}</td>
-                    <td className="py-2 text-right">
+                    <td className="sticky left-0 z-10 border-r border-border bg-white py-2.5">{p.nombre}</td>
+                    <td className="py-2.5">{p.nit ?? naText}</td>
+                    <td className="py-2.5">{p.telefono ?? naText}</td>
+                    <td className="py-2.5">{p.email ?? naText}</td>
+                    <td className="py-2.5">{p.direccion ?? naText}</td>
+                    <td className="sticky right-0 z-10 border-l border-border bg-white py-2.5 text-right">
                       <Button variant="outline" onClick={() => openSupplierOrder(p)}>
                         {t('suppliers.actions.newOrder')}
                       </Button>

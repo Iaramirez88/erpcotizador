@@ -75,27 +75,27 @@ function BenefitRequestsTable({ rows, language, locale, onEdit, onDelete }: { ro
       <table className="w-full min-w-[980px] border-collapse text-left text-sm">
         <thead className="bg-slate-50 text-xs font-medium text-slate-500">
           <tr>
-            <th className="px-3 py-2.5">{language === 'en' ? 'Employee' : 'Colaborador'}</th>
+            <th className="sticky left-0 z-10 border-r border-border bg-slate-50 px-3 py-2.5">{language === 'en' ? 'Employee' : 'Colaborador'}</th>
             <th className="px-3 py-2.5">{language === 'en' ? 'Request' : 'Solicitud'}</th>
             <th className="px-3 py-2.5">{language === 'en' ? 'Plan / vendor' : 'Plan / aliado'}</th>
             <th className="px-3 py-2.5 text-right">{language === 'en' ? 'Points' : 'Puntos'}</th>
             <th className="px-3 py-2.5 text-right">{language === 'en' ? 'Amount' : 'Valor'}</th>
             <th className="px-3 py-2.5">{language === 'en' ? 'Requested' : 'Solicitada'}</th>
             <th className="px-3 py-2.5">{language === 'en' ? 'Status' : 'Estado'}</th>
-            <th className="px-3 py-2.5 text-right">{language === 'en' ? 'Actions' : 'Acciones'}</th>
+            <th className="sticky right-0 z-10 border-l border-border bg-slate-50 px-3 py-2.5 text-right">{language === 'en' ? 'Actions' : 'Acciones'}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 bg-white">
           {rows.map((item) => (
             <tr key={item.id} className="hover:bg-slate-50/70">
-              <td className="whitespace-nowrap px-3 py-2.5 font-medium text-slate-950">{item.employeeName}</td>
+              <td className="sticky left-0 z-10 border-r border-border bg-white whitespace-nowrap px-3 py-2.5 font-medium text-slate-950">{item.employeeName}</td>
               <td className="max-w-[240px] px-3 py-2.5"><div className="truncate text-slate-800">{item.title}</div><div className="truncate text-xs text-slate-500" title={item.description}>{item.type} · {item.description}</div></td>
               <td className="px-3 py-2.5"><div className="text-slate-700">{item.planName ?? '—'}</div><div className="text-xs text-slate-500">{item.vendorName ?? '—'}</div></td>
               <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">{item.pointsCost}</td>
               <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-slate-700">{item.amount != null ? formatCurrency(item.amount) : '—'}</td>
               <td className="whitespace-nowrap px-3 py-2.5 text-slate-700"><div>{formatDate(item.requestedAt, locale)}</div>{item.approvedAt ? <div className="text-xs text-slate-500">{language === 'en' ? 'Approved' : 'Aprobada'}: {formatDate(item.approvedAt, locale)}</div> : null}</td>
               <td className="px-3 py-2.5"><span className="inline-flex rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold uppercase text-slate-700">{item.status}</span></td>
-              <td className="px-3 py-2.5"><div className="flex justify-end gap-1.5"><Button size="sm" variant="outline" className="h-8 rounded-lg px-2.5" onClick={() => onEdit(item)}>{language === 'en' ? 'Edit' : 'Editar'}</Button><Button size="sm" variant="outline" className="h-8 rounded-lg px-2.5" onClick={() => onDelete(item.id)}>{language === 'en' ? 'Delete' : 'Eliminar'}</Button></div></td>
+              <td className="sticky right-0 z-10 border-l border-border bg-white px-3 py-2.5"><div className="flex justify-end gap-1.5"><Button size="sm" variant="outline" className="h-8 rounded-lg px-2.5" onClick={() => onEdit(item)}>{language === 'en' ? 'Edit' : 'Editar'}</Button><Button size="sm" variant="outline" className="h-8 rounded-lg px-2.5" onClick={() => onDelete(item.id)}>{language === 'en' ? 'Delete' : 'Eliminar'}</Button></div></td>
             </tr>
           ))}
           {!rows.length ? <tr><td colSpan={8} className="px-4 py-8 text-center text-slate-500">{language === 'en' ? 'No requests yet.' : 'No hay solicitudes todavía.'}</td></tr> : null}

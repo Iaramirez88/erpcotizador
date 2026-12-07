@@ -708,7 +708,7 @@ export default function WebsiteServicesClient() {
                   <table className="min-w-[1320px] w-full bg-white">
                   <thead className="border-b border-slate-200">
                     <tr className="text-left text-sm text-slate-500">
-                      <th className="px-4 pb-4 font-medium first:pl-2">Servicio</th>
+                      <th className="sticky left-0 z-10 border-r border-border bg-card px-4 pb-4 font-medium first:pl-2">Servicio</th>
                       <th className="px-4 pb-4 font-medium">Dominio y URL</th>
                       <th className="px-4 pb-4 font-medium">Hosting</th>
                       <th className="px-4 pb-4 font-medium">Fechas</th>
@@ -727,7 +727,7 @@ export default function WebsiteServicesClient() {
                           {expirySortOrder === 'default' ? <span className="text-[11px] text-slate-400">Normal</span> : null}
                         </button>
                       </th>
-                      <th className="px-4 pb-4 font-medium text-right last:pr-2">Acciones</th>
+                      <th className="sticky right-0 z-10 border-l border-border bg-card px-4 pb-4 font-medium text-right last:pr-2">Acciones</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -736,7 +736,7 @@ export default function WebsiteServicesClient() {
                       const showPassword = revealedPassword !== undefined
                       return (
                         <tr key={item.id} className="border-b border-slate-100 align-top last:border-0">
-                          <td className="px-4 py-5 pr-5 first:pl-2">
+                          <td className="sticky left-0 z-10 border-r border-border bg-white px-4 py-2.5 pr-5 first:pl-2">
                             <div className="min-w-[220px] space-y-1">
                               <div className="flex flex-wrap items-center gap-2">
                                 <p className="font-semibold text-slate-950">{item.nombre}</p>
@@ -749,13 +749,13 @@ export default function WebsiteServicesClient() {
                               <p className="text-sm font-medium text-slate-900">{formatCurrency(item.soldAmount || 0)}</p>
                             </div>
                           </td>
-                          <td className="px-4 py-5 pr-5 text-sm text-slate-600">
+                          <td className="px-4 py-2.5 pr-5 text-sm text-slate-600">
                             <div className="min-w-[220px] space-y-1">
                               <p><span className="font-medium text-slate-900">Dominio:</span> {item.domainName || 'Sin dominio'}</p>
                               <p className="break-all"><span className="font-medium text-slate-900">URL:</span> {item.websiteUrl ? <a href={item.websiteUrl} target="_blank" rel="noreferrer" className="text-sky-700 underline underline-offset-4">{item.websiteUrl}</a> : 'Sin URL'}</p>
                             </div>
                           </td>
-                          <td className="px-4 py-5 pr-5 text-sm text-slate-600">
+                          <td className="px-4 py-2.5 pr-5 text-sm text-slate-600">
                             <div className="min-w-[180px] space-y-1">
                               <p><span className="font-medium text-slate-900">Proveedor:</span> {item.hostedAt || 'Sin dato'}</p>
                               <p><span className="font-medium text-slate-900">Usuario:</span> {item.loginUsername || 'Sin usuario'}</p>
@@ -765,21 +765,21 @@ export default function WebsiteServicesClient() {
                               </button>
                             </div>
                           </td>
-                          <td className="px-4 py-5 pr-5 text-sm text-slate-600">
+                          <td className="px-4 py-2.5 pr-5 text-sm text-slate-600">
                             <div className="min-w-[170px] space-y-1">
                               <p><span className="font-medium text-slate-900">Alta:</span> {formatDate(item.startedAt)}</p>
                               <p><span className="font-medium text-slate-900">Dominio:</span> {formatDate(item.domainExpiresAt)}</p>
                               <p><span className="font-medium text-slate-900">Hosting:</span> {formatDate(item.hostingExpiresAt)}</p>
                             </div>
                           </td>
-                          <td className="px-4 py-5 pr-5 text-sm text-slate-600">
+                          <td className="px-4 py-2.5 pr-5 text-sm text-slate-600">
                             <div className="min-w-[190px] space-y-1">
                               <p className="font-medium text-slate-900">{item.contactName || 'Sin contacto'}</p>
                               <p>{item.contactPhone || 'Sin teléfono'}</p>
                               <p className="break-all">{item.contactEmail || 'Sin correo'}</p>
                             </div>
                           </td>
-                          <td className="px-4 py-5 pr-5 text-sm text-slate-600">
+                          <td className="px-4 py-2.5 pr-5 text-sm text-slate-600">
                             <div className="min-w-[210px] space-y-2">
                               <p className="font-medium text-slate-900">{item.customFieldsJson.length} campo(s)</p>
                               {item.customFieldsJson.length ? item.customFieldsJson.slice(0, 2).map((field) => (
@@ -790,13 +790,13 @@ export default function WebsiteServicesClient() {
                               )) : <p className="text-slate-400">Sin campos especiales</p>}
                             </div>
                           </td>
-                          <td className="px-4 py-5 pr-5 text-sm text-slate-600">
+                          <td className="px-4 py-2.5 pr-5 text-sm text-slate-600">
                             <div className="min-w-[180px] space-y-2">
                               <span className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${expiryBadgeClass(item.domainExpiry)}`}>Dominio: {expiryLabel(item.domainExpiry)}</span>
                               <span className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${expiryBadgeClass(item.hostingExpiry)}`}>Hosting: {expiryLabel(item.hostingExpiry)}</span>
                             </div>
                           </td>
-                          <td className="px-4 py-5 text-right last:pr-2">
+                          <td className="sticky right-0 z-10 border-l border-border bg-white px-4 py-2.5 text-right last:pr-2">
                             <div className="flex justify-end gap-2">
                               <Button variant="outline" size="sm" onClick={() => openEditDialog(item)}>Editar</Button>
                               <Button variant="outline" size="sm" className="text-rose-700 hover:text-rose-800" onClick={() => void deleteService(item)} disabled={deletingId === item.id}>

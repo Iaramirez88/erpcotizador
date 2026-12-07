@@ -279,30 +279,30 @@ function CampaignTable({ campaigns, loading, onEdit, onDuplicate, onDelete, onAc
 
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-      <table className="w-full text-xs">
+      <table className="w-full min-w-[760px] text-sm">
         <thead className="border-b border-slate-200 text-left text-slate-500">
           <tr>
-            <th className="px-3 py-2 font-medium">Nombre</th>
-            <th className="px-3 py-2 font-medium">Canal</th>
-            <th className="px-3 py-2 font-medium">Audiencia</th>
-            <th className="px-3 py-2 font-medium">Estado</th>
-            <th className="px-3 py-2 font-medium">Creada</th>
-            <th className="px-3 py-2 font-medium">Acciones</th>
+            <th className="sticky left-0 z-10 border-r border-border bg-card px-3 py-2.5 font-medium">Nombre</th>
+            <th className="px-3 py-2.5 font-medium">Canal</th>
+            <th className="px-3 py-2.5 font-medium">Audiencia</th>
+            <th className="px-3 py-2.5 font-medium">Estado</th>
+            <th className="px-3 py-2.5 font-medium">Creada</th>
+            <th className="sticky right-0 z-10 border-l border-border bg-card px-3 py-2.5 font-medium">Acciones</th>
           </tr>
         </thead>
         <tbody>
           {campaigns.map((c) => (
             <tr key={c.id} className="border-b border-slate-100 last:border-0">
-              <td className="px-3 py-2 font-medium text-slate-900">{c.name}</td>
-              <td className="px-3 py-2 text-slate-600">{CHANNEL_LABELS[c.channel] ?? c.channel}</td>
-              <td className="px-3 py-2 text-slate-600">{c.audience?.eligibleContacts ?? c._count?.recipients ?? 0}</td>
-              <td className="px-3 py-2">
+              <td className="sticky left-0 z-10 border-r border-border bg-white px-3 py-2.5 font-medium text-slate-900">{c.name}</td>
+              <td className="px-3 py-2.5 text-slate-600">{CHANNEL_LABELS[c.channel] ?? c.channel}</td>
+              <td className="px-3 py-2.5 text-slate-600">{c.audience?.eligibleContacts ?? c._count?.recipients ?? 0}</td>
+              <td className="px-3 py-2.5">
                 <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-medium', STATUS_STYLES[c.status] ?? '')}>
                   {STATUS_LABELS[c.status] ?? c.status}
                 </span>
               </td>
-              <td className="px-3 py-2 text-slate-500">{new Date(c.createdAt).toLocaleDateString()}</td>
-              <td className="px-3 py-2">
+              <td className="px-3 py-2.5 text-slate-500">{new Date(c.createdAt).toLocaleDateString()}</td>
+              <td className="sticky right-0 z-10 border-l border-border bg-white px-3 py-2.5">
                 <div className="flex items-center gap-0.5">
                   {c.status === 'DRAFT' || c.status === 'IN_REVIEW' ? (
                     <IconBtn title="Editar" onClick={() => onEdit(c)}><BarChart3 className="h-3.5 w-3.5" /></IconBtn>

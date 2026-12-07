@@ -223,25 +223,25 @@ export default function TerminadosPage() {
               <table className="w-full">
                 <thead className="border-b">
                   <tr className="text-left">
-                    <th className="pb-3 font-medium">Nombre</th>
+                    <th className="sticky left-0 z-10 border-r border-border bg-card pb-3 font-medium">Nombre</th>
                     <th className="pb-3 font-medium">Unidad</th>
                     <th className="pb-3 font-medium">Precio</th>
                     <th className="pb-3 font-medium">Estado</th>
-                    <th className="pb-3 font-medium text-right">Acciones</th>
+                    <th className="sticky right-0 z-10 border-l border-border bg-card pb-3 font-medium text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filtered.map((t) => (
                     <tr key={t.id} className="border-b last:border-0">
-                      <td className="py-4 font-medium">{t.nombre}</td>
-                      <td className="py-4 text-sm">{t.unidadAplicacion}</td>
-                      <td className="py-4 text-sm">{formatCurrency(t.precioUnitario || 0)}</td>
-                      <td className="py-4 text-sm">
+                      <td className="sticky left-0 z-10 border-r border-border bg-white py-2.5 font-medium">{t.nombre}</td>
+                      <td className="py-2.5 text-sm">{t.unidadAplicacion}</td>
+                      <td className="py-2.5 text-sm">{formatCurrency(t.precioUnitario || 0)}</td>
+                      <td className="py-2.5 text-sm">
                         <span className={"text-xs px-2 py-1 rounded border " + (t.activo ? "bg-green-50 text-green-700 border-green-200" : "bg-slate-50 text-slate-700 border-slate-200")}>
                           {t.activo ? "Activo" : "Inactivo"}
                         </span>
                       </td>
-                      <td className="py-4">
+                      <td className="sticky right-0 z-10 border-l border-border bg-white py-2.5">
                         <div className="flex justify-end gap-2">
                           <Button variant="outline" size="sm" onClick={() => openEdit(t)}>
                             Editar

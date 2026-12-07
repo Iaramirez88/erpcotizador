@@ -595,21 +595,21 @@ export default async function UsuariosPage({ searchParams }: PageProps) {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b">
-                        <th className="py-2 text-left">Usuario</th>
-                        <th className="py-2 text-left">Email</th>
-                        <th className="py-2 text-left">Código</th>
-                        <th className="py-2 text-left">Creada</th>
-                        <th className="py-2 text-right">Acción</th>
+                        <th className="sticky left-0 z-10 border-r border-border bg-card py-2.5 text-left">Usuario</th>
+                        <th className="py-2.5 text-left">Email</th>
+                        <th className="py-2.5 text-left">Código</th>
+                        <th className="py-2.5 text-left">Creada</th>
+                        <th className="sticky right-0 z-10 border-l border-border bg-card py-2.5 text-right">Acción</th>
                       </tr>
                     </thead>
                     <tbody>
                       {accessRequests.map((r) => (
                         <tr key={r.id} className="border-b">
-                          <td className="py-2">{r.requesterUser.name ?? '—'}</td>
-                          <td className="py-2 break-all">{r.requesterUser.email}</td>
-                          <td className="py-2 font-mono">{r.workspaceCode ?? '—'}</td>
-                          <td className="py-2">{fmtDate(r.createdAt, locale, naText)}</td>
-                          <td className="py-2">
+                          <td className="sticky left-0 z-10 border-r border-border bg-white py-2.5">{r.requesterUser.name ?? '—'}</td>
+                          <td className="py-2.5 break-all">{r.requesterUser.email}</td>
+                          <td className="py-2.5 font-mono">{r.workspaceCode ?? '—'}</td>
+                          <td className="py-2.5">{fmtDate(r.createdAt, locale, naText)}</td>
+                          <td className="sticky right-0 z-10 border-l border-border bg-white py-2.5">
                             <div className="flex items-center justify-end gap-2 flex-wrap">
                               <form action={approveAccessRequest}>
                                 <input type="hidden" name="requestId" value={r.id} />
@@ -662,20 +662,20 @@ export default async function UsuariosPage({ searchParams }: PageProps) {
                 <table className="w-full text-sm">
               <thead>
                 <tr className="border-b">
-                  <th className="py-2 text-left">{t('rbac.users.table.user')}</th>
-                  <th className="py-2 text-left">{t('rbac.users.table.email')}</th>
-                  <th className="py-2 text-left">{t('rbac.users.table.role')}</th>
-                  <th className="py-2 text-left">Sede por defecto</th>
-                  <th className="py-2 text-left">{activeSede ? `Membresía en ${activeSede.nombre}` : 'Membresía en sede'}</th>
-                  <th className="py-2 text-left">{t('rbac.users.table.created')}</th>
-                  <th className="py-2 text-left">{t('rbac.users.table.lastLogin')}</th>
-                  <th className="py-2 text-right">Acciones</th>
+                  <th className="py-2.5 text-left">{t('rbac.users.table.user')}</th>
+                  <th className="py-2.5 text-left">{t('rbac.users.table.email')}</th>
+                  <th className="py-2.5 text-left">{t('rbac.users.table.role')}</th>
+                  <th className="py-2.5 text-left">Sede por defecto</th>
+                  <th className="py-2.5 text-left">{activeSede ? `Membresía en ${activeSede.nombre}` : 'Membresía en sede'}</th>
+                  <th className="py-2.5 text-left">{t('rbac.users.table.created')}</th>
+                  <th className="py-2.5 text-left">{t('rbac.users.table.lastLogin')}</th>
+                  <th className="py-2.5 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {sortedUsers.map((u) => (
                   <tr key={u.id} className="border-b">
-                    <td className="py-2">
+                    <td className="py-2.5">
                       <div className="flex items-center gap-3">
                         <div className="relative h-8 w-8 overflow-hidden rounded-full border bg-white">
                           {u.image ? (
@@ -691,9 +691,9 @@ export default async function UsuariosPage({ searchParams }: PageProps) {
                         </div>
                       </div>
                     </td>
-                    <td className="py-2">{u.email}</td>
-                    <td className="py-2">{t(userRoleKey(u.role))}</td>
-                    <td className="py-2">
+                    <td className="py-2.5">{u.email}</td>
+                    <td className="py-2.5">{t(userRoleKey(u.role))}</td>
+                    <td className="py-2.5">
                       {u.sedeDefault ? (
                         <div className="space-y-1">
                           <div className="font-medium text-slate-900">{u.sedeDefault.nombre}</div>
@@ -703,7 +703,7 @@ export default async function UsuariosPage({ searchParams }: PageProps) {
                         <span className="text-muted-foreground">{naText}</span>
                       )}
                     </td>
-                    <td className="py-2">
+                    <td className="py-2.5">
                       {activeSede ? (
                         <div className="space-y-2">
                           {membershipByUserId[u.id] ? (
@@ -740,9 +740,9 @@ export default async function UsuariosPage({ searchParams }: PageProps) {
                         <span className="text-muted-foreground">{naText}</span>
                       )}
                     </td>
-                    <td className="py-2">{fmtDate(u.createdAt, locale, naText)}</td>
-                    <td className="py-2">{fmtDate(u.lastLoginAt, locale, naText)}</td>
-                    <td className="py-2">
+                    <td className="py-2.5">{fmtDate(u.createdAt, locale, naText)}</td>
+                    <td className="py-2.5">{fmtDate(u.lastLoginAt, locale, naText)}</td>
+                    <td className="py-2.5">
                       {activeSede ? (
                         <div className="flex items-center justify-end gap-2">
                           <UserPermissionsModal

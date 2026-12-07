@@ -793,10 +793,10 @@ export default function EscaneosPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full">
+              <table className="w-full text-sm">
                 <thead className="border-b">
                   <tr className="text-left">
-                    <th className="pb-3 font-medium w-[40px]">
+                    <th className="sticky left-0 z-10 border-r border-border bg-card pb-3 font-medium w-[40px]">
                       <input
                         type="checkbox"
                         aria-label="Seleccionar todos"
@@ -811,18 +811,18 @@ export default function EscaneosPage() {
                         }}
                       />
                     </th>
-                    <th className="pb-3 font-medium">Documento</th>
+                    <th className="sticky left-[40px] z-10 border-r border-border bg-card pb-3 font-medium">Documento</th>
                     <th className="pb-3 font-medium">Estado</th>
                     <th className="pb-3 font-medium">Captación</th>
                     <th className="pb-3 font-medium">Páginas</th>
                     <th className="pb-3 font-medium">Fecha</th>
-                    <th className="pb-3 font-medium text-right">Acciones</th>
+                    <th className="sticky right-0 z-10 border-l border-border bg-card pb-3 font-medium text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
                   {items.map((it) => (
                     <tr key={it.id} className="border-b last:border-0">
-                      <td className="py-4 align-top">
+                      <td className="sticky left-0 z-10 border-r border-border bg-white py-2.5 align-top">
                         <input
                           type="checkbox"
                           aria-label={`Seleccionar ${it.id}`}
@@ -830,7 +830,7 @@ export default function EscaneosPage() {
                           onChange={(e) => setSelectedIds((prev) => ({ ...prev, [it.id]: e.target.checked }))}
                         />
                       </td>
-                      <td className="py-4">
+                      <td className="sticky left-[40px] z-10 border-r border-border bg-white py-2.5">
                         <div>
                           <p className="font-medium">{it.tipo}</p>
                           <p className="text-sm text-muted-foreground truncate max-w-[360px]">
@@ -838,20 +838,20 @@ export default function EscaneosPage() {
                           </p>
                         </div>
                       </td>
-                      <td className="py-4">
+                      <td className="py-2.5">
                         <div className="text-sm">
                           <p className="font-medium">{it.status}</p>
                           <p className="text-muted-foreground">{it.approved ? "Aprobado" : "No aprobado"}</p>
                         </div>
                       </td>
-                      <td className="py-4">
+                      <td className="py-2.5">
                         <div className="text-sm">
                           <p className="font-medium">{Math.round(it.capturePercent)}%</p>
                         </div>
                       </td>
-                      <td className="py-4 text-sm">{it.pageCount}</td>
-                      <td className="py-4 text-sm">{new Date(it.createdAt).toLocaleString()}</td>
-                      <td className="py-4">
+                      <td className="py-2.5 text-sm">{it.pageCount}</td>
+                      <td className="py-2.5 text-sm">{new Date(it.createdAt).toLocaleString()}</td>
+                      <td className="sticky right-0 z-10 border-l border-border bg-white py-2.5">
                         <div className="flex justify-end gap-2">
                           <Button type="button" variant="outline" onClick={() => openDetails(it.id)}>
                             Ver
@@ -1221,21 +1221,21 @@ export default function EscaneosPage() {
                           <table className="min-w-full text-sm">
                             <thead>
                               <tr className="text-left text-gray-600 border-b">
-                                <th className="py-2 pr-3">Descripción</th>
-                                <th className="py-2 pr-3">Cant.</th>
-                                <th className="py-2 pr-3">Precio</th>
-                                <th className="py-2 pr-2">Importe</th>
+                                <th className="py-2.5 pr-3">Descripción</th>
+                                <th className="py-2.5 pr-3">Cant.</th>
+                                <th className="py-2.5 pr-3">Precio</th>
+                                <th className="py-2.5 pr-2">Importe</th>
                               </tr>
                             </thead>
                             <tbody>
                               {structuredItems.slice(0, 50).map((it, idx) => (
                                 <tr key={idx} className="border-b last:border-b-0">
-                                  <td className="py-2 pr-3 text-gray-900">{String(it.description ?? "") || "—"}</td>
-                                  <td className="py-2 pr-3 text-gray-700">{String(it.qty ?? "") || "—"}</td>
-                                  <td className="py-2 pr-3 text-gray-700">
+                                  <td className="py-2.5 pr-3 text-gray-900">{String(it.description ?? "") || "—"}</td>
+                                  <td className="py-2.5 pr-3 text-gray-700">{String(it.qty ?? "") || "—"}</td>
+                                  <td className="py-2.5 pr-3 text-gray-700">
                                     {it.unitPrice != null && String(it.unitPrice).trim() ? formatMoneyCop(n(it.unitPrice)) : "—"}
                                   </td>
-                                  <td className="py-2 pr-2 font-medium">{formatMoneyCop(n(it.amount))}</td>
+                                  <td className="py-2.5 pr-2 font-medium">{formatMoneyCop(n(it.amount))}</td>
                                 </tr>
                               ))}
                             </tbody>

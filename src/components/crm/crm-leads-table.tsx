@@ -81,10 +81,10 @@ export function CrmLeadsTable({
   return (
     <>
       <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm lg:block">
-        <table className="w-full min-w-[1040px] text-left text-xs">
+        <table className="w-full min-w-[1040px] text-left text-sm">
           <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="w-8 px-3 py-2.5">
+              <th className="sticky left-0 z-10 border-r border-border bg-slate-50 w-8 px-3 py-2.5">
                 <input
                   type="checkbox"
                   checked={allSelected}
@@ -93,7 +93,7 @@ export function CrmLeadsTable({
                   aria-label="Seleccionar todos"
                 />
               </th>
-              <th className="cursor-pointer px-3 py-2.5 font-semibold" onClick={() => onSortChange('nombre')}>
+              <th className="sticky left-8 z-10 border-r border-border bg-slate-50 cursor-pointer px-3 py-2.5 font-semibold" onClick={() => onSortChange('nombre')}>
                 Lead{sortIndicator('nombre')}
               </th>
               <th className="px-3 py-2.5 font-semibold">Contacto</th>
@@ -112,7 +112,7 @@ export function CrmLeadsTable({
               >
                 Última actividad{sortIndicator('lastActivityAt')}
               </th>
-              <th className="px-3 py-2.5 text-right font-semibold">Acciones</th>
+              <th className="sticky right-0 z-10 border-l border-border bg-slate-50 px-3 py-2.5 text-right font-semibold">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -124,7 +124,7 @@ export function CrmLeadsTable({
                   selectedId === lead.id ? 'bg-sky-50/60' : ''
                 )}
               >
-                <td className="px-3 py-2.5" onClick={(event) => event.stopPropagation()}>
+                <td className="sticky left-0 z-10 border-r border-border bg-white px-3 py-2.5" onClick={(event) => event.stopPropagation()}>
                   <input
                     type="checkbox"
                     checked={selectedIds.has(lead.id)}
@@ -133,7 +133,7 @@ export function CrmLeadsTable({
                     aria-label={`Seleccionar ${lead.nombre}`}
                   />
                 </td>
-                <td className="px-3 py-2.5">
+                <td className="sticky left-8 z-10 border-r border-border bg-white px-3 py-2.5">
                   <div className="font-semibold text-slate-900">{lead.nombre}</div>
                   <div className="text-[11px] text-slate-500">{lead.empresaNombre || '—'}</div>
                 </td>
@@ -173,7 +173,7 @@ export function CrmLeadsTable({
                 </td>
                 <td className="px-3 py-2.5 text-slate-600">{formatRelativeDate(lead.createdAt)}</td>
                 <td className="px-3 py-2.5 text-slate-600">{formatRelativeDate(lead.lastActivityAt)}</td>
-                <td className="px-3 py-2.5" onClick={(event) => event.stopPropagation()}>
+                <td className="sticky right-0 z-10 border-l border-border bg-white px-3 py-2.5" onClick={(event) => event.stopPropagation()}>
                   <div className="flex justify-end">
                     <RowActionsMenu label={lead.nombre}>
                       <DropdownMenuItem className="gap-2" onSelect={() => onSelect(lead)}>

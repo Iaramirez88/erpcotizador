@@ -223,20 +223,20 @@ export default function NominaAsistenciaPage() {
             <table className="w-full min-w-[1050px] border-collapse text-left text-sm">
               <thead className="bg-slate-50 text-xs font-medium text-slate-500">
                 <tr>
-                  <th className="px-3 py-2.5">{copy.labels.employee}</th>
+                  <th className="sticky left-0 z-10 border-r border-border bg-slate-50 px-3 py-2.5">{copy.labels.employee}</th>
                   <th className="px-3 py-2.5">{copy.labels.date} / {copy.labels.shift}</th>
                   <th className="px-3 py-2.5">{copy.labels.checkIn}</th>
                   <th className="px-3 py-2.5">{copy.labels.checkOut}</th>
                   <th className="px-3 py-2.5 text-right">{copy.labels.late}</th>
                   <th className="px-3 py-2.5 text-right">{copy.labels.overtime}</th>
                   <th className="px-3 py-2.5">{copy.labels.status}</th>
-                  <th className="px-3 py-2.5 text-right">{language === 'en' ? 'Actions' : 'Acciones'}</th>
+                  <th className="sticky right-0 z-10 border-l border-border bg-slate-50 px-3 py-2.5 text-right">{language === 'en' ? 'Actions' : 'Acciones'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
                 {rows.map((item) => (
                   <tr key={item.id} className="align-middle hover:bg-slate-50/70">
-                    <td className="max-w-[220px] px-3 py-2.5">
+                    <td className="sticky left-0 z-10 border-r border-border bg-white max-w-[220px] px-3 py-2.5">
                       <div className="truncate font-medium text-slate-950">{item.employeeName}</div>
                       <div className="truncate text-xs text-slate-500">{item.periodLabel}{item.leaveType ? ` · ${item.leaveType}` : ''}</div>
                       {item.notes ? <div className="truncate text-xs text-slate-400" title={item.notes}>{item.notes}</div> : null}
@@ -252,7 +252,7 @@ export default function NominaAsistenciaPage() {
                     <td className="px-3 py-2.5">
                       <span className="inline-flex rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold uppercase text-slate-700">{item.status}</span>
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td className="sticky right-0 z-10 border-l border-border bg-white px-3 py-2.5">
                       <div className="flex justify-end gap-1.5">
                         <Button size="sm" variant="outline" className="h-8 rounded-lg px-2.5" onClick={() => openEdit(item)}>{copy.actions.edit}</Button>
                         <Button size="sm" variant="outline" className="h-8 rounded-lg px-2.5" onClick={() => void handleDelete(item.id)}>{copy.actions.remove}</Button>
