@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { DataViewToggle } from "@/components/dashboard/data-view-toggle"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ErpPageHero } from "@/components/dashboard/erp-page-chrome"
 import { useCurrentUserAccess } from '@/hooks/use-current-user-access'
 import { useDataViewMode } from '@/hooks/use-data-view-mode'
@@ -40,8 +41,17 @@ interface Cliente {
   direccion?: string | null
   ciudad?: string | null
   departamento?: string | null
+  pais?: string | null
+  nombreEmpresa: string
+  fotoUrl: string
+  etapaFunnel?: string | null
+  instagram?: string | null
+  facebook?: string | null
+  messenger?: string | null
+  origen?: string | null
   createdAt: string
   segmento?: "POTENCIAL" | "OCASIONAL" | "FRECUENTE"
+  segmentos?: Array<{ id: string; nombre: string; color?: string | null }>
   ultimaActividadAt?: string | null
   sede?: {
     id: string
@@ -56,6 +66,16 @@ interface Cliente {
     cotizaciones: number
     ordenes?: number
   }
+}
+
+interface Segmento {
+  id: string
+  nombre: string
+  descripcion?: string | null
+  color?: string | null
+  clientesCount?: number
+  createdAt?: string
+  updatedAt?: string
 }
 
 interface Sede {
@@ -85,6 +105,45 @@ function fmtMoney(value: number | null | undefined, locale: string) {
   } catch {
     return String(n)
   }
+}
+
+const FUNNEL_STAGES = [
+  "PROSPECTO",
+  "CONTACTO",
+  "CALIFICADO",
+  "PROPUESTA",
+  "NEGOCIACION",
+  "GANADO",
+  "PERDIDO",
+] as const
+
+function getInitials(nombre: string): string {
+  const parts = (nombre || "").trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return "?"
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+}
+
+function ClienteAvatar({ nombre, fotoUrl, size = 40 }: { nombre: string; fotoUrl?: string | null; size?: number }) {
+  if (fotoUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={fotoUrl}
+        alt={nombre}
+        style={{ width: size, height: size }}
+        className="shrink-0 rounded-full object-cover ring-1 ring-slate-200"
+      />
+    )
+  }
+  return (
+    <div
+      style={{ width: size, height: size }}
+      className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-slate-600 to-slate-900 font-semibold text-white ring-1 ring-slate-200"
+    >
+      <span style={{ fontSize: Math.max(10, size * 0.34) }}>{getInitials(nombre)}</span>
+    </div>
+  )
 }
 
 export default function ClientesPage() {
@@ -118,6 +177,13 @@ export default function ClientesPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [openingChatClienteId, setOpeningChatClienteId] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState<"lista" | "segmentos">("lista")
+  const [segmentos, setSegmentos] = useState<Segmento[]>([])
+  const [isSegmentosLoading, setIsSegmentosLoading] = useState(false)
+  const [isSegmentoModalOpen, setIsSegmentoModalOpen] = useState(false)
+  const [editingSegmento, setEditingSegmento] = useState<Segmento | null>(null)
+  const [isSegmentoSubmitting, setIsSegmentoSubmitting] = useState(false)
+  const [segmentoForm, setSegmentoForm] = useState({ nombre: "", descripcion: "", color: "#64748b" })
   
   const [formData, setFormData] = useState({
     nombre: "",
@@ -129,7 +195,16 @@ export default function ClientesPage() {
     direccion: "",
     ciudad: "",
     departamento: "",
+    pais: "",
+    nombreEmpresa: "",
+    fotoUrl: "",
+    etapaFunnel: "",
+    instagram: "",
+    facebook: "",
+    messenger: "",
+    origen: "",
     segmento: "" as "" | ClienteSegmento,
+    segmentos: [] as string[],
   })
 
   // Cargar clientes
@@ -193,6 +268,24 @@ export default function ClientesPage() {
     fetchSedes()
   }, [canFilterBySede, sedeFiltro])
 
+  const fetchSegmentos = async () => {
+    setIsSegmentosLoading(true)
+    try {
+      const response = await fetch('/api/clientes/segmentos')
+      const data = await response.json()
+      if (data.success) setSegmentos(data.data)
+    } catch (error) {
+      console.error('Error al cargar segmentos:', error)
+    } finally {
+      setIsSegmentosLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchSegmentos()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsSubmitting(true)
@@ -241,7 +334,16 @@ export default function ClientesPage() {
       direccion: cliente.direccion || "",
       ciudad: cliente.ciudad || "",
       departamento: cliente.departamento || "",
+      pais: cliente.pais || "",
+      nombreEmpresa: cliente.nombreEmpresa || "",
+      fotoUrl: cliente.fotoUrl || "",
+      etapaFunnel: cliente.etapaFunnel || "",
+      instagram: cliente.instagram || "",
+      facebook: cliente.facebook || "",
+      messenger: cliente.messenger || "",
+      origen: cliente.origen || "",
       segmento: (cliente.segmento || "") as "" | ClienteSegmento,
+      segmentos: (cliente.segmentos || []).map((s) => s.id),
     })
     setIsModalOpen(true)
   }
@@ -282,13 +384,84 @@ export default function ClientesPage() {
       direccion: "",
       ciudad: "",
       departamento: "",
+      pais: "",
+      nombreEmpresa: "",
+      fotoUrl: "",
+      etapaFunnel: "",
+      instagram: "",
+      facebook: "",
+      messenger: "",
+      origen: "",
       segmento: "" as "" | ClienteSegmento,
+      segmentos: [] as string[],
     })
   }
 
   const openNewClienteModal = () => {
     resetForm()
     setIsModalOpen(true)
+  }
+
+  const openNewSegmentoModal = () => {
+    setEditingSegmento(null)
+    setSegmentoForm({ nombre: "", descripcion: "", color: "#64748b" })
+    setIsSegmentoModalOpen(true)
+  }
+
+  const handleEditSegmento = (segmento: Segmento) => {
+    setEditingSegmento(segmento)
+    setSegmentoForm({
+      nombre: segmento.nombre,
+      descripcion: segmento.descripcion || "",
+      color: segmento.color || "#64748b",
+    })
+    setIsSegmentoModalOpen(true)
+  }
+
+  const handleSubmitSegmento = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsSegmentoSubmitting(true)
+    try {
+      const url = editingSegmento
+        ? `/api/clientes/segmentos/${editingSegmento.id}`
+        : '/api/clientes/segmentos'
+      const method = editingSegmento ? 'PUT' : 'POST'
+      const response = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(segmentoForm),
+      })
+      const data = await response.json()
+      if (data.success) {
+        setIsSegmentoModalOpen(false)
+        await fetchSegmentos()
+        await fetchClientes()
+      } else {
+        alert(data.error || t('customers.segments.errors.saveFailed'))
+      }
+    } catch (error) {
+      console.error('Error:', error)
+      alert(t('customers.segments.errors.saveFailed'))
+    } finally {
+      setIsSegmentoSubmitting(false)
+    }
+  }
+
+  const handleDeleteSegmento = async (id: string) => {
+    if (!confirm(t('customers.segments.confirm.delete'))) return
+    try {
+      const response = await fetch(`/api/clientes/segmentos/${id}`, { method: 'DELETE' })
+      const data = await response.json()
+      if (data.success) {
+        await fetchSegmentos()
+        await fetchClientes()
+      } else {
+        alert(data.error || t('customers.segments.errors.deleteFailed'))
+      }
+    } catch (error) {
+      console.error('Error:', error)
+      alert(t('customers.segments.errors.deleteFailed'))
+    }
   }
 
   const resolveWhatsAppNumber = (cliente: Cliente) => (cliente.celular || cliente.telefono || '').trim()
@@ -576,6 +749,13 @@ export default function ClientesPage() {
         </DialogContent>
       </Dialog>
 
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "lista" | "segmentos")} className="space-y-4">
+        <TabsList className="h-auto w-full flex-wrap justify-start rounded-2xl bg-slate-100 p-1">
+          <TabsTrigger value="lista" className="rounded-xl">{t('customers.tabs.list')}</TabsTrigger>
+          <TabsTrigger value="segmentos" className="rounded-xl">{t('customers.tabs.segments')}</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="lista" className="space-y-6">
       <div className={filtersOpen ? "grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]" : "grid grid-cols-1 gap-6"}>
         {/* Lista (primero) */}
         <Card className="min-w-0">
@@ -622,10 +802,18 @@ export default function ClientesPage() {
                   <Card key={cliente.id} className="overflow-hidden rounded-2xl border bg-white shadow-sm">
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="font-semibold text-foreground">{cliente.nombre}</p>
-                          <p className="mt-1 text-sm text-muted-foreground">{cliente.email || t('customers.noEmail')}</p>
-                          <p className="mt-1 text-xs text-muted-foreground">{cliente.tipoDocumento} · {cliente.documento}</p>
+                        <div className="flex items-start gap-3 min-w-0">
+                          <ClienteAvatar nombre={cliente.nombre} fotoUrl={cliente.fotoUrl} size={40} />
+                          <div className="min-w-0">
+                            <p className="font-semibold text-foreground">{cliente.nombre}</p>
+                            <p className="mt-1 text-sm text-muted-foreground">{cliente.email || t('customers.noEmail')}</p>
+                            {(cliente.nombreEmpresa || cliente.pais) ? (
+                              <p className="mt-0.5 text-xs text-slate-500">
+                                {[cliente.nombreEmpresa, cliente.pais].filter(Boolean).join(' · ')}
+                              </p>
+                            ) : null}
+                            <p className="mt-1 text-xs text-muted-foreground">{cliente.tipoDocumento} · {cliente.documento}</p>
+                          </div>
                         </div>
                         {canManageClientes ? <RowActionsMenu label={cliente.nombre}>
                           <DropdownMenuItem
@@ -681,6 +869,15 @@ export default function ClientesPage() {
                       </div>
 
                       <div className="mt-4 flex flex-wrap gap-2 text-xs">
+                        {cliente.segmentos?.length ? cliente.segmentos.map((s) => (
+                          <span
+                            key={s.id}
+                            className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-medium"
+                            style={{ borderColor: s.color || '#94a3b8', color: s.color || '#475569' }}
+                          >
+                            {s.nombre}
+                          </span>
+                        )) : null}
                         <Button
                           variant="outline"
                           size="sm"
@@ -709,7 +906,7 @@ export default function ClientesPage() {
                 <table className="min-w-[1400px] w-full">
                   <thead className="border-b">
                     <tr className="text-left">
-                      <th className="pb-3 font-medium">{t('customers.columns.name')}</th>
+                      <th className="sticky left-0 z-10 border-r border-border bg-card pb-3 font-medium">{t('customers.columns.name')}</th>
                       <th className="pb-3 font-medium">{t('customers.columns.document')}</th>
                       <th className="pb-3 font-medium">{t('customers.columns.site')}</th>
                       <th className="pb-3 font-medium">{t('customers.columns.segment')}</th>
@@ -721,16 +918,29 @@ export default function ClientesPage() {
                       <th className="pb-3 font-medium text-right">{t('customers.columns.billed')}</th>
                       <th className="pb-3 font-medium text-right">{t('customers.columns.costApprox')}</th>
                       <th className="pb-3 font-medium">{t('customers.columns.lastActivity')}</th>
-                      <th className="pb-3 font-medium text-right">{t('customers.columns.actions')}</th>
+                      <th className="sticky right-0 z-10 border-l border-border bg-card pb-3 font-medium text-right">{t('customers.columns.actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {clientes.map((cliente) => (
                       <tr key={cliente.id} className="border-b last:border-0">
-                        <td className="py-4">
-                          <div>
-                            <p className="font-medium">{cliente.nombre}</p>
-                            <p className="text-sm text-muted-foreground">{cliente.email || t('customers.noEmail')}</p>
+                        <td className="sticky left-0 z-10 border-r border-border bg-card py-4">
+                          <div className="flex items-center gap-3">
+                            <ClienteAvatar nombre={cliente.nombre} fotoUrl={cliente.fotoUrl} size={36} />
+                            <div className="min-w-0">
+                              <p className="font-medium">{cliente.nombre}</p>
+                              <p className="text-sm text-muted-foreground">{cliente.email || t('customers.noEmail')}</p>
+                              {(cliente.nombreEmpresa || cliente.pais) ? (
+                                <p className="text-xs text-slate-500">{[cliente.nombreEmpresa, cliente.pais].filter(Boolean).join(' · ')}</p>
+                              ) : null}
+                              {cliente.segmentos?.length ? (
+                                <div className="mt-1 flex flex-wrap gap-1">
+                                  {cliente.segmentos.map((s) => (
+                                    <span key={s.id} className="rounded-full border px-2 py-0.5 text-[11px] font-medium" style={{ borderColor: s.color || '#94a3b8', color: s.color || '#475569' }}>{s.nombre}</span>
+                                  ))}
+                                </div>
+                              ) : null}
+                            </div>
                           </div>
                         </td>
                         <td className="py-4">
@@ -774,7 +984,7 @@ export default function ClientesPage() {
                         <td className="py-4 text-sm text-right">{fmtMoney(cliente.invoiceTotal, locale)}</td>
                         <td className="py-4 text-sm text-right">{fmtMoney(cliente.invoiceCost, locale)}</td>
                         <td className="py-4 text-sm">{fmtDate(cliente.ultimaActividadAt, locale, naText)}</td>
-                        <td className="py-4">
+                        <td className="sticky right-0 z-10 border-l border-border bg-card py-4">
                           {canManageClientes ? <RowActionsMenu label={cliente.nombre}>
                             <DropdownMenuItem
                               disabled={!resolveWhatsAppNumber(cliente) || openingChatClienteId === cliente.id}
@@ -964,6 +1174,82 @@ export default function ClientesPage() {
         </Card>
         ) : null}
       </div>
+        </TabsContent>
+
+        <TabsContent value="segmentos" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <CardTitle>{t('customers.segments.title')}</CardTitle>
+                  <CardDescription>{t('customers.segments.subtitle')}</CardDescription>
+                </div>
+                {canManageClientes ? (
+                  <Button onClick={openNewSegmentoModal}>
+                    <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                    </svg>
+                    {t('customers.segments.new')}
+                  </Button>
+                ) : null}
+              </div>
+            </CardHeader>
+            <CardContent>
+              {isSegmentosLoading ? (
+                <div className="text-center py-8">
+                  <p className="text-muted-foreground">{t('common.loading')}</p>
+                </div>
+              ) : segmentos.length === 0 ? (
+                <div className="text-center py-8">
+                  <p className="text-muted-foreground">{t('customers.segments.empty')}</p>
+                  {canManageClientes ? (
+                    <Button onClick={openNewSegmentoModal} className="mt-4">
+                      {t('customers.segments.createFirst')}
+                    </Button>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                  {segmentos.map((segmento) => (
+                    <div key={segmento.id} className="rounded-2xl border bg-white p-4 shadow-sm">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="h-3.5 w-3.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: segmento.color || '#64748b' }}
+                          />
+                          <p className="truncate font-semibold text-foreground">{segmento.nombre}</p>
+                        </div>
+                        {canManageClientes ? (
+                          <div className="flex shrink-0 items-center gap-1">
+                            <Button variant="ghost" size="sm" onClick={() => handleEditSegmento(segmento)}>
+                              {t('common.edit')}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-red-600 hover:text-red-700"
+                              onClick={() => handleDeleteSegmento(segmento.id)}
+                            >
+                              {t('common.delete')}
+                            </Button>
+                          </div>
+                        ) : null}
+                      </div>
+                      {segmento.descripcion ? (
+                        <p className="mt-2 text-sm text-muted-foreground">{segmento.descripcion}</p>
+                      ) : null}
+                      <p className="mt-2 text-xs font-medium text-slate-500">
+                        {t('customers.segments.clientsCount', { count: String(segmento.clientesCount || 0) })}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       {/* Modal de crear/editar */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
@@ -1111,6 +1397,138 @@ export default function ClientesPage() {
                   placeholder={t('customers.form.statePlaceholder')}
                 />
               </div>
+
+              {/* Foto / avatar */}
+              <div className="col-span-2">
+                <Label htmlFor="fotoUrl">{t('customers.form.photo')}</Label>
+                <Input
+                  id="fotoUrl"
+                  value={formData.fotoUrl}
+                  onChange={(e) => setFormData({ ...formData, fotoUrl: e.target.value })}
+                  placeholder={t('customers.form.photoPlaceholder')}
+                />
+                <p className="mt-1 text-xs text-muted-foreground">{t('customers.form.photoHelp')}</p>
+              </div>
+
+              {/* País */}
+              <div>
+                <Label htmlFor="pais">{t('customers.form.country')}</Label>
+                <Input
+                  id="pais"
+                  value={formData.pais}
+                  onChange={(e) => setFormData({ ...formData, pais: e.target.value })}
+                  placeholder={t('customers.form.countryPlaceholder')}
+                />
+              </div>
+
+              {/* Empresa */}
+              <div>
+                <Label htmlFor="nombreEmpresa">{t('customers.form.company')} *</Label>
+                <Input
+                  id="nombreEmpresa"
+                  value={formData.nombreEmpresa}
+                  onChange={(e) => setFormData({ ...formData, nombreEmpresa: e.target.value })}
+                  required
+                  placeholder={t('customers.form.companyPlaceholder')}
+                />
+              </div>
+
+              {/* Etapa de funnel */}
+              <div className="col-span-2">
+                <Label htmlFor="etapaFunnel">{t('customers.form.funnelStage')}</Label>
+                <select
+                  id="etapaFunnel"
+                  value={formData.etapaFunnel}
+                  onChange={(e) => setFormData({ ...formData, etapaFunnel: e.target.value })}
+                  className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
+                >
+                  <option value="">{t('customers.form.funnelStageEmpty')}</option>
+                  {FUNNEL_STAGES.map((stage) => (
+                    <option key={stage} value={stage}>{t(`customers.funnel.${stage}`)}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Instagram */}
+              <div>
+                <Label htmlFor="instagram">Instagram</Label>
+                <Input
+                  id="instagram"
+                  value={formData.instagram}
+                  onChange={(e) => setFormData({ ...formData, instagram: e.target.value })}
+                  placeholder="@usuario"
+                />
+              </div>
+
+              {/* Facebook */}
+              <div>
+                <Label htmlFor="facebook">Facebook</Label>
+                <Input
+                  id="facebook"
+                  value={formData.facebook}
+                  onChange={(e) => setFormData({ ...formData, facebook: e.target.value })}
+                  placeholder="facebook.com/usuario"
+                />
+              </div>
+
+              {/* Messenger */}
+              <div>
+                <Label htmlFor="messenger">Messenger</Label>
+                <Input
+                  id="messenger"
+                  value={formData.messenger}
+                  onChange={(e) => setFormData({ ...formData, messenger: e.target.value })}
+                  placeholder="m.me/usuario"
+                />
+              </div>
+
+              {/* Origen */}
+              <div>
+                <Label htmlFor="origen">{t('customers.form.origin')}</Label>
+                <Input
+                  id="origen"
+                  value={formData.origen}
+                  onChange={(e) => setFormData({ ...formData, origen: e.target.value })}
+                  placeholder={t('customers.form.originPlaceholder')}
+                />
+              </div>
+
+              {/* Segmentos (grupos) */}
+              <div className="col-span-2">
+                <Label>{t('customers.form.segments')}</Label>
+                {segmentos.length > 0 ? (
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    {segmentos.map((segmento) => {
+                      const checked = formData.segmentos.includes(segmento.id)
+                      return (
+                        <label
+                          key={segmento.id}
+                          className="inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm"
+                          style={{
+                            borderColor: checked ? (segmento.color || '#64748b') : '#e2e8f0',
+                            backgroundColor: checked ? '#f1f5f9' : 'transparent',
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            className="h-3.5 w-3.5 rounded"
+                            checked={checked}
+                            onChange={() => {
+                              const next = checked
+                                ? formData.segmentos.filter((id) => id !== segmento.id)
+                                : [...formData.segmentos, segmento.id]
+                              setFormData({ ...formData, segmentos: next })
+                            }}
+                          />
+                          <span style={{ color: segmento.color || '#475569' }}>{segmento.nombre}</span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <p className="mt-1 text-xs text-muted-foreground">{t('customers.segments.formEmpty')}</p>
+                )}
+              </div>
             </div>
 
             <DialogFooter>
@@ -1132,6 +1550,77 @@ export default function ClientesPage() {
                     ? t('customers.actions.update')
                     : t('customers.actions.create')
                 }
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de crear/editar segmento */}
+      <Dialog open={isSegmentoModalOpen} onOpenChange={setIsSegmentoModalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {editingSegmento ? t('customers.segments.editTitle') : t('customers.segments.newTitle')}
+            </DialogTitle>
+            <DialogDescription>{t('customers.segments.modalDescription')}</DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmitSegmento} className="space-y-4">
+            <div className="space-y-1">
+              <Label htmlFor="segmentoNombre">{t('customers.segments.name')} *</Label>
+              <Input
+                id="segmentoNombre"
+                value={segmentoForm.nombre}
+                onChange={(e) => setSegmentoForm({ ...segmentoForm, nombre: e.target.value })}
+                required
+                placeholder={t('customers.segments.namePlaceholder')}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="segmentoDescripcion">{t('customers.segments.description')}</Label>
+              <Input
+                id="segmentoDescripcion"
+                value={segmentoForm.descripcion}
+                onChange={(e) => setSegmentoForm({ ...segmentoForm, descripcion: e.target.value })}
+                placeholder={t('customers.segments.descriptionPlaceholder')}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="segmentoColor">{t('customers.segments.color')}</Label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="segmentoColor"
+                  type="color"
+                  value={segmentoForm.color}
+                  onChange={(e) => setSegmentoForm({ ...segmentoForm, color: e.target.value })}
+                  className="h-9 w-12 cursor-pointer rounded border bg-transparent p-1"
+                />
+                <Input
+                  value={segmentoForm.color}
+                  onChange={(e) => setSegmentoForm({ ...segmentoForm, color: e.target.value })}
+                  className="font-mono"
+                />
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsSegmentoModalOpen(false)}
+                disabled={isSegmentoSubmitting}
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button type="submit" disabled={isSegmentoSubmitting}>
+                {isSegmentoSubmitting
+                  ? t('common.saving')
+                  : editingSegmento
+                    ? t('customers.actions.update')
+                    : t('customers.actions.create')}
               </Button>
             </DialogFooter>
           </form>

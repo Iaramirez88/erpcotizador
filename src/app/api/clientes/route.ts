@@ -87,6 +87,17 @@ function parseNumberParam(searchParams: URLSearchParams, key: string): number | 
   return Number.isFinite(n) ? n : null
 }
 
+function normalizeIdList(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return Array.from(
+    new Set(
+      value
+        .map((item) => String(item ?? '').trim())
+        .filter((item) => item.length > 0)
+    )
+  )
+}
+
 // GET - Listar todos los clientes
 export async function GET(request: Request) {
   try {
@@ -150,6 +161,10 @@ export async function GET(request: Request) {
               { nombre: { contains: search, mode: 'insensitive' as const } },
               { documento: { contains: search, mode: 'insensitive' as const } },
               { email: { contains: search, mode: 'insensitive' as const } },
+              { telefono: { contains: search, mode: 'insensitive' as const } },
+              { celular: { contains: search, mode: 'insensitive' as const } },
+              { nombreEmpresa: { contains: search, mode: 'insensitive' as const } },
+              { pais: { contains: search, mode: 'insensitive' as const } },
             ],
           }
         : {}),
@@ -163,6 +178,11 @@ export async function GET(request: Request) {
       },
       include: {
         sede: { select: { id: true, nombre: true } },
+        segmentos: {
+          include: {
+            segmento: { select: { id: true, nombre: true, color: true } },
+          },
+        },
         _count: {
           select: {
             cotizaciones: true,
@@ -287,6 +307,11 @@ export async function GET(request: Request) {
         return {
           ...c,
           segmento: segmentoFinal,
+          segmentos: (c.segmentos ?? []).map((rel) => ({
+            id: rel.segmento.id,
+            nombre: rel.segmento.nombre,
+            color: rel.segmento.color,
+          })),
           ultimaActividadAt,
           cotizacionesRangeCount: cotAgg.count,
           cotizacionesRangeTotal: cotAgg.total,
@@ -352,9 +377,19 @@ export async function POST(request: Request) {
       ciudad,
       departamento,
       segmento,
+      pais,
+      nombreEmpresa,
+      fotoUrl,
+      etapaFunnel,
+      instagram,
+      facebook,
+      messenger,
+      origen,
+      segmentos,
     } = body
 
     const segmentoManual = normalizeSegmento(segmento)
+    const segmentoIds = normalizeIdList(segmentos)
 
     // Validar campos requeridos
     if (!nombre || !tipoDocumento || !documento) {
@@ -376,6 +411,18 @@ export async function POST(request: Request) {
       )
     }
 
+    // Validar que los segmentos indicados pertenezcan a la empresa.
+    let segmentosCreate:
+      | { create: Array<{ segmentoId: string }> }
+      | undefined = undefined
+    if (segmentoIds.length > 0) {
+      const validos = await prisma.segmento.findMany({
+        where: { id: { in: segmentoIds }, empresaId },
+        select: { id: true },
+      })
+      segmentosCreate = { create: validos.map((s) => ({ segmentoId: s.id })) }
+    }
+
     // Crear cliente
     const cliente = await prisma.cliente.create({
       data: {
@@ -388,7 +435,16 @@ export async function POST(request: Request) {
         direccion,
         ciudad,
         departamento,
+        pais,
+        nombreEmpresa,
+        fotoUrl,
+        etapaFunnel,
+        instagram,
+        facebook,
+        messenger,
+        origen,
         ...(segmentoManual ? { segmento: segmentoManual } : {}),
+        ...(segmentosCreate ? { segmentos: segmentosCreate } : {}),
         empresaId,
         sedeId: access.sedeId,
       }

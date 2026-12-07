@@ -26,6 +26,17 @@ function computeSegment(opts: { cotizaciones: number; ordenes: number }): Client
   return "OCASIONAL"
 }
 
+function normalizeIdList(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return Array.from(
+    new Set(
+      value
+        .map((item) => String(item ?? '').trim())
+        .filter((item) => item.length > 0)
+    )
+  )
+}
+
 interface RouteContext {
   params: Promise<{
     id: string
@@ -54,6 +65,11 @@ export async function GET(
       where: { id, empresaId },
       include: {
         sede: { select: { id: true, nombre: true } },
+        segmentos: {
+          include: {
+            segmento: { select: { id: true, nombre: true, color: true } },
+          },
+        },
         cotizaciones: {
           orderBy: {
             fecha: 'desc'
@@ -112,6 +128,11 @@ export async function GET(
       data: {
         ...cliente,
         segmento: segmentoFinal,
+        segmentos: (cliente.segmentos ?? []).map((rel) => ({
+          id: rel.segmento.id,
+          nombre: rel.segmento.nombre,
+          color: rel.segmento.color,
+        })),
         invoiceCount,
         invoiceTotal,
         invoiceCost,
@@ -149,6 +170,9 @@ export async function PUT(
     const hasSegmento = Object.prototype.hasOwnProperty.call(body, "segmento")
     const segmentoManual = hasSegmento ? normalizeSegmento(body.segmento) : null
 
+    const hasSegmentos = Object.prototype.hasOwnProperty.call(body, "segmentos")
+    const segmentoIds = hasSegmentos ? normalizeIdList(body.segmentos) : null
+
     // Verificar si el cliente existe
     const clienteExistente = await prisma.cliente.findFirst({
       where: { id, empresaId }
@@ -175,6 +199,23 @@ export async function PUT(
       }
     }
 
+    // Resolver segmentos a reemplazar (solo si vienen en el body).
+    let segmentosUpdate:
+      | { deleteMany: Record<string, never>; create: Array<{ segmentoId: string }> }
+      | undefined = undefined
+    if (segmentoIds !== null) {
+      const validos = segmentoIds.length
+        ? await prisma.segmento.findMany({
+            where: { id: { in: segmentoIds }, empresaId },
+            select: { id: true },
+          })
+        : []
+      segmentosUpdate = {
+        deleteMany: {},
+        create: validos.map((s) => ({ segmentoId: s.id })),
+      }
+    }
+
     // Actualizar cliente
     const cliente = await prisma.cliente.update({
       where: { id },
@@ -188,7 +229,16 @@ export async function PUT(
         direccion: body.direccion,
         ciudad: body.ciudad,
         departamento: body.departamento,
+        pais: body.pais,
+        nombreEmpresa: body.nombreEmpresa,
+        fotoUrl: body.fotoUrl,
+        etapaFunnel: body.etapaFunnel,
+        instagram: body.instagram,
+        facebook: body.facebook,
+        messenger: body.messenger,
+        origen: body.origen,
         ...(hasSegmento ? { segmento: segmentoManual } : {}),
+        ...(segmentosUpdate ? { segmentos: segmentosUpdate } : {}),
       }
     })
 

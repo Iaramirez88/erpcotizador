@@ -5035,6 +5035,25 @@ model Cliente {
   ciudad        String?
   departamento  String?
 
+  // Datos de perfil ampliado.
+  // "nombreEmpresa" es el nombre comercial del cliente/contacto (no el workspace).
+  // La empresa y la foto siempre están presentes: fotoUrl vacío = sin foto → iniciales.
+  pais          String?
+  nombreEmpresa String  @default("")
+  fotoUrl       String  @default("")
+
+  // Etapa del embudo comercial (opcional). Se guarda como texto para admitir
+  // etapas personalizadas por empresa sin acoplar la tabla a un enum.
+  etapaFunnel String?
+
+  // Canales de redes sociales (opcionales).
+  instagram   String?
+  facebook    String?
+  messenger   String?
+
+  // Origen del contacto (formulario web, referido, red social, etc.).
+  origen      String?
+
   // Segmento definido manualmente (opcional). Si es null, puede calcularse en la API.
   segmento ClienteSegmento?
 
@@ -5048,6 +5067,7 @@ model Cliente {
   cotizaciones Cotizacion[]
   ordenes      OrdenTrabajo[]
   posInvoices  PosInvoice[]
+  segmentos    SegmentoCliente[]
   crmConvertedLeads CrmLead[] @relation("CrmLeadConvertedCliente")
   crmContacts       CrmContact[] @relation("CrmContactCliente")
   crmOpportunities  CrmOpportunity[] @relation("CrmOpportunityCliente")
@@ -5067,6 +5087,39 @@ model Cliente {
   @@index([sedeId])
 
   @@map("clientes")
+}
+
+// Segmento / grupo de clientes creado por el usuario (p. ej. "VIP", "Mayoristas").
+// El scope es por empresa; la API valida que siempre se consulte dentro de la empresa.
+model Segmento {
+  id          String  @id @default(cuid())
+  nombre      String
+  descripcion String?
+  color       String?
+
+  empresaId String
+
+  clientes  SegmentoCliente[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([empresaId, nombre])
+  @@index([empresaId])
+  @@map("segmentos")
+}
+
+model SegmentoCliente {
+  clienteId  String
+  segmentoId String
+
+  cliente  Cliente  @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  segmento Segmento @relation(fields: [segmentoId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@id([clienteId, segmentoId])
+  @@index([segmentoId])
+  @@map("segmento_clientes")
 }
 
 model HelpTicketSequence {
