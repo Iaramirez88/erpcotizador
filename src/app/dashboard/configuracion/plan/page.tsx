@@ -157,21 +157,21 @@ const PLAN_COMPARISON: ComparisonFeature[] = [
   },
   {
     label: 'Sedes',
-    availability: { CRM: '1', BASIC: '1', MEDIO: '3', INTERMEDIO: '6', FULL: 'Ilimitadas' },
+    availability: { CRM: '1', BASIC: '1', MEDIO: '2', INTERMEDIO: '5', FULL: 'Ilimitadas' },
   },
   {
     label: 'Usuarios',
-    availability: { CRM: '3', BASIC: '2', MEDIO: '5', INTERMEDIO: '10', FULL: 'Ilimitados' },
+    availability: { CRM: '3', BASIC: '2', MEDIO: '5', INTERMEDIO: '12', FULL: 'Ilimitados' },
   },
 ]
 
 const USER_PLAN_ORDER: PlanTier[] = ['BASIC', 'MEDIO', 'INTERMEDIO', 'FULL']
 
 const USER_PLAN_PROGRESSIVE_COPY: Partial<Record<PlanTier, string>> = {
-  BASIC: 'Base operativa para empezar con ventas, cotizaciones y control inicial.',
-  MEDIO: 'Todo lo Basico mas inventario, POS, compras y mayor capacidad operativa.',
-  INTERMEDIO: 'Todo lo Medio mas facturacion, reportes amplios y una operacion mas robusta.',
-  FULL: 'Todo lo Intermedio mas gestion total, escalabilidad y cobertura sin limites.',
+  BASIC: 'Organiza y controla tu empresa desde un solo lugar.',
+  MEDIO: 'Conecta tus equipos, automatiza procesos y multiplica tus oportunidades comerciales.',
+  INTERMEDIO: 'Integra toda tu operación y gestiona tu empresa a gran escala.',
+  FULL: 'Sin límites. Todas las funcionalidades habilitadas bajo acuerdo directo.',
 }
 
 function cleanPlanGroupTitle(value: string) {
@@ -277,6 +277,7 @@ export default function PlanPage() {
   const searchParams = useSearchParams()
   const blockedModule = searchParams?.get('blockedModule') ?? null
   const purchaseMode = searchParams?.get('purchaseMode') === 'ADDON' ? 'ADDON' : 'PLAN'
+  const requestedTier = searchParams?.get('plan') ?? null
 
   const [isSuperAdmin, setIsSuperAdmin] = useState(false)
 
@@ -816,6 +817,7 @@ export default function PlanPage() {
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
               {userVisiblePlans.map((p) => {
                 const isCurrent = current?.tier === p.tier
+                const isRequested = requestedTier === p.tier && !isCurrent
                 const displayPrice = getCatalogPrice(p, cycle)
                 const disablePay = isPaying || (isCurrent && empresa?.billingCycle === cycle && !!empresa?.planValidUntil)
                 const details = {
@@ -831,7 +833,7 @@ export default function PlanPage() {
                     key={p.tier}
                     className={cn(
                       'relative overflow-hidden rounded-[28px] border shadow-[0_22px_70px_-46px_rgba(15,23,42,0.42)]',
-                      isCurrent ? 'border-sky-300 bg-[linear-gradient(180deg,#eff6ff_0%,#ffffff_38%,#f8fafc_100%)]' : 'border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)]'
+                      isCurrent ? 'border-sky-300 bg-[linear-gradient(180deg,#eff6ff_0%,#ffffff_38%,#f8fafc_100%)]' : isRequested ? 'border-lime-400 ring-2 ring-lime-300 bg-[linear-gradient(180deg,#f7fee7_0%,#ffffff_40%,#f8fafc_100%)]' : 'border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)]'
                     )}
                   >
                     <CardHeader className="space-y-4 pb-4">
@@ -840,7 +842,7 @@ export default function PlanPage() {
                           <CardTitle className="text-[30px] leading-none text-slate-950">{p.nombre}</CardTitle>
                           <CardDescription className="mt-2 text-sm leading-6 text-slate-600">{USER_PLAN_PROGRESSIVE_COPY[p.tier] ?? p.descripcion}</CardDescription>
                         </div>
-                        {isCurrent ? <span className="rounded-full bg-sky-600 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-white">Actual</span> : null}
+                        {isCurrent ? <span className="rounded-full bg-sky-600 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-white">Actual</span> : isRequested ? <span className="rounded-full bg-lime-500 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-950">Seleccionado</span> : null}
                       </div>
 
                       <div>

@@ -1,7 +1,13 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { CSSProperties } from "react"
+import {
+  CAPACITY_ROWS,
+  SHARED_PLAN_INCLUDES,
+  formatCapacityValue,
+  type PlanCapacityLimits,
+} from "@/lib/plan-marketing"
 
 // Configuración del video (archivo propio del servidor).
 // Para cambiarlo, edita VIDEO_SRC, VIDEO_POSTER y VIDEO_DUR.
@@ -9,7 +15,24 @@ const VIDEO_DUR = "0:08"
 const VIDEO_SRC = "/videos/joinclap-demo.mp4"
 const VIDEO_POSTER = "https://joinclap.com.co/videos/joinclap-demo.jpg"
 
-function runLanding() {
+type PublicPlan = {
+  tier: string
+  nombre: string
+  descripcion: string
+  tagline: string
+  forWho: string
+  precioMensualCOP: number
+  incluye: Array<{ title: string; items: string[] }>
+  alcance: string[]
+  storageLimitGb: number | null
+  limits: PlanCapacityLimits
+}
+
+function formatCOP(value: number) {
+  return "$" + value.toLocaleString("es-CO")
+}
+
+function runLanding(plans: PublicPlan[]) {
   const gsap = (window as any).gsap
   const ScrollTrigger = (window as any).ScrollTrigger
   const Lenis = (window as any).Lenis
@@ -260,7 +283,7 @@ function runLanding() {
   $("#menu a").forEach((a) => a.addEventListener("click", () => { nav.classList.remove("open"); bg.textContent = "☰" }))
 
   /* Precios: mensual / anual */
-  const PR = [245000, 549000, 1090000]
+  const PR = plans.map((p) => p.precioMensualCOP)
   const fmt = (n: number) => "$" + n.toLocaleString("es-CO")
   function setBill(a: boolean) {
     $(".tg button").forEach((b) => b.classList.toggle("on", (b.dataset.m === "a") === a))
@@ -279,7 +302,7 @@ function runLanding() {
   $(".tg button").forEach((b) => { b.onclick = () => setBill(b.dataset.m === "a") })
   if (!reduce) {
     gsap.from(".pc", { y: 60, opacity: 0, duration: 1.1, ease: "expo.out", stagger: 0.12, scrollTrigger: { trigger: ".pg", start: "top 82%" } })
-    gsap.from("details", { y: 22, opacity: 0, duration: 0.8, ease: "expo.out", stagger: 0.06, scrollTrigger: { trigger: ".fql", start: "top 82%" } })
+    gsap.from(".fql details", { y: 22, opacity: 0, duration: 0.8, ease: "expo.out", stagger: 0.06, scrollTrigger: { trigger: ".fql", start: "top 82%" } })
   }
 
   addEventListener("load", () => ScrollTrigger.refresh())
@@ -290,6 +313,10 @@ function runLanding() {
 let landingInitialized = false
 
 export default function JoinclapHome() {
+  const [plans, setPlans] = useState<PublicPlan[]>([])
+  const [scriptsReady, setScriptsReady] = useState(false)
+  const ranRef = useRef(false)
+
   useEffect(() => {
     if (landingInitialized) return
     landingInitialized = true
@@ -321,12 +348,34 @@ export default function JoinclapHome() {
         document.head.appendChild(s)
       })
 
+    const fetchPlans = async (): Promise<PublicPlan[]> => {
+      try {
+        const res = await fetch("/api/public/plans", { cache: "no-store" })
+        const json = (await res.json().catch(() => ({}))) as { ok?: boolean; plans?: PublicPlan[] }
+        return res.ok && json.ok && Array.isArray(json.plans) ? json.plans : []
+      } catch {
+        return []
+      }
+    }
+
     ;(async () => {
-      // Carga en orden para garantizar GSAP → ScrollTrigger → Lenis.
-      for (const src of libs) await load(src)
-      if ((window as any).gsap && (window as any).ScrollTrigger) runLanding()
+      // Scripts en orden (GSAP → ScrollTrigger → Lenis) y catálogo en paralelo.
+      const [fetchedPlans] = await Promise.all([
+        fetchPlans(),
+        (async () => {
+          for (const src of libs) await load(src)
+        })(),
+      ])
+      setPlans(fetchedPlans)
+      setScriptsReady(true)
     })()
   }, [])
+
+  useEffect(() => {
+    if (!scriptsReady || ranRef.current) return
+    ranRef.current = true
+    if ((window as any).gsap && (window as any).ScrollTrigger) runLanding(plans)
+  }, [scriptsReady, plans])
 
   return (
     <div className="jcland">
@@ -471,10 +520,61 @@ export default function JoinclapHome() {
           <p className="sub">Todos los planes incluyen los módulos ERP y CRM, la red operativa y la IA. La diferencia está en la capacidad y el volumen que tu operación necesita.</p>
           <div className="tg" role="group" aria-label="Periodo de facturación"><button data-m="m" className="on">Mensual</button><button data-m="a">Anual <em>2 meses gratis</em></button></div>
           <div className="pg">
-            <article className="pc"><small>Para empresas que quieren organizarse.</small><h3>Esencial</h3><div className="pa"><s className="pold"></s><span className="pfree">2 meses gratis</span></div><div className="pp" data-v="245000">$245.000</div><div className="pm">COP · <span className="per">por mes</span></div><div className="pmo"></div><p className="inc">Incluye:</p><ul><li>2 usuarios y 1 sede</li><li>500 clientes y 200 productos</li><li>300 cotizaciones mensuales</li><li>100 reportes y 100 remisiones</li><li>100 órdenes de trabajo</li><li>Módulos ERP y CRM disponibles</li><li>Acceso a la red operativa Joinclap</li><li>IA con bolsa mensual de créditos</li><li>1 canal de comunicación conectado</li></ul><p className="prom">Controla tu empresa desde un solo lugar.</p><a className="btn d" href="https://wa.me/?text=Hola%2C%20quiero%20conocer%20el%20plan%20Esencial%20de%20Joinclap.">Solicitar demo</a></article>
-            <article className="pc hot"><span className="best">Más vendido</span><small>Para empresas que están aumentando sus ventas y operación.</small><h3>Crecimiento</h3><div className="pa"><s className="pold"></s><span className="pfree">2 meses gratis</span></div><div className="pp" data-v="549000">$549.000</div><div className="pm">COP · <span className="per">por mes</span></div><div className="pmo"></div><p className="inc">Incluye todo lo anterior, con mayor capacidad:</p><ul><li>5 usuarios y 2 sedes</li><li>2.500 clientes y 1.000 productos</li><li>Mayor volumen de cotizaciones, órdenes y documentos</li><li>CRM omnicanal con varios canales conectados</li><li>Automatizaciones comerciales y operativas</li><li>Mayor capacidad de IA y agentes</li><li>Gestión de equipos y asignación de responsabilidades</li><li>Perfil empresarial ampliado en la red operativa</li><li>Gestión de relaciones con proveedores y aliados</li><li>Indicadores comerciales y operativos avanzados</li></ul><p className="prom">Conecta tus equipos, automatiza procesos y haz crecer tus ventas.</p><a className="btn" href="https://wa.me/?text=Hola%2C%20quiero%20conocer%20el%20plan%20Crecimiento%20de%20Joinclap.">Solicitar demo</a></article>
-            <article className="pc"><small>Para empresas con operaciones de mayor complejidad.</small><h3>Empresarial</h3><div className="pa"><s className="pold"></s><span className="pfree">2 meses gratis</span></div><div className="pp" data-v="1090000">$1.090.000</div><div className="pm">COP · <span className="per">por mes</span></div><div className="pmo"></div><p className="inc">Incluye todo lo anterior, con:</p><ul><li>12 usuarios y hasta 5 sedes</li><li>Capacidad ampliada de clientes, productos y documentos</li><li>CRM omnicanal con mayor capacidad</li><li>Automatizaciones avanzadas y agentes autónomos</li><li>Mayor bolsa mensual de créditos de IA</li><li>Gestión centralizada de múltiples sedes</li><li>Analítica consolidada y tableros gerenciales</li><li>Gestión avanzada de aliados y relaciones comerciales</li><li>Integraciones y API según alcance contratado</li><li>Mayor capacidad de colaboración en la red operativa</li><li>Prioridad de soporte y acompañamiento</li></ul><p className="prom">Integra toda tu empresa y escala una operación conectada.</p><a className="btn d" href="https://wa.me/?text=Hola%2C%20quiero%20conocer%20el%20plan%20Empresarial%20de%20Joinclap.">Solicitar demo</a></article>
+            {plans.map((plan, index) => {
+              const isHot = index === 1
+              const features = plan.incluye.flatMap((group) => group.items)
+              return (
+                <article key={plan.tier} className={`pc${isHot ? " hot" : ""}`}>
+                  {isHot ? <span className="best">Más elegido</span> : null}
+                  <small>{plan.tagline}</small>
+                  <h3>{plan.nombre}</h3>
+                  <div className="pa"><s className="pold"></s><span className="pfree">2 meses gratis</span></div>
+                  <div className="pp" data-v={plan.precioMensualCOP}>{formatCOP(plan.precioMensualCOP)}</div>
+                  <div className="pm">COP · <span className="per">por mes</span></div>
+                  <div className="pmo"></div>
+                  <p className="pdesc">{plan.descripcion}</p>
+                  <p className="inc">Incluye:</p>
+                  <ul>{features.map((item) => <li key={item}>{item}</li>)}</ul>
+                  <p className="prom">{plan.forWho}</p>
+                  <a className={isHot ? "btn" : "btn d"} href={`/dashboard/configuracion/plan?plan=${plan.tier}`}>Solicitar demo</a>
+                </article>
+              )
+            })}
           </div>
+          <section className="shared-includes">
+            <h3 className="shared-includes-title">Todos los planes incluyen:</h3>
+            <div className="shared-includes-grid">
+              {SHARED_PLAN_INCLUDES.map((item) => (
+                <div key={item.title} className="shared-includes-item">
+                  <b>{item.title}</b>
+                  <span>{item.desc}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <details className="capacity-compare">
+            <summary>Comparar capacidades por plan</summary>
+            <div className="capacity-table-wrap">
+              <table className="capacity-table">
+                <thead>
+                  <tr>
+                    <th>Capacidad</th>
+                    {plans.map((p) => <th key={p.tier}>{p.nombre}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {CAPACITY_ROWS.map((row) => (
+                    <tr key={row.key}>
+                      <td>{row.label}</td>
+                      {plans.map((p) => <td key={p.tier}>{formatCapacityValue(p.limits[row.key], row.suffix)}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+
           <p className="nt">¿Buscas algo intermedio? <a href="https://joinclap.com.co/precios" style={{ textDecoration: "underline" }}>Ver todos los planes ↗</a></p>
         </section>
         <section className="qa wrap" id="preguntas">

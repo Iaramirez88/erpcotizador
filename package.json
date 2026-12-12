@@ -22,6 +22,7 @@
     "seed:acabados": "tsx scripts/seed-litografia-finish-options.ts",
     "seed:odontologia": "tsx scripts/seed-odontologia-base.ts",
     "seed:main-site": "tsx scripts/seed-main-site.ts",
+    "plan:migrate-3-tier": "tsx scripts/migrate-plan-catalog-3-tier.ts",
     "litografia:reset": "tsx scripts/reset-litografia.ts",
     "i18n:check": "node scripts/check-i18n-parity.js",
     "litografia:test": "tsx scripts/test-litografia-pricing.ts",

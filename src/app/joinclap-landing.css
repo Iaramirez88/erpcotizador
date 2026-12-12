@@ -214,6 +214,28 @@
 .jcland .ve{position:absolute;left:0;right:0;top:50%;text-align:center;color:#fff;font-weight:700}
 @media(max-width:640px){.jcland .vf{aspect-ratio:4/5}.jcland .hd2{display:none}}
 
+/* Descripción de la tarjeta, sección "Todos los planes incluyen" y tabla de capacidades */
+.jcland .pdesc{color:var(--mut);font-size:15px;line-height:1.6;margin-top:4px}
+.jcland .shared-includes{margin-top:7vh}
+.jcland .shared-includes-title{font-size:clamp(20px,2.4vw,30px);font-weight:800;letter-spacing:-.03em;margin-bottom:20px}
+.jcland .shared-includes-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.jcland .shared-includes-item{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+.jcland .shared-includes-item b{display:block;font-weight:800;font-size:15px;margin-bottom:4px}
+.jcland .shared-includes-item span{color:var(--mut);font-size:13px;line-height:1.5}
+.jcland .capacity-compare{margin-top:22px;border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
+.jcland .capacity-compare summary{cursor:pointer;list-style:none;padding:18px 20px;font-weight:800;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+.jcland .capacity-compare summary::-webkit-details-marker{display:none}
+.jcland .capacity-compare summary:after{content:"+";font-size:1.3em;color:var(--lt)}
+.jcland .capacity-compare[open] summary:after{content:"–"}
+.jcland .capacity-table-wrap{overflow-x:auto;padding:0 20px 20px}
+.jcland .capacity-table{width:100%;border-collapse:collapse;font-size:14px}
+.jcland .capacity-table th,.jcland .capacity-table td{padding:12px 14px;text-align:left;border-top:1px solid var(--line)}
+.jcland .capacity-table thead th{font-weight:800;background:var(--bg)}
+.jcland .capacity-table td{color:var(--mut)}
+.jcland .capacity-table td:first-child{font-weight:700;color:var(--ink)}
+@media(max-width:860px){.jcland .shared-includes-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.jcland .shared-includes-grid{grid-template-columns:1fr}}
+
 
 
 

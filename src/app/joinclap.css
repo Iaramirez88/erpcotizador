@@ -433,7 +433,7 @@
 /* Página de precios */
 .jc .pricing{padding:150px 0 90px;background:#ffffff!important;color:#263719}
 .jc .pricing .section-head h2{background:none!important;-webkit-background-clip:initial!important;background-clip:initial!important;color:#263719!important}
-.jc .pricing-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:30px;align-items:stretch}
+.jc .pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:30px;align-items:stretch}
 .jc .pricing-card{position:relative;display:flex;flex-direction:column;background:#f4f8eb!important;color:#263719!important;border:1px solid #dce8c7!important;border-radius:12px;padding:28px 22px;box-shadow:7px 8px 0 #c9ff4a!important;transition:transform .3s ease,border-color .3s ease,box-shadow .3s ease}
 .jc .pricing-card:hover{transform:translateY(-6px);border-color:#9bc92e!important;box-shadow:10px 12px 0 #b6e83d!important}
 .jc .pricing-card.featured{background:#c9ff4a!important;border-color:#a4d63a!important}
@@ -500,3 +500,28 @@
 .jc .pricing-toggle-badge{background:#263719;color:#c9ff4a;font:700 10px "DM Mono",monospace;letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:99px}
 .jc .pricing-save{margin-top:10px;display:inline-flex;align-items:center;background:#263719;color:#c9ff4a;font:700 11px "DM Mono",monospace;letter-spacing:.04em;padding:6px 10px;border-radius:7px}
 @media(max-width:560px){.jc .pricing-toggle{width:100%}.jc .pricing-toggle button{flex:1;justify-content:center}}
+
+/* ============================================================
+   TARJETAS DE PRECIOS — footer "Ideal para..." + sección
+   "Todos los planes incluyen" + tabla comparativa de capacidades
+   ============================================================ */
+.jc .pricing-forwho{margin-top:12px;font-size:12px;font-weight:700;color:#638b1b;text-align:center;letter-spacing:-.01em}
+.jc .shared-includes{margin-top:40px}
+.jc .shared-includes-title{font-size:20px;font-weight:800;letter-spacing:-.03em;color:#263719;margin-bottom:16px}
+.jc .shared-includes-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.jc .shared-includes-item{background:#f4f8eb;border:1px solid #dce8c7;border-radius:12px;padding:16px}
+.jc .shared-includes-item b{display:block;color:#263719;font-size:14px;font-weight:800;margin-bottom:4px}
+.jc .shared-includes-item span{color:#536342;font-size:13px;line-height:1.5}
+.jc .capacity-compare{margin-top:20px;border:1px solid #dce8c7;border-radius:14px;background:#fff;overflow:hidden}
+.jc .capacity-compare summary{cursor:pointer;list-style:none;padding:16px 18px;font-size:15px;font-weight:800;color:#263719;display:flex;justify-content:space-between;align-items:center}
+.jc .capacity-compare summary::-webkit-details-marker{display:none}
+.jc .capacity-compare summary:after{content:"+";font-size:1.2em;color:#638b1b}
+.jc .capacity-compare[open] summary:after{content:"–"}
+.jc .capacity-table-wrap{overflow-x:auto;padding:0 18px 18px}
+.jc .capacity-table{width:100%;border-collapse:collapse;font-size:13px}
+.jc .capacity-table th,.jc .capacity-table td{padding:10px 12px;text-align:left;border-top:1px solid #eef2e7}
+.jc .capacity-table thead th{color:#263719;font-weight:800;background:#f4f8eb}
+.jc .capacity-table td{color:#536342}
+.jc .capacity-table td:first-child{font-weight:700;color:#263719}
+@media(max-width:900px){.jc .shared-includes-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.jc .shared-includes-grid{grid-template-columns:1fr}}

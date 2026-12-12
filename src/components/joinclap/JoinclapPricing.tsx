@@ -1,31 +1,37 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import JoinclapHeader from "./JoinclapHeader"
 import JoinclapFooter from "./JoinclapFooter"
 import { useJoinclapEffects } from "./useJoinclapEffects"
+import {
+  CAPACITY_ROWS,
+  SHARED_PLAN_INCLUDES,
+  formatCapacityValue,
+  type PlanCapacityLimits,
+} from "@/lib/plan-marketing"
 
 type BillingPeriod = "mensual" | "anual"
 
-// Descuento aplicado al pago anual.
-const ANNUAL_DISCOUNT = 0.1
-
-type Plan = {
-  name: string
-  tag: string
-  monthly: number
-  desc: string
-  features: string[]
-  featured?: boolean
+type PublicPlan = {
+  tier: string
+  nombre: string
+  descripcion: string
+  tagline: string
+  forWho: string
+  precioMensualCOP: number
+  incluye: Array<{ title: string; items: string[] }>
+  alcance: string[]
+  storageLimitGb: number | null
+  limits: PlanCapacityLimits
 }
 
-const PLANS: Plan[] = [
-  { name: "Básico", tag: "Para empezar a ordenar", monthly: 295000, desc: "Ideal para comenzar a centralizar clientes, ventas y operación en un solo lugar.", features: ["2 usuarios", "1 sede", "500 clientes · 200 productos", "300 cotizaciones/mes", "100 reportes · 100 remisiones", "100 órdenes de trabajo", "Litografía, escaneos y terminados sin límite"] },
-  { name: "Medio", tag: "Escala comercial", monthly: 650000, desc: "Escala la operación comercial y logística con más usuarios, sedes y volumen mensual.", features: ["Más usuarios y sedes", "Mayor volumen mensual", "Todos los módulos operativos", "Sin CRM omnicanal"] },
-  { name: "Intermedio", tag: "Operación casi ilimitada", monthly: 1180000, desc: "Todo ilimitado salvo unos pocos límites de capacidad, pensado para equipos en crecimiento.", features: ["6 sedes", "10 usuarios", "8.000 clientes", "5.000 cotizaciones/mes", "CRM disponible solo en Full"], featured: true },
-  { name: "Full", tag: "Sin límites", monthly: 1850000, desc: "Todas las funcionalidades y módulos habilitados, con CRM omnicanal incluido.", features: ["Sin límites de capacidad", "Todos los módulos habilitados", "CRM omnicanal incluido", "Máxima capacidad de usuarios y sedes"] },
-]
+type PublicPlansResponse =
+  | { ok: true; annualDiscountPct: number; plans: PublicPlan[] }
+  | { ok?: false; error?: string }
+
+const ANNUAL_DISCOUNT = 0.1
 
 function formatCOP(value: number) {
   return `$${value.toLocaleString("es-CO")}`
@@ -34,6 +40,31 @@ function formatCOP(value: number) {
 export default function JoinclapPricing() {
   useJoinclapEffects()
   const [period, setPeriod] = useState<BillingPeriod>("mensual")
+  const [plans, setPlans] = useState<PublicPlan[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        const res = await fetch("/api/public/plans", { cache: "no-store" })
+        const json = (await res.json().catch(() => ({}))) as PublicPlansResponse
+        if (!cancelled) {
+          if (res.ok && "ok" in json && json.ok) setPlans(json.plans)
+          else setError(("error" in json && json.error) || "No se pudieron cargar los planes")
+        }
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : "Error inesperado")
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    void load()
+    return () => { cancelled = true }
+  }, [])
+
+  const featuredIndex = 1 // Crecimiento (el plan del medio) destacado
 
   return (
     <div className="jc">
@@ -57,32 +88,75 @@ export default function JoinclapPricing() {
               </div>
             </div>
 
-            <div className="pricing-grid">
-              {PLANS.map((plan) => {
-                const monthly = plan.monthly
-                const annualMonthly = Math.round(monthly * (1 - ANNUAL_DISCOUNT))
-                const annualTotal = annualMonthly * 12
-                const annualSavings = monthly * 12 - annualTotal
-                const price = period === "anual" ? annualMonthly : monthly
-                const whatsappText = `Hola, quiero conocer el plan ${plan.name} de Joinclap.`
+            {error ? <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
+            {loading ? <div className="rounded-2xl border border-slate-200 bg-white px-4 py-6 text-sm text-slate-600">Cargando planes...</div> : null}
 
-                return (
-                  <article key={plan.name} className={`pricing-card reveal${plan.featured ? " featured" : ""}`}>
-                    {plan.featured ? <span className="pricing-badge">Más elegido</span> : null}
-                    <div className="pricing-name">{plan.name}</div>
-                    <div className="mono pricing-tag">{plan.tag}</div>
-                    <div className="pricing-price">{formatCOP(price)} <small>COP{period === "anual" ? " /mes" : ""}</small></div>
-                    <div className="pricing-cycle">{period === "anual" ? `Facturado ${formatCOP(annualTotal)} al año` : "por mes"}</div>
-                    {period === "anual" ? <div className="pricing-save">Ahorras {formatCOP(annualSavings)} al año</div> : null}
-                    <p className="pricing-desc">{plan.desc}</p>
-                    <ul className="pricing-features">
-                      {plan.features.map((feature) => <li key={feature}>{feature}</li>)}
-                    </ul>
-                    <a className="btn magnetic" href={`https://wa.me/?text=${encodeURIComponent(whatsappText)}`} target="_blank" rel="noopener">Solicitar demo <span>↗</span></a>
-                  </article>
-                )
-              })}
-            </div>
+            {!loading && !error && plans.length > 0 ? (
+              <div className="pricing-grid">
+                {plans.map((plan, index) => {
+                  const monthly = plan.precioMensualCOP
+                  const annualMonthly = Math.round(monthly * (1 - ANNUAL_DISCOUNT))
+                  const annualTotal = annualMonthly * 12
+                  const price = period === "anual" ? annualMonthly : monthly
+                  const features = plan.incluye.flatMap((group) => group.items)
+
+                  return (
+                    <article key={plan.tier} className={`pricing-card reveal${index === featuredIndex ? " featured" : ""}`}>
+                      {index === featuredIndex ? <span className="pricing-badge">Más elegido</span> : null}
+                      <div className="mono pricing-tag">{plan.tagline}</div>
+                      <div className="pricing-name">{plan.nombre}</div>
+                      <div className="pricing-price">{formatCOP(price)} <small>COP / mes</small></div>
+                      <div className="pricing-cycle">{period === "anual" ? `Facturado ${formatCOP(annualTotal)} al año` : "por mes"}</div>
+                      {period === "anual" ? <div className="pricing-save">Ahorras {formatCOP(monthly * 12 - annualTotal)} al año</div> : null}
+                      <p className="pricing-desc">{plan.descripcion}</p>
+                      <ul className="pricing-features">
+                        {features.map((feature) => <li key={feature}>{feature}</li>)}
+                      </ul>
+                      <p className="pricing-forwho">{plan.forWho}</p>
+                      <Link className="btn magnetic" href={`/dashboard/configuracion/plan?plan=${plan.tier}`}>Solicitar demo <span>↗</span></Link>
+                    </article>
+                  )
+                })}
+              </div>
+            ) : null}
+
+            {!loading && !error && plans.length > 0 ? (
+              <>
+                <section className="shared-includes reveal">
+                  <h3 className="shared-includes-title">Todos los planes incluyen:</h3>
+                  <div className="shared-includes-grid">
+                    {SHARED_PLAN_INCLUDES.map((item) => (
+                      <div key={item.title} className="shared-includes-item">
+                        <b>{item.title}</b>
+                        <span>{item.desc}</span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <details className="capacity-compare reveal">
+                  <summary>Comparar capacidades por plan</summary>
+                  <div className="capacity-table-wrap">
+                    <table className="capacity-table">
+                      <thead>
+                        <tr>
+                          <th>Capacidad</th>
+                          {plans.map((p) => <th key={p.tier}>{p.nombre}</th>)}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {CAPACITY_ROWS.map((row) => (
+                          <tr key={row.key}>
+                            <td>{row.label}</td>
+                            {plans.map((p) => <td key={p.tier}>{formatCapacityValue(p.limits[row.key], row.suffix)}</td>)}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              </>
+            ) : null}
 
             <p className="pricing-note">
               Precios en pesos colombianos (COP). El pago anual incluye un 10% de descuento. ¿Tienes una operación con necesidades particulares?{" "}
