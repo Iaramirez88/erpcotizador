@@ -1,9 +1,6 @@
 import type { Metadata } from "next"
 import JoinclapHome from "@/components/joinclap/JoinclapHome"
-import WebsitePageRender from "@/components/website-builder/website-page-render"
-import { normalizeWebsiteBuilderData } from "@/lib/website-builder"
-import { resolveMainSitePageBySlug } from "@/lib/website-builder-server"
-import "./joinclap.css"
+import "./joinclap-landing.css"
 
 export const metadata: Metadata = {
   title: "Joinclap — Todo tu negocio, en movimiento",
@@ -17,18 +14,8 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic"
 
-export default async function Home() {
-  const page = await resolveMainSitePageBySlug({ slug: "inicio" })
-
-  if (page?.id && page.versions[0]?.id) {
-    return (
-      <WebsitePageRender
-        data={normalizeWebsiteBuilderData(page.versions[0].editorJson)}
-        settings={page.websiteProject.themeJson}
-        enableScripts
-      />
-    )
-  }
-
+// NOTA: el home ahora es 100% código (sin Website Builder).
+// La edición por superusuario de esta ruta queda suspendida temporalmente.
+export default function Home() {
   return <JoinclapHome />
 }
