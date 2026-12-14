@@ -5,12 +5,19 @@ import { tServer } from "@/lib/i18n/server"
 export default async function AuthErrorPage({
   searchParams,
 }: {
-  searchParams?: { error?: string }
+  searchParams?: { error?: string; code?: string }
 }) {
   const error = typeof searchParams?.error === "string" ? searchParams.error : null
+  const code = typeof searchParams?.code === "string" ? searchParams.code : null
 
   let message: string
-  if (error === "CredentialsSignin") {
+  if (code === "ACCOUNT_LOCKED") {
+    message = await tServer('auth.error.accountLocked')
+  } else if (code === "ACCOUNT_SUSPENDED") {
+    message = await tServer('auth.error.accountSuspended')
+  } else if (code === "EMAIL_NOT_VERIFIED") {
+    message = await tServer('auth.error.emailNotVerified')
+  } else if (error === "CredentialsSignin") {
     message = await tServer('auth.error.credentials')
   } else if (error === "EMAIL_NOT_VERIFIED") {
     message = await tServer('auth.error.emailNotVerified')

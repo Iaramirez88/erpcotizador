@@ -9,6 +9,7 @@
  */
 
 import type { NextAuthConfig } from "next-auth"
+import { CredentialsSignin } from "next-auth"
 import { PrismaAdapter } from "@auth/prisma-adapter"
 import CredentialsProvider from "next-auth/providers/credentials"
 import GoogleProvider from "next-auth/providers/google"
@@ -19,6 +20,16 @@ import type { Session, User } from "next-auth"
 import { coerceEffectiveUserRole } from "@/lib/super-admin"
 import { requireEmpresaIdForUser } from "@/lib/rbac"
 import { consumeImpersonationToken } from "@/lib/impersonation-token"
+import {
+  AccountLockedError,
+  AccountSuspendedError,
+  EmailNotVerifiedError,
+  TooManyAttemptsError,
+  enforceLoginIpRateLimit,
+  getRequestIp,
+  LOGIN_LOCKOUT_SECONDS,
+  LOGIN_MAX_FAILED_ATTEMPTS,
+} from "@/lib/auth-security"
 
 const ONE_HOUR = 60 * 60
 const ONE_DAY = 24 * ONE_HOUR
@@ -86,7 +97,14 @@ export const authOptions: NextAuthConfig = {
         remember: { label: "Remember", type: "text" },
         impersonationToken: { label: "Impersonation Token", type: "text" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
+        // Rate limiting por IP: corta ataques de fuerza bruta distribuidos.
+        const ip = getRequestIp(request)
+        const ipLimit = await enforceLoginIpRateLimit(ip)
+        if (!ipLimit.allowed) {
+          throw new TooManyAttemptsError()
+        }
+
         const impersonationToken = typeof (credentials as Record<string, unknown> | undefined)?.impersonationToken === 'string'
           ? String((credentials as Record<string, unknown>).impersonationToken).trim()
           : ''
@@ -94,7 +112,7 @@ export const authOptions: NextAuthConfig = {
         if (impersonationToken) {
           const user = await consumeImpersonationToken(impersonationToken)
           if (!user) {
-            throw new Error('IMPERSONATION_TOKEN_INVALID')
+            throw new CredentialsSignin('IMPERSONATION_TOKEN_INVALID')
           }
 
           return {
@@ -113,7 +131,7 @@ export const authOptions: NextAuthConfig = {
 
         // Validar que se envíen email y password
         if (!credentials?.email || !credentials?.password) {
-          throw new Error("Email y contraseña son requeridos")
+          throw new CredentialsSignin("Email y contraseña son requeridos")
         }
 
         const remember = String((credentials as Record<string, unknown>)?.remember ?? '').toLowerCase() === 'true'
@@ -126,20 +144,37 @@ export const authOptions: NextAuthConfig = {
         const user = await prisma.user.findUnique({
           where: {
             email: loginEmail
+          },
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            image: true,
+            password: true,
+            emailVerified: true,
+            suspendedAt: true,
+            role: true,
+            failedLoginAttempts: true,
+            lockedUntil: true,
           }
         })
 
-        // Validar que el usuario exista
+        // Validar que el usuario exista (respuesta genérica para evitar enumeración).
         if (!user || !user.password) {
-          throw new Error("Usuario no encontrado")
+          throw new CredentialsSignin()
+        }
+
+        // Bloqueo por cuenta: demasiados intentos fallidos previos.
+        if (user.lockedUntil && user.lockedUntil > new Date()) {
+          throw new AccountLockedError()
         }
 
         if (!user.emailVerified) {
-          throw new Error("EMAIL_NOT_VERIFIED")
+          throw new EmailNotVerifiedError()
         }
 
         if (user.suspendedAt) {
-          throw new Error("ACCOUNT_SUSPENDED")
+          throw new AccountSuspendedError()
         }
 
         // Validar contraseña
@@ -149,8 +184,31 @@ export const authOptions: NextAuthConfig = {
         )
 
         if (!isCorrectPassword) {
-          throw new Error("Contraseña incorrecta")
+          const attempts = user.failedLoginAttempts + 1
+
+          if (attempts >= LOGIN_MAX_FAILED_ATTEMPTS) {
+            await prisma.user.update({
+              where: { id: user.id },
+              data: {
+                failedLoginAttempts: 0,
+                lockedUntil: new Date(Date.now() + LOGIN_LOCKOUT_SECONDS * 1000),
+              },
+            })
+            throw new AccountLockedError()
+          }
+
+          await prisma.user.update({
+            where: { id: user.id },
+            data: { failedLoginAttempts: attempts },
+          })
+          throw new CredentialsSignin()
         }
+
+        // Login exitoso: limpiar contador de fallos.
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { failedLoginAttempts: 0, lockedUntil: null },
+        }).catch(() => undefined)
 
         // Retornar usuario sin la contraseña
         return {

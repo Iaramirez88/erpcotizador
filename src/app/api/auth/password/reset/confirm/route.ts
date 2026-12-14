@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
 import { sha256Hex } from '@/lib/auth-tokens'
 import { validatePassword } from '@/lib/password-policy'
+import { enforceAuthActionRateLimit, getRequestIp } from '@/lib/auth-security'
 
 type PasswordResetTokenDelegate = {
   deleteMany: (args: unknown) => unknown
@@ -21,6 +22,16 @@ function getPasswordResetTokenDelegate(): PasswordResetTokenDelegate | null {
 
 export async function POST(request: Request) {
   try {
+    // Rate limiting por IP: evita brute-force del token de restablecimiento.
+    const ip = getRequestIp(request)
+    const limit = await enforceAuthActionRateLimit({ ip, scope: 'password-reset-confirm', identifier: 'confirm' })
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: 'Demasiados intentos. Intenta de nuevo más tarde.' },
+        { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
+      )
+    }
+
     const passwordResetToken = getPasswordResetTokenDelegate()
 
     const body: unknown = await request.json()

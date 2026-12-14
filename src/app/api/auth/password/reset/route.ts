@@ -4,6 +4,7 @@ import { randomToken, sha256Hex } from '@/lib/auth-tokens'
 import { sendEmail } from '@/lib/email'
 import { renderEmail, renderEmailLink } from '@/lib/email-template'
 import { getRequestBaseUrl } from '@/lib/app-url'
+import { enforceAuthActionRateLimit, getRequestIp } from '@/lib/auth-security'
 
 type PasswordResetTokenDelegate = {
   deleteMany: (args: unknown) => unknown
@@ -22,6 +23,16 @@ function getPasswordResetTokenDelegate(): PasswordResetTokenDelegate | null {
 
 export async function POST(request: Request) {
   try {
+    // Rate limiting por IP: evita spam de correos de restablecimiento.
+    const ip = getRequestIp(request)
+    const limit = await enforceAuthActionRateLimit({ ip, scope: 'password-reset', identifier: 'forgot' })
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: 'Demasiados intentos. Intenta de nuevo más tarde.' },
+        { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
+      )
+    }
+
     const passwordResetToken = getPasswordResetTokenDelegate()
 
     const body: unknown = await request.json()

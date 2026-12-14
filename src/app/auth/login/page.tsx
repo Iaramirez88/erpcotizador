@@ -94,9 +94,15 @@ export default function LoginPage() {
       })
 
       if (result?.error) {
-        if (result.error === 'EMAIL_NOT_VERIFIED') {
+        if (result.code === 'EMAIL_NOT_VERIFIED') {
           setNeedsVerification(true)
           setError(t('auth.login.errors.emailNotVerified'))
+        } else if (result.code === 'ACCOUNT_LOCKED') {
+          setError(t('auth.login.errors.accountLocked'))
+        } else if (result.code === 'ACCOUNT_SUSPENDED') {
+          setError(t('auth.login.errors.accountSuspended'))
+        } else if (result.code === 'TOO_MANY_ATTEMPTS') {
+          setError(t('auth.login.errors.tooManyAttempts'))
         } else {
           setError(t('auth.login.errors.invalidCredentials'))
         }

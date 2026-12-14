@@ -35,6 +35,14 @@ model User {
   // Cuenta suspendida temporalmente por el propio usuario (sin borrar datos).
   suspendedAt   DateTime?
 
+  // Seguridad de login: bloqueo por intentos fallidos (anti brute-force por cuenta).
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+
+  // Seguridad de verificación de email: bloqueo por intentos fallidos de código.
+  verificationFailedAttempts Int       @default(0)
+  verificationLockedUntil    DateTime?
+
   // Preferencias de UI (menú, reportes)
   uiPreference UiPreference?
 

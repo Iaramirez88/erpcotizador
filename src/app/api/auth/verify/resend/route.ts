@@ -3,9 +3,29 @@ import { prisma } from '@/lib/prisma'
 import { randomDigits, sha256Hex } from '@/lib/auth-tokens'
 import { sendEmail } from '@/lib/email'
 import { renderEmail, renderEmailCode } from '@/lib/email-template'
+import {
+  enforceAuthActionRateLimit,
+  getRequestIp,
+  VERIFY_RATE_LIMIT_PER_MINUTE,
+} from '@/lib/auth-security'
 
 export async function POST(request: Request) {
   try {
+    // Rate limiting por IP: evita spam de correos de reenvío.
+    const ip = getRequestIp(request)
+    const limit = await enforceAuthActionRateLimit({
+      ip,
+      scope: 'verify-resend',
+      identifier: 'email-code',
+      limit: VERIFY_RATE_LIMIT_PER_MINUTE,
+    })
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: 'Demasiados reenvíos. Intenta de nuevo más tarde.' },
+        { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
+      )
+    }
+
     const body: unknown = await request.json()
     const { email } = (body ?? {}) as { email?: unknown }
 
@@ -17,7 +37,12 @@ export async function POST(request: Request) {
 
     const user = await prisma.user.findUnique({
       where: { email: normalizedEmail },
-      select: { id: true, emailVerified: true, empresa: { select: { nombre: true } } },
+      select: {
+        id: true,
+        emailVerified: true,
+        verificationLockedUntil: true,
+        empresa: { select: { nombre: true } },
+      },
     })
 
     // Respuesta genérica para evitar enumeración
@@ -27,6 +52,14 @@ export async function POST(request: Request) {
 
     if (user.emailVerified) {
       return NextResponse.json({ ok: true, message: 'Tu cuenta ya está verificada.' })
+    }
+
+    // No permitir reenviar mientras la verificación esté bloqueada por intentos fallidos.
+    if (user.verificationLockedUntil && user.verificationLockedUntil > new Date()) {
+      return NextResponse.json(
+        { error: 'Demasiados intentos fallidos. Espera antes de solicitar otro código.' },
+        { status: 429 }
+      )
     }
 
     const code = randomDigits(6)

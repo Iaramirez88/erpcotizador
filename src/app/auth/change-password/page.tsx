@@ -46,6 +46,7 @@ export default function ChangePasswordPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [formData, setFormData] = useState({
+    currentPassword: "",
     password: "",
     confirmPassword: ""
   })
@@ -73,11 +74,36 @@ export default function ChangePasswordPage() {
   }
 
   const [success, setSuccess] = useState(false)
+  const [error, setError] = useState("")
+  const [isLoading, setIsLoading] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Aquí iría la lógica para enviar la nueva contraseña al backend
-    setSuccess(true)
+    setError("")
+    if (formData.password !== formData.confirmPassword) {
+      setError(t('auth.common.passwordsDoNotMatch'))
+      return
+    }
+    setIsLoading(true)
+    try {
+      const res = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          currentPassword: formData.currentPassword,
+          newPassword: formData.password,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(typeof data?.error === "string" ? data.error : t('auth.common.genericError'))
+      }
+      setSuccess(true)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : t('auth.common.genericError'))
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   if (success) {
@@ -107,6 +133,26 @@ export default function ChangePasswordPage() {
         </CardHeader>
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md text-sm">
+                {error}
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label htmlFor="currentPassword" className="sr-only">{t('auth.changePassword.fields.currentPassword')}</Label>
+              <Input
+                id="currentPassword"
+                type="password"
+                placeholder={t('auth.changePassword.placeholders.currentPassword')}
+                value={formData.currentPassword}
+                onChange={(e) => setFormData({ ...formData, currentPassword: e.target.value })}
+                autoComplete="current-password"
+                required
+                disabled={isLoading}
+              />
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="password" className="sr-only">{t('auth.changePassword.fields.newPassword')}</Label>
               <div className="relative">
@@ -186,7 +232,9 @@ export default function ChangePasswordPage() {
             </div>
           </CardContent>
           <CardFooter>
-            <Button type="submit" className="w-full">{t('auth.changePassword.submit')}</Button>
+            <Button type="submit" className="w-full" disabled={isLoading}>
+              {t('auth.changePassword.submit')}
+            </Button>
           </CardFooter>
         </form>
     </Card>

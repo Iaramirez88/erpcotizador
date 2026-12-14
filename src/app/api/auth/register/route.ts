@@ -20,6 +20,7 @@ import { renderEmail, renderEmailCode } from "@/lib/email-template"
 import { Prisma } from "@prisma/client"
 import { provisionDefaultAdminAccessForNewUser, syncEnabledVerticalGrantsForUser } from "@/lib/company-preset-sync"
 import { buildPersonalNit, normalizeAccountEmail, resolvePersonalTrialFields } from "@/lib/trial-policy"
+import { enforceAuthActionRateLimit, getRequestIp } from "@/lib/auth-security"
 
 function normalizeWorkspaceCode(code: string): string | null {
   const normalized = code.trim().toUpperCase()
@@ -62,6 +63,16 @@ async function createPersonalEmpresaForUser(
 
 export async function POST(request: Request) {
   try {
+    // Rate limiting por IP para evitar registros masivos / abuso.
+    const ip = getRequestIp(request)
+    const limit = await enforceAuthActionRateLimit({ ip, scope: 'register', identifier: 'signup' })
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: 'Demasiados intentos. Intenta de nuevo más tarde.' },
+        { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
+      )
+    }
+
     // Obtener datos del body
     const body: unknown = await request.json()
     const { name, email, password, empresaId, accessCode, sedeId } = (body ?? {}) as {
