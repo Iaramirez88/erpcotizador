@@ -265,6 +265,7 @@ import {
   providerSummary,
   SectionTitleWithTooltip,
   usesMetaProvider,
+  isQuickConnectProvider,
   getUsageMeterTone,
   getMetaConnectionState,
   isPublicAppUrl,
@@ -373,6 +374,7 @@ type CrmIntegrationsModalsProps = {
   selectedChatbotConnectionSourceStage: ChatbotFlowStage | null
   selectedChatbotConnectionOption: ChatbotFlowResponseOption | null
   applyTemplate: (templateKey: string) => void
+  quickConnectChannel: (templateKey: string) => void
   copyText: (key: string, value: string) => Promise<void>
   launchMetaPopup: (channel: ChannelConnection) => Promise<void>
   saveChannel: () => Promise<unknown>
@@ -478,6 +480,7 @@ export function CrmIntegrationsModals({
   selectedChatbotConnectionSourceStage,
   selectedChatbotConnectionOption,
   applyTemplate,
+  quickConnectChannel,
   copyText,
   launchMetaPopup,
   saveChannel,
@@ -634,12 +637,13 @@ export function CrmIntegrationsModals({
                       const Icon = getTemplatePresetLogo(preset)
                       const surface = getTemplatePresetSurface(preset)
                       const selected = createForm.templateKey === preset.key
+                      const quickConnect = isQuickConnectProvider(preset.provider)
 
                       return (
                         <button
                           key={preset.key}
                           type="button"
-                          onClick={() => applyTemplate(preset.key)}
+                          onClick={() => (quickConnect ? quickConnectChannel(preset.key) : applyTemplate(preset.key))}
                           aria-pressed={selected}
                           title={preset.name}
                           className={selected
@@ -649,7 +653,10 @@ export function CrmIntegrationsModals({
                           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.06)]">
                             <Icon className="h-6 w-6" />
                           </span>
-                          <span className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-5 text-slate-950">{preset.name}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[15px] font-semibold leading-5 text-slate-950">{preset.name}</span>
+                            <span className={`mt-1 block text-[11px] font-semibold uppercase tracking-[0.14em] ${quickConnect ? 'text-sky-600' : 'text-slate-400'}`}>{quickConnect ? 'Conectar' : 'Configurar'}</span>
+                          </span>
                         </button>
                       )
                     })()
@@ -775,14 +782,16 @@ export function CrmIntegrationsModals({
             </div>
 
             {wizardStep !== 'template' ? <div className="flex min-h-0 flex-col overflow-hidden p-6">
-              <div className="rounded-[28px] border border-slate-200 bg-[linear-gradient(180deg,#fbfdff,#ffffff)] p-4 shadow-sm">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-slate-950 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white">{createPreset.connectionModel}</span>
-                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-700">{createPreset.readiness}</span>
+              {!isQuickConnectProvider(createForm.provider) ? (
+                <div className="rounded-[28px] border border-slate-200 bg-[linear-gradient(180deg,#fbfdff,#ffffff)] p-4 shadow-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-slate-950 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white">{createPreset.connectionModel}</span>
+                    <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-700">{createPreset.readiness}</span>
+                  </div>
+                  <p className="mt-3 text-sm font-semibold text-slate-900">{createPreset.name}</p>
+                  <p className="mt-1 text-sm leading-6 text-slate-600">{createPreset.description}</p>
                 </div>
-                <p className="mt-3 text-sm font-semibold text-slate-900">{createPreset.name}</p>
-                <p className="mt-1 text-sm leading-6 text-slate-600">{createPreset.description}</p>
-              </div>
+              ) : null}
 
               <div className="mt-5 flex-1 overflow-y-auto pr-1">
                 {wizardStep === 'purpose' ? (
@@ -866,12 +875,14 @@ export function CrmIntegrationsModals({
                   <Label>Nombre del canal</Label>
                   <Input value={createForm.name} onChange={(e) => setCreateForm((prev) => ({ ...prev, name: e.target.value }))} className="h-11 rounded-xl" />
                 </div>
-                <div className="grid gap-2">
-                  <Label>Proveedor técnico</Label>
-                  <div className="flex h-11 items-center rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-700">
-                    {createForm.provider}
+                {!isQuickConnectProvider(createForm.provider) ? (
+                  <div className="grid gap-2">
+                    <Label>Proveedor técnico</Label>
+                    <div className="flex h-11 items-center rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-700">
+                      {createForm.provider}
+                    </div>
                   </div>
-                </div>
+                ) : null}
                 <div className="grid gap-2">
                   <Label>Estado inicial</Label>
                   <Select value={createForm.status} onValueChange={(value) => setCreateForm((prev) => ({ ...prev, status: value as ChannelStatus }))}>
@@ -881,14 +892,16 @@ export function CrmIntegrationsModals({
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="grid gap-2 md:col-span-2">
-                  <Label>Token de prueba / verificación</Label>
-                  <div className="flex gap-2">
-                    <Input value={createForm.testingToken} onChange={(e) => setCreateForm((prev) => ({ ...prev, testingToken: e.target.value }))} className="h-11 rounded-xl" />
-                    <Button type="button" variant="outline" className="rounded-xl" onClick={() => setCreateForm((prev) => ({ ...prev, testingToken: makeDemoToken() }))}>Regenerar</Button>
+                {!isQuickConnectProvider(createForm.provider) ? (
+                  <div className="grid gap-2 md:col-span-2">
+                    <Label>Token de prueba / verificación</Label>
+                    <div className="flex gap-2">
+                      <Input value={createForm.testingToken} onChange={(e) => setCreateForm((prev) => ({ ...prev, testingToken: e.target.value }))} className="h-11 rounded-xl" />
+                      <Button type="button" variant="outline" className="rounded-xl" onClick={() => setCreateForm((prev) => ({ ...prev, testingToken: makeDemoToken() }))}>Regenerar</Button>
+                    </div>
+                    <p className="text-xs leading-5 text-slate-500">Se usa para pruebas seguras, verificación y bridges demo.</p>
                   </div>
-                  <p className="text-xs leading-5 text-slate-500">Se usa para pruebas seguras, verificación y bridges demo.</p>
-                </div>
+                ) : null}
                   </>
                 ) : null}
                 {createUsesWebhook ? (
@@ -1190,14 +1203,18 @@ export function CrmIntegrationsModals({
                     <div className="rounded-[26px] border border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] p-5">
                       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Resumen final</p>
                       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                        <div className="rounded-2xl border border-slate-200 bg-white p-3">
-                          <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">Canal</p>
-                          <p className="mt-2 text-sm font-semibold text-slate-900">{createForm.name || createPreset.name}</p>
-                        </div>
-                        <div className="rounded-2xl border border-slate-200 bg-white p-3">
-                          <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">Proveedor</p>
-                          <p className="mt-2 text-sm font-semibold text-slate-900">{createForm.provider}</p>
-                        </div>
+                        {!isQuickConnectProvider(createForm.provider) ? (
+                          <div className="rounded-2xl border border-slate-200 bg-white p-3">
+                            <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">Canal</p>
+                            <p className="mt-2 text-sm font-semibold text-slate-900">{createForm.name || createPreset.name}</p>
+                          </div>
+                        ) : null}
+                        {!isQuickConnectProvider(createForm.provider) ? (
+                          <div className="rounded-2xl border border-slate-200 bg-white p-3">
+                            <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">Proveedor</p>
+                            <p className="mt-2 text-sm font-semibold text-slate-900">{createForm.provider}</p>
+                          </div>
+                        ) : null}
                         {usesMetaProvider(createForm.provider) ? (
                           <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-3 sm:col-span-2">
                             <p className="text-[11px] uppercase tracking-[0.14em] text-sky-700">Siguiente paso después de crear</p>

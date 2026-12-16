@@ -41,10 +41,19 @@ export function getTikTokAccessToken(settingsJson: unknown): string {
   return normalizeString(settings.tiktokAccessToken || settings.accessToken)
 }
 
+export function getTikTokRefreshToken(settingsJson: unknown): string {
+  const settings = parseJsonObject(settingsJson)
+  const encrypted = normalizeString(settings.tiktokRefreshTokenEncrypted)
+  if (encrypted) return decryptChannelSecret(encrypted)
+  return normalizeString(settings.tiktokRefreshToken)
+}
+
 export function buildTikTokSettingsPatch(args: {
   currentSettingsJson: unknown
   snapshot: TikTokConnectionSnapshot
   accessToken: string
+  refreshToken?: string | null
+  refreshTokenExpiresAt?: string | null
   selectedAdvertiserId?: string | null
   selectedBusinessAccountId?: string | null
 }) {
@@ -67,6 +76,11 @@ export function buildTikTokSettingsPatch(args: {
     tiktokSelectedBusinessAccountId: normalizeString(args.selectedBusinessAccountId) || normalizeString(settings.tiktokSelectedBusinessAccountId) || null,
   }
 
+  if (args.refreshToken) {
+    settingsPatch.tiktokRefreshTokenEncrypted = encryptChannelSecret(args.refreshToken)
+    settingsPatch.tiktokRefreshTokenExpiresAt = normalizeString(args.refreshTokenExpiresAt) || normalizeString(settings.tiktokRefreshTokenExpiresAt) || null
+  }
+
   return settingsPatch as Prisma.InputJsonValue
 }
 
@@ -84,6 +98,8 @@ export function clearTikTokSettings(settingsJson: unknown) {
     'tiktokTokenExpiresAt',
     'tiktokLastSyncAt',
     'tiktokAccessTokenEncrypted',
+    'tiktokRefreshTokenEncrypted',
+    'tiktokRefreshTokenExpiresAt',
     'tiktokAdvertiserAccounts',
     'tiktokBusinessAccounts',
     'tiktokSelectedAdvertiserId',

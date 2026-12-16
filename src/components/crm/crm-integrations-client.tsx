@@ -263,6 +263,7 @@ import {
   providerSummary,
   SectionTitleWithTooltip,
   usesMetaProvider,
+  isQuickConnectProvider,
   getUsageMeterTone,
   getMetaConnectionState,
   isPublicAppUrl,
@@ -296,6 +297,14 @@ import {
 import { CrmIntegrationsModals } from './crm-integrations-modals'
 import { OperationsPanel } from './crm-integrations-operations-panel'
 import { ChatbotTabPanel } from './crm-integrations-chatbot-tab'
+
+function removeOAuthParamsFromUrl(keys: string[]) {
+  if (typeof window === 'undefined') return
+  const params = new URLSearchParams(window.location.search)
+  for (const key of keys) params.delete(key)
+  const next = params.toString()
+  window.history.replaceState({}, '', next ? `${window.location.pathname}?${next}` : window.location.pathname)
+}
 
 export function CrmIntegrationsClient() {
   const router = useRouter()
@@ -338,6 +347,7 @@ export function CrmIntegrationsClient() {
   const [createForm, setCreateForm] = useState<ChannelFormState>(getInitialChannelForm())
   const [wizardMetaAdvancedOpen, setWizardMetaAdvancedOpen] = useState(false)
   const [metaConnectionFeedback, setMetaConnectionFeedback] = useState<MetaConnectionFeedback | null>(null)
+  const [tiktokConnectionFeedback, setTikTokConnectionFeedback] = useState<MetaConnectionFeedback | null>(null)
   const [metaOnboardingOpen, setMetaOnboardingOpen] = useState(false)
   const [metaOnboardingState, setMetaOnboardingState] = useState<MetaOnboardingState>('idle')
   const [metaOnboardingMessage, setMetaOnboardingMessage] = useState('')
@@ -621,6 +631,7 @@ export function CrmIntegrationsClient() {
     const open = search.get('open')
     const tab = search.get('tab')
     const metaStatus = search.get('meta')
+    const tiktokStatus = search.get('tiktok')
     const message = search.get('message')
 
     if (tab === 'chatbots') {
@@ -646,8 +657,21 @@ export function CrmIntegrationsClient() {
         message: message || 'No se pudo completar la conexión con Meta.',
       })
       window.history.replaceState({}, '', window.location.pathname)
+    } else if (tiktokStatus === 'connected') {
+      setTikTokConnectionFeedback({
+        status: 'connected',
+        message: 'Cuenta de TikTok conectada correctamente.',
+      })
+      void loadChannels()
+      removeOAuthParamsFromUrl(['tiktok', 'channelId', 'message'])
+    } else if (tiktokStatus === 'error') {
+      setTikTokConnectionFeedback({
+        status: 'error',
+        message: message || 'No se pudo completar la conexión con TikTok.',
+      })
+      removeOAuthParamsFromUrl(['tiktok', 'channelId', 'message'])
     }
-  }, [])
+  }, [loadChannels])
 
   useEffect(() => {
     if (!pendingWizardChannelId || !channels.length) return
@@ -1450,6 +1474,61 @@ export function CrmIntegrationsClient() {
     }))
     setWizardWebFormSection(preset.bridgeKind === 'BOOKING' ? 'booking' : 'base')
     setWizardStep(preset.provider === 'WEB_FORM' && (!preset.bridgeKind || preset.bridgeKind === 'GENERIC') ? 'purpose' : 'config')
+  }
+
+  async function quickConnectChannel(templateKey: string) {
+    const preset = TEMPLATE_PRESETS.find((item) => item.key === templateKey)
+    if (!preset || !isQuickConnectProvider(preset.provider)) return
+
+    const testingToken = makeDemoToken()
+    const nextForm: ChannelFormState = {
+      ...getInitialChannelForm(),
+      templateKey,
+      name: preset.name,
+      provider: preset.provider,
+      status: 'TESTING',
+      bridgeKind: (preset.bridgeKind ?? 'GENERIC') as CrmBridgeKind,
+      testingToken,
+    }
+    setCreateForm(nextForm)
+
+    setSaving(true)
+    try {
+      const json = await requestJson<ChannelConnection>('/api/crm/channels', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: nextForm.name,
+          provider: nextForm.provider,
+          status: 'TESTING',
+          verifyToken: testingToken,
+          settingsJson: { testingToken, bridgeKind: nextForm.bridgeKind },
+        }),
+      })
+
+      if (!json.success || !json.data) {
+        alert(json.error || 'No se pudo crear el canal.')
+        return
+      }
+
+      const created = json.data
+      setCreateOpen(false)
+      setWizardStep('template')
+      setWizardChatPreviewMode(getInitialChatbotPreviewMode(getInitialChannelForm()))
+      setWizardChatPreviewViewport('desktop')
+      setActiveAssetTab('overview')
+      setCreateForm(getInitialChannelForm())
+      await loadChannels()
+      setSelectedChannelId(created.id)
+
+      if (usesMetaProvider(created.provider)) {
+        openMetaOnboarding(created)
+      } else {
+        alert('El canal de TikTok se creó en modo TESTING. La conexión OAuth de TikTok estará disponible cuando la integración quede aprobada en la aplicación.')
+      }
+    } finally {
+      setSaving(false)
+    }
   }
 
   function openCreateWizard() {
@@ -2616,6 +2695,15 @@ export function CrmIntegrationsClient() {
         ]}
       />
 
+      {tiktokConnectionFeedback ? (
+        <div className={tiktokConnectionFeedback.status === 'error' ? 'flex items-start justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50/80 p-3 text-sm text-rose-900' : 'flex items-start justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3 text-sm text-emerald-900'}>
+          <p>{tiktokConnectionFeedback.message}</p>
+          <Button type="button" variant="ghost" className={tiktokConnectionFeedback.status === 'error' ? 'h-auto shrink-0 rounded-lg px-2 py-1 text-xs text-rose-800 hover:bg-rose-100' : 'h-auto shrink-0 rounded-lg px-2 py-1 text-xs text-emerald-800 hover:bg-emerald-100'} onClick={() => setTikTokConnectionFeedback(null)}>
+            {language === 'en' ? 'Dismiss' : 'Ocultar'}
+          </Button>
+        </div>
+      ) : null}
+
       <Tabs value={workspaceView} onValueChange={(value) => setWorkspaceView(value as CrmWorkspaceView)} className="space-y-4">
         <div className="flex flex-col gap-2.5 rounded-[24px] border border-slate-200 bg-white/90 p-2.5 shadow-[0_18px_40px_-32px_rgba(15,23,42,0.28)] md:flex-row md:items-center md:justify-between">
           <TabsList className="grid h-auto grid-cols-2 rounded-[18px] border border-slate-200 bg-slate-50 p-1 sm:grid-cols-3 lg:grid-cols-7">
@@ -2852,6 +2940,7 @@ export function CrmIntegrationsClient() {
         selectedChatbotConnectionSourceStage={selectedChatbotConnectionSourceStage}
         selectedChatbotConnectionOption={selectedChatbotConnectionOption}
         applyTemplate={applyTemplate}
+        quickConnectChannel={quickConnectChannel}
         copyText={copyText}
         launchMetaPopup={launchMetaPopup}
         saveChannel={saveChannel}

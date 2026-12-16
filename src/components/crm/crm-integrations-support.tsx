@@ -2211,6 +2211,10 @@ export function usesMetaProvider(provider: CrmChannelProvider) {
   return provider === 'WHATSAPP_CLOUD' || provider === 'WHATSAPP_SANDBOX' || provider === 'FACEBOOK_PAGE' || provider === 'MESSENGER' || provider === 'INSTAGRAM_DM'
 }
 
+export function isQuickConnectProvider(provider: CrmChannelProvider) {
+  return usesMetaProvider(provider) || provider === 'TIKTOK_LEADS' || provider === 'TIKTOK_MESSAGING'
+}
+
 export function getUsageMeterTone(percentage: number) {
   if (percentage >= 100) return 'bg-rose-500'
   if (percentage >= 80) return 'bg-amber-500'
