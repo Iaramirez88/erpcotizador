@@ -121,6 +121,7 @@ export function CrmLeadsInboxClient() {
   const [dividerResizing, setDividerResizing] = useState<{ startX: number; startWidthPct: number; startRowWidth: number } | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
+  const [isMobile, setIsMobile] = useState(false)
   const [resizing, setResizing] = useState<{ startX: number; startY: number; startWidthPct: number; startHeight: number; startBoxWidth: number } | null>(null)
   const cardPrefsRef = useRef(cardPrefs)
   const funnelHeightRef = useRef(420)
@@ -187,6 +188,19 @@ export function CrmLeadsInboxClient() {
     return () => {
       cancelled = true
     }
+  }, [])
+
+  useEffect(() => {
+    // Marca los leads actuales como vistos para limpiar la insignia de "nuevos".
+    fetch('/api/crm/leads/seen', { method: 'POST', cache: 'no-store' }).catch(() => null)
+  }, [])
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1023px)')
+    const handler = () => setIsMobile(mq.matches)
+    handler()
+    mq.addEventListener('change', handler)
+    return () => mq.removeEventListener('change', handler)
   }, [])
 
   const query = useMemo(() => {
@@ -1165,7 +1179,7 @@ export function CrmLeadsInboxClient() {
           <>
             <div
               className="relative min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-none"
-              style={{ width: `${funnelWidthPct}%`, minWidth: 240 }}
+              style={{ width: isMobile ? '100%' : `${funnelWidthPct}%`, minWidth: isMobile ? undefined : 240 }}
             >
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div>

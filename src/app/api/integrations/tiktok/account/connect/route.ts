@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     if (!access.ok) return access.response
 
     const url = new URL(request.url)
-    const provider = normalizeString(url.searchParams.get('provider')) === 'TIKTOK_LEADS' ? 'TIKTOK_LEADS' : 'TIKTOK_MESSAGING'
+    const provider = normalizeString(url.searchParams.get('provider')) === 'TIKTOK_MESSAGING' ? 'TIKTOK_MESSAGING' : 'TIKTOK_LEADS'
     const requestedSedeId = normalizeString(url.searchParams.get('sedeId'))
     const requestedReturnTo = normalizeString(url.searchParams.get('returnTo'))
     const returnTo = requestedReturnTo.startsWith('/dashboard/') && !requestedReturnTo.startsWith('//') ? requestedReturnTo : undefined
@@ -72,7 +72,7 @@ export async function GET(request: Request) {
       empresaId: access.empresaId,
       userId: access.userId,
       issuedAt: Math.floor(Date.now() / 1000),
-      purpose: `TIKTOK_${provider}`,
+      purpose: provider,
       returnTo,
     })
 
