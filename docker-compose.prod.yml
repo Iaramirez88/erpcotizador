@@ -100,6 +100,9 @@ services:
       TIKTOK_APP_ID: ${TIKTOK_APP_ID:-}
       TIKTOK_APP_SECRET: ${TIKTOK_APP_SECRET:-}
       TIKTOK_VERIFY_TOKEN: ${TIKTOK_VERIFY_TOKEN:-}
+      TIKTOK_REDIRECT_URI: ${TIKTOK_REDIRECT_URI:-https://joinclap.com.co/api/integrations/tiktok/account/callback}
+      TIKTOK_SANDBOX: ${TIKTOK_SANDBOX:-false}
+      TIKTOK_LEAD_ADS_BASE_URL: ${TIKTOK_LEAD_ADS_BASE_URL:-https://business-api.tiktok.com/open_api/v1.3}
       NEXT_PUBLIC_WEBSITE_BASE_DOMAIN: ${NEXT_PUBLIC_WEBSITE_BASE_DOMAIN:-joinclap.com.co}
       WEBSITE_INTERNAL_ORIGIN: ${WEBSITE_INTERNAL_ORIGIN:-http://127.0.0.1:3000}
       WEBSITE_DOMAIN_CNAME_TARGET: ${WEBSITE_DOMAIN_CNAME_TARGET:-edge.joinclap.com.co}

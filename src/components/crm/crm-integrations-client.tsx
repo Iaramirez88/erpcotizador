@@ -348,6 +348,17 @@ export function CrmIntegrationsClient() {
   const [wizardMetaAdvancedOpen, setWizardMetaAdvancedOpen] = useState(false)
   const [metaConnectionFeedback, setMetaConnectionFeedback] = useState<MetaConnectionFeedback | null>(null)
   const [tiktokConnectionFeedback, setTikTokConnectionFeedback] = useState<MetaConnectionFeedback | null>(null)
+  const [tiktokLeadsPanel, setTikTokLeadsPanel] = useState<{
+    loading: boolean
+    syncing: boolean
+    error: string
+    message: string
+    advertiserId: string
+    formId: string
+    advertisers: Array<{ id: string; name: string }>
+    forms: Array<{ id: string; name: string }>
+    leads: Array<Record<string, unknown>>
+  }>({ loading: false, syncing: false, error: '', message: '', advertiserId: '', formId: '', advertisers: [], forms: [], leads: [] })
   const [metaOnboardingOpen, setMetaOnboardingOpen] = useState(false)
   const [metaOnboardingState, setMetaOnboardingState] = useState<MetaOnboardingState>('idle')
   const [metaOnboardingMessage, setMetaOnboardingMessage] = useState('')
@@ -1480,6 +1491,15 @@ export function CrmIntegrationsClient() {
     const preset = TEMPLATE_PRESETS.find((item) => item.key === templateKey)
     if (!preset || !isQuickConnectProvider(preset.provider)) return
 
+    // TikTok (Ads Leads / Inbox): el alta del canal y la autorización OAuth
+    // se hacen en la ruta de conexión, que redirige a TikTok y vuelve al dashboard
+    // con `?tiktok=connected|error`.
+    if (preset.provider === 'TIKTOK_LEADS' || preset.provider === 'TIKTOK_MESSAGING') {
+      const params = new URLSearchParams({ provider: preset.provider })
+      window.location.href = `/api/integrations/tiktok/account/connect?${params.toString()}`
+      return
+    }
+
     const testingToken = makeDemoToken()
     const nextForm: ChannelFormState = {
       ...getInitialChannelForm(),
@@ -1520,12 +1540,7 @@ export function CrmIntegrationsClient() {
       setCreateForm(getInitialChannelForm())
       await loadChannels()
       setSelectedChannelId(created.id)
-
-      if (usesMetaProvider(created.provider)) {
-        openMetaOnboarding(created)
-      } else {
-        alert('El canal de TikTok se creó en modo TESTING. La conexión OAuth de TikTok estará disponible cuando la integración quede aprobada en la aplicación.')
-      }
+      openMetaOnboarding(created)
     } finally {
       setSaving(false)
     }
@@ -1767,6 +1782,61 @@ export function CrmIntegrationsClient() {
         : { externalPageId: metaSelectionDraft.selectedPageId }
 
     await syncMeta(channel.id, selection)
+  }
+
+  async function loadTikTokLeads(channelId: string) {
+    setTikTokLeadsPanel((current) => ({ ...current, loading: true, error: '' }))
+    try {
+      const json = await requestJson<{
+        advertiserId: string
+        advertisers: Array<{ id: string; name: string }>
+        forms: Array<{ id: string; name: string }>
+        leads: Array<Record<string, unknown>>
+      }>(`/api/crm/channels/${channelId}/tiktok/leads`)
+
+      if (!json.success || !json.data) {
+        setTikTokLeadsPanel((current) => ({ ...current, loading: false, error: json.error || 'No se pudo consultar TikTok.' }))
+        return
+      }
+
+      const data = json.data
+      setTikTokLeadsPanel((current) => ({
+        ...current,
+        loading: false,
+        advertisers: data.advertisers ?? [],
+        forms: data.forms ?? [],
+        leads: data.leads ?? [],
+        advertiserId: data.advertiserId || current.advertiserId,
+      }))
+    } catch (error) {
+      setTikTokLeadsPanel((current) => ({ ...current, loading: false, error: error instanceof Error ? error.message : 'No se pudo consultar TikTok.' }))
+    }
+  }
+
+  async function syncTikTokLeads(channelId: string) {
+    setTikTokLeadsPanel((current) => ({ ...current, syncing: true, error: '', message: '' }))
+    try {
+      const json = await requestJson<{ ingested: number; skipped: number; total: number }>(`/api/crm/channels/${channelId}/tiktok/leads`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ advertiserId: tiktokLeadsPanel.advertiserId, formId: tiktokLeadsPanel.formId }),
+      })
+
+      if (!json.success || !json.data) {
+        setTikTokLeadsPanel((current) => ({ ...current, syncing: false, error: json.error || 'No se pudo sincronizar TikTok.' }))
+        return
+      }
+
+      const { ingested, skipped, total } = json.data
+      setTikTokLeadsPanel((current) => ({
+        ...current,
+        syncing: false,
+        message: `Sincronizados ${ingested} · omitidos ${skipped} · total ${total}`,
+      }))
+      await loadTikTokLeads(channelId)
+    } catch (error) {
+      setTikTokLeadsPanel((current) => ({ ...current, syncing: false, error: error instanceof Error ? error.message : 'No se pudo sincronizar TikTok.' }))
+    }
   }
 
   async function saveChannel() {
@@ -2851,6 +2921,9 @@ export function CrmIntegrationsClient() {
           openMetaOnboarding={openMetaOnboarding}
           syncMeta={syncMeta}
           applyMetaSelection={applyMetaSelection}
+          tiktokLeadsPanel={tiktokLeadsPanel}
+          loadTikTokLeads={loadTikTokLeads}
+          syncTikTokLeads={syncTikTokLeads}
           updateChannelStatus={updateChannelStatus}
           setChannelArchived={setChannelArchived}
           openChannelRemoval={openChannelRemoval}

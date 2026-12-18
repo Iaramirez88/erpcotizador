@@ -35,7 +35,7 @@ export const CRM_CONVERSATION_STATUSES: CrmConversationStatus[] = ['OPEN', 'PEND
 export const CRM_MESSAGE_DIRECTIONS: CrmMessageDirection[] = ['INBOUND', 'OUTBOUND', 'SYSTEM']
 export const CRM_MESSAGE_TYPES: CrmMessageType[] = ['TEXT', 'IMAGE', 'AUDIO', 'DOCUMENT', 'TEMPLATE', 'FORM_SUBMISSION', 'EVENT']
 export const CRM_MESSAGE_STATUSES: CrmMessageStatus[] = ['RECEIVED', 'QUEUED', 'SENT', 'DELIVERED', 'READ', 'FAILED']
-export const CRM_LEAD_CAPTURE_TYPES: CrmLeadCaptureType[] = ['WEB_FORM', 'META_LEAD_AD', 'WHATSAPP_INBOUND', 'MESSENGER_INBOUND', 'CHATBOT_START', 'MANUAL_IMPORT']
+export const CRM_LEAD_CAPTURE_TYPES: CrmLeadCaptureType[] = ['WEB_FORM', 'META_LEAD_AD', 'WHATSAPP_INBOUND', 'MESSENGER_INBOUND', 'CHATBOT_START', 'MANUAL_IMPORT', 'TIKTOK_LEAD_AD']
 
 export type CrmPipelineStageDef = {
   key: string

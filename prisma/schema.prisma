@@ -3043,6 +3043,7 @@ enum CrmLeadCaptureType {
   MESSENGER_INBOUND
   CHATBOT_START
   MANUAL_IMPORT
+  TIKTOK_LEAD_AD
 }
 
 /// Hechos de negocio que alimentan la puntuación del lead.

@@ -354,6 +354,19 @@ type OperationsPanelProps = {
   openMetaOnboarding: (channel: ChannelConnection) => void
   syncMeta: (channelId: string, selection?: { externalAccountId?: string; externalPageId?: string; externalPhoneNumberId?: string }) => Promise<unknown>
   applyMetaSelection: (channel: ChannelConnection) => Promise<unknown>
+  tiktokLeadsPanel: {
+    loading: boolean
+    syncing: boolean
+    error: string
+    message: string
+    advertiserId: string
+    formId: string
+    advertisers: Array<{ id: string; name: string }>
+    forms: Array<{ id: string; name: string }>
+    leads: Array<Record<string, unknown>>
+  }
+  loadTikTokLeads: (channelId: string) => Promise<void>
+  syncTikTokLeads: (channelId: string) => Promise<void>
   updateChannelStatus: (channelId: string, status: ChannelStatus) => Promise<unknown>
   setChannelArchived: (channelId: string, archived: boolean) => Promise<unknown>
   openChannelRemoval: (channel: ChannelConnection) => void
@@ -423,6 +436,9 @@ export function OperationsPanel({
   openMetaOnboarding,
   syncMeta,
   applyMetaSelection,
+  tiktokLeadsPanel,
+  loadTikTokLeads,
+  syncTikTokLeads,
   updateChannelStatus,
   setChannelArchived,
   openChannelRemoval,
@@ -1045,6 +1061,64 @@ export function OperationsPanel({
                         ) : (
                           <p className="mt-3 text-sm leading-6 text-slate-700">{language === 'en' ? 'This channel can already be linked to Meta using real OAuth from the CRM. When connected, the system syncs pages, Instagram accounts, and WhatsApp assets so the channel becomes operational with real IDs.' : 'Este canal ya puede enlazarse con Meta usando OAuth real desde el CRM. Al conectar, el sistema sincroniza páginas, cuentas de Instagram y assets de WhatsApp para dejar el canal operativo con IDs reales.'}</p>
                         )}
+                      </div>
+                    ) : null}
+
+                    {selectedChannel.provider === 'TIKTOK_LEADS' ? (
+                      <div className="rounded-[26px] border border-slate-200 bg-slate-50/60 p-4">
+                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-700">{language === 'en' ? 'TikTok Lead Generation' : 'TikTok Lead Generation'}</p>
+                        <p className="mt-1 text-sm leading-6 text-slate-600">{language === 'en' ? 'Query and sync leads from TikTok Lead Ads and bring them into the CRM inbox.' : 'Consulta y sincroniza leads de TikTok Lead Ads y llévalos al CRM.'}</p>
+                        <div className="mt-4 flex flex-wrap items-center gap-2">
+                          <Button type="button" variant="outline" className="rounded-xl" onClick={() => void loadTikTokLeads(selectedChannel.id)} disabled={tiktokLeadsPanel.loading || tiktokLeadsPanel.syncing}>
+                            {tiktokLeadsPanel.loading ? (language === 'en' ? 'Loading...' : 'Consultando...') : (language === 'en' ? 'Query leads' : 'Consultar leads')}
+                          </Button>
+                          <Button type="button" className="rounded-xl bg-slate-950 text-white hover:bg-slate-800" onClick={() => void syncTikTokLeads(selectedChannel.id)} disabled={tiktokLeadsPanel.loading || tiktokLeadsPanel.syncing}>
+                            {tiktokLeadsPanel.syncing ? (language === 'en' ? 'Syncing...' : 'Sincronizando...') : (language === 'en' ? 'Sync leads' : 'Sincronizar leads')}
+                          </Button>
+                        </div>
+
+                        {tiktokLeadsPanel.error ? (
+                          <div className="mt-3 rounded-2xl border border-rose-200 bg-rose-50/80 p-3 text-sm text-rose-900">{tiktokLeadsPanel.error}</div>
+                        ) : null}
+
+                        {tiktokLeadsPanel.message ? (
+                          <div className="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3 text-sm text-emerald-900">{tiktokLeadsPanel.message}</div>
+                        ) : null}
+
+                        <div className="mt-4 grid gap-2 text-sm text-slate-700">
+                          <p><span className="font-semibold text-slate-900">{language === 'en' ? 'Advertiser:' : 'Advertiser:'}</span> {tiktokLeadsPanel.advertiserId || (language === 'en' ? 'Not set' : 'Sin definir')}</p>
+                          <p><span className="font-semibold text-slate-900">{language === 'en' ? 'Lead forms:' : 'Lead forms:'}</span> {tiktokLeadsPanel.forms.length}</p>
+                          <p><span className="font-semibold text-slate-900">{language === 'en' ? 'Leads found:' : 'Leads encontrados:'}</span> {tiktokLeadsPanel.leads.length}</p>
+                        </div>
+
+                        {tiktokLeadsPanel.leads.length > 0 ? (
+                          <div className="mt-4 grid gap-2">
+                            {tiktokLeadsPanel.leads.map((rawLead, index) => {
+                              const lead = rawLead as Record<string, unknown>
+                              const fields = Array.isArray(lead.field_data) ? lead.field_data as Array<{ name?: string; values?: string[]; value?: string }> : []
+                              const pick = (...aliases: string[]) => {
+                                for (const alias of aliases) {
+                                  const row = fields.find((item) => String(item.name || '').toLowerCase() === alias)
+                                  if (!row) continue
+                                  const values = Array.isArray(row.values) && row.values.length
+                                    ? row.values.map(String).filter(Boolean)
+                                    : [String(row.value || '')].filter(Boolean)
+                                  if (values.length) return values.join(', ')
+                                }
+                                return ''
+                              }
+                              const name = pick('full_name', 'name', 'nombre') || (language === 'en' ? `Lead ${index + 1}` : `Lead ${index + 1}`)
+                              const email = pick('email', 'correo', 'correo_electronico')
+                              const phone = pick('phone_number', 'phone', 'telefono', 'celular')
+                              return (
+                                <div key={String(lead.lead_id || index)} className="rounded-2xl border border-slate-200 bg-white px-3 py-2">
+                                  <p className="text-sm font-semibold text-slate-900">{name}</p>
+                                  <p className="text-xs text-slate-500">{[email, phone].filter(Boolean).join(' · ') || (language === 'en' ? 'No contact data' : 'Sin datos de contacto')}</p>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        ) : null}
                       </div>
                     ) : null}
                   </div>
