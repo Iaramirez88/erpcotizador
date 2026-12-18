@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -13,7 +13,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-type ImportModule = 'clientes' | 'proveedores' | 'materiales' | 'compras' | 'ordenes'
+type ImportModule = 'clientes' | 'proveedores' | 'materiales' | 'compras' | 'ordenes' | 'leads'
 
 type ImportResult = {
   module: string
@@ -58,6 +58,7 @@ const TEMPLATE_HEADERS: Record<ImportModule, string[]> = {
   ],
   compras: ['fechaCompra', 'proveedorNombre', 'numeroFactura', 'subtotalSinIva', 'iva', 'total', 'sede', 'observaciones'],
   ordenes: ['fecha', 'clienteNombre', 'clienteDocumento', 'subtotal', 'iva', 'total', 'observaciones'],
+  leads: ['nombre', 'empresaNombre', 'email', 'telefono', 'celular', 'ciudad', 'serviceInterest', 'source', 'notes'],
 }
 
 function downloadCsvTemplate(module: ImportModule) {
@@ -78,10 +79,12 @@ export function ImportDialog({
   module,
   title,
   onSuccess,
+  trigger,
 }: {
   module: ImportModule
   title?: string
   onSuccess?: (result: ImportResult) => void | Promise<void>
+  trigger?: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const [file, setFile] = useState<File | null>(null)
@@ -162,9 +165,13 @@ export function ImportDialog({
 
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setOpen(true)}>
-        Importar (CSV/Excel)
-      </Button>
+      {trigger ? (
+        <span className="inline-flex" onClick={() => setOpen(true)}>{trigger}</span>
+      ) : (
+        <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+          Importar (CSV/Excel)
+        </Button>
+      )}
 
       <Dialog
         open={open}

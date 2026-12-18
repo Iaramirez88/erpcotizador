@@ -4,11 +4,12 @@ import { prisma } from '@/lib/prisma'
 import Papa from 'papaparse'
 import ExcelJS from 'exceljs'
 import { requireApiAccess } from '@/lib/api-rbac'
-import { ClienteSegmento, ModuleKey, TipoMaterial } from '@prisma/client'
+import { ClienteSegmento, ModuleKey, TipoMaterial, type CrmLeadSource } from '@prisma/client'
+import { ensureLeadCaptureIdentity } from '@/lib/crm-lead-capture'
 
 export const runtime = 'nodejs'
 
-type ImportModule = 'clientes' | 'proveedores' | 'materiales' | 'compras' | 'ordenes'
+type ImportModule = 'clientes' | 'proveedores' | 'materiales' | 'compras' | 'ordenes' | 'leads'
 
 interface RouteContext {
   params: Promise<{ module: string }>
@@ -102,7 +103,7 @@ function resolveUnidadMedida(inputUnidad: unknown, tipoProducto: unknown) {
 }
 
 function isAllowedModule(m: string): m is ImportModule {
-  return ['clientes', 'proveedores', 'materiales', 'compras', 'ordenes'].includes(m)
+  return ['clientes', 'proveedores', 'materiales', 'compras', 'ordenes', 'leads'].includes(m)
 }
 
 function sniffExt(filename: string) {
@@ -219,7 +220,9 @@ export async function POST(req: NextRequest, context: RouteContext) {
           ? 'MATERIALES'
           : moduleParam === 'compras'
             ? 'COMPRAS'
-            : 'ORDENES'
+            : moduleParam === 'leads'
+              ? 'CRM'
+              : 'ORDENES'
 
   const access = await requireApiAccess(moduleKey, 'WRITE')
   if (!access.ok) return access.response
@@ -829,6 +832,77 @@ export async function POST(req: NextRequest, context: RouteContext) {
 
     return NextResponse.json({ success: true, data: { module: moduleParam, created, totalRows: rows.length, errors, warnings } })
   }
+
+  if (moduleParam === 'leads') {
+    const aliases = {
+      nombre: ['nombre', 'name', 'nombre_completo', 'full_name'],
+      empresaNombre: ['empresanombre', 'empresa_nombre', 'empresa', 'company'],
+      email: ['email', 'correo', 'correo_electronico'],
+      telefono: ['telefono', 'tel', 'phone'],
+      celular: ['celular', 'movil', 'mobile'],
+      ciudad: ['ciudad', 'city'],
+      serviceInterest: ['serviceinterest', 'servicio_interes', 'servicio', 'service'],
+      source: ['source', 'fuente', 'origen'],
+      notes: ['notes', 'notas', 'observaciones', 'mensaje', 'message'],
+    } as const
+
+    const LEAD_SOURCES: CrmLeadSource[] = ['WEB', 'REFERIDO', 'WHATSAPP', 'LLAMADA', 'IMPORT', 'OTRO', 'GOOGLE_ADS', 'META_ADS', 'LANDING_PAGE', 'API', 'EVENTO', 'ORGANICO']
+
+    const data = rows
+      .map((r, i) => ({ idx: i + 2, mapped: mapRow(r, aliases) }))
+      .map(({ idx, mapped }) => {
+        const nombre = asString(mapped.nombre).trim()
+        const email = asString(mapped.email).trim().toLowerCase()
+        const telefono = asString(mapped.telefono).trim()
+        const celular = asString(mapped.celular).trim()
+        if (!nombre && !email && !telefono && !celular) {
+          errors.push({ row: idx, error: 'Se requiere nombre, email o teléfono' })
+          return null
+        }
+        const sourceRaw = normalizeEnumKey(asString(mapped.source)) as CrmLeadSource
+        const source = LEAD_SOURCES.includes(sourceRaw) ? sourceRaw : 'IMPORT'
+        return {
+          nombre: nombre || email || telefono || celular || 'Lead importado',
+          empresaNombre: asString(mapped.empresaNombre).trim() || null,
+          email: email || null,
+          phone: telefono || celular || null,
+          ciudad: asString(mapped.ciudad).trim() || null,
+          serviceInterest: asString(mapped.serviceInterest).trim() || null,
+          notes: asString(mapped.notes).trim() || null,
+          source,
+        }
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null)
+
+    if (dryRun) {
+      return NextResponse.json({ success: true, data: { module: moduleParam, totalRows: rows.length, toCreate: data.length, errors, warnings } })
+    }
+
+    let created = 0
+    const eventAt = new Date()
+    for (const row of data) {
+      await prisma.$transaction(async (tx) => {
+        await ensureLeadCaptureIdentity({
+          client: tx,
+          empresaId,
+          sedeId,
+          createdById: userId,
+          nombre: row.nombre,
+          empresaNombre: row.empresaNombre,
+          email: row.email,
+          phone: row.phone,
+          ciudad: row.ciudad,
+          notes: row.notes,
+          source: row.source,
+          origin: { sourceKey: 'IMPORT', sourceLabel: 'Importación', serviceInterest: row.serviceInterest },
+          eventAt,
+        })
+      })
+      created += 1
+    }
+
+    return NextResponse.json({ success: true, data: { module: moduleParam, created, totalRows: rows.length, errors, warnings } })
+  }
 }
 
 export async function GET(_req: NextRequest, context: RouteContext) {
@@ -837,7 +911,7 @@ export async function GET(_req: NextRequest, context: RouteContext) {
     success: true,
     data: {
       module,
-      supported: ['clientes', 'proveedores', 'materiales', 'compras', 'ordenes'],
+      supported: ['clientes', 'proveedores', 'materiales', 'compras', 'ordenes', 'leads'],
       formats: ['csv', 'xlsx'],
     },
   })

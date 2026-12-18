@@ -5,6 +5,7 @@ import { assertCrmSedeAccess, normalizeString } from '@/lib/crm'
 import { createSignedCrmState } from '@/lib/crm-channel-secrets'
 import { buildTikTokOAuthUrl } from '@/lib/crm-tiktok-oauth'
 import { makeDemoToken } from '@/lib/crm-integration-assets'
+import { getRequestBaseUrl } from '@/lib/app-url'
 import { prisma } from '@/lib/prisma'
 
 export const runtime = 'nodejs'
@@ -78,6 +79,11 @@ export async function GET(request: Request) {
     return NextResponse.redirect(buildTikTokOAuthUrl({ state }))
   } catch (error) {
     console.error('Error iniciando OAuth de TikTok:', error)
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'No se pudo iniciar la conexión con TikTok.' }, { status: 500 })
+    const message = error instanceof Error ? error.message : 'No se pudo iniciar la conexión con TikTok.'
+    const baseUrl = getRequestBaseUrl(request) || new URL(request.url).origin
+    const url = new URL('/dashboard/crm/integraciones', baseUrl)
+    url.searchParams.set('tiktok', 'error')
+    url.searchParams.set('message', message)
+    return NextResponse.redirect(url)
   }
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { Funnel, LayoutGrid, List, MoreHorizontal, Pin, PinOff, Plus, RefreshCw, Search, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { Funnel, LayoutGrid, List, MoreHorizontal, Pin, PinOff, Plus, RefreshCw, Search, SlidersHorizontal, Trash2, Download, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -23,6 +23,7 @@ import { CrmLeadsCards } from '@/components/crm/crm-leads-cards'
 import { CrmNegotiationsTabs } from '@/components/crm/crm-negotiations-tabs'
 import { CrmNegotiationsPageHeader } from '@/components/crm/crm-negotiations-page-header'
 import { CrmLeadDetailPanel } from '@/components/crm/crm-lead-detail-panel'
+import { ImportDialog } from '@/components/import/import-dialog'
 import { CrmFunnelChart, type FunnelStageDatum } from '@/components/crm/crm-funnel-chart'
 import type {
   CrmLeadFacets,
@@ -119,6 +120,7 @@ export function CrmLeadsInboxClient() {
   const [funnelResizing, setFunnelResizing] = useState<{ startY: number; startHeight: number } | null>(null)
   const [dividerResizing, setDividerResizing] = useState<{ startX: number; startWidthPct: number; startRowWidth: number } | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
   const [resizing, setResizing] = useState<{ startX: number; startY: number; startWidthPct: number; startHeight: number; startBoxWidth: number } | null>(null)
   const cardPrefsRef = useRef(cardPrefs)
   const funnelHeightRef = useRef(420)
@@ -644,6 +646,24 @@ export function CrmLeadsInboxClient() {
     }
   }
 
+  function buildExportHref(format: 'csv' | 'xlsx', scope: 'filters' | 'selected') {
+    const params = new URLSearchParams()
+    params.set('format', format)
+    if (scope === 'selected' && selectedIds.size > 0) {
+      params.set('ids', Array.from(selectedIds).join(','))
+    } else {
+      for (const [key, value] of new URLSearchParams(query)) {
+        if (key === 'page' || key === 'pageSize' || key === 'sort' || key === 'dir') continue
+        params.set(key, value)
+      }
+    }
+    return `/api/crm/leads/export?${params.toString()}`
+  }
+
+  function buildTemplateHref(format: 'csv' | 'xlsx') {
+    return `/api/crm/leads/export?format=${format}&template=1`
+  }
+
   function requestSingleDelete(lead: CrmLeadRow) {
     setDeleteTarget({ kind: 'single', lead })
     setDeleteDialogOpen(true)
@@ -750,7 +770,6 @@ export function CrmLeadsInboxClient() {
           { label: 'Bandeja de leads' },
         ]}
         title="Bandeja de leads"
-        description={`${facets.all} leads · alcance ${facets.scope} · ${pagination.total} en la vista actual`}
         actions={
           <Button size="sm" onClick={() => setShowNewLead((current) => !current)}>
             <Plus className="h-3.5 w-3.5" /> Nuevo lead
@@ -809,6 +828,53 @@ export function CrmLeadsInboxClient() {
             <Button size="icon" variant="outline" className="h-9 w-9" onClick={() => void loadLeads()} disabled={loading} title="Actualizar">
               <RefreshCw className={loading ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
             </Button>
+
+            <div className="relative">
+              <Button size="icon" variant="outline" className="h-9 w-9" onClick={() => setExportOpen((current) => !current)} title="Exportar">
+                <Download className="h-4 w-4" />
+              </Button>
+              {exportOpen ? (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setExportOpen(false)} />
+                  <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+                    <p className="px-2 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Por filtro actual</p>
+                    <button type="button" className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100" onClick={() => { setExportOpen(false); window.location.href = buildExportHref('csv', 'filters') }}>
+                      <span>CSV</span><span className="text-slate-400">.csv</span>
+                    </button>
+                    <button type="button" className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100" onClick={() => { setExportOpen(false); window.location.href = buildExportHref('xlsx', 'filters') }}>
+                      <span>Excel</span><span className="text-slate-400">.xlsx</span>
+                    </button>
+                    <div className="my-1.5 h-px bg-slate-100" />
+                    <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Seleccionados ({selectedIds.size})</p>
+                    <button type="button" disabled={selectedIds.size === 0} className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40" onClick={() => { setExportOpen(false); window.location.href = buildExportHref('csv', 'selected') }}>
+                      <span>CSV</span><span className="text-slate-400">.csv</span>
+                    </button>
+                    <button type="button" disabled={selectedIds.size === 0} className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40" onClick={() => { setExportOpen(false); window.location.href = buildExportHref('xlsx', 'selected') }}>
+                      <span>Excel</span><span className="text-slate-400">.xlsx</span>
+                    </button>
+                    <div className="my-1.5 h-px bg-slate-100" />
+                    <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Plantilla</p>
+                    <button type="button" className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100" onClick={() => { setExportOpen(false); window.location.href = buildTemplateHref('csv') }}>
+                      <span>Plantilla CSV</span><span className="text-slate-400">.csv</span>
+                    </button>
+                    <button type="button" className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100" onClick={() => { setExportOpen(false); window.location.href = buildTemplateHref('xlsx') }}>
+                      <span>Plantilla Excel</span><span className="text-slate-400">.xlsx</span>
+                    </button>
+                  </div>
+                </>
+              ) : null}
+            </div>
+
+            <ImportDialog
+              module="leads"
+              title="Importar leads"
+              onSuccess={() => void loadLeads()}
+              trigger={
+                <Button size="icon" variant="outline" className="h-9 w-9" title="Importar">
+                  <Upload className="h-4 w-4" />
+                </Button>
+              }
+            />
 
             <div className="relative">
               <Button size="sm" variant="outline" onClick={() => setMenuOpen((current) => !current)} className="h-9 gap-1.5">

@@ -44,7 +44,10 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # En VPS con poca RAM: verifica `free -h` y la swap antes de subir el valor
 # (ver DEPLOY-KAMATERA.md, sección "Build en VPS pequeños").
 ARG BUILD_MAX_OLD_SPACE_SIZE=4096
-ENV NODE_OPTIONS=--max-old-space-size=${BUILD_MAX_OLD_SPACE_SIZE}
+# `--max-http-header-size` evita `Error parsing headers: 'limit request headers fields size'`
+# cuando las cookies de sesión (NextAuth + impersonation + scope externo) suman más que el
+# límite por defecto de Node (16 KB). Aplica al build y persiste en el runtime (`next start`).
+ENV NODE_OPTIONS=--max-old-space-size=${BUILD_MAX_OLD_SPACE_SIZE} --max-http-header-size=65536
 ARG NEXT_PUBLIC_WEBSITE_BASE_DOMAIN
 ENV NEXT_PUBLIC_WEBSITE_BASE_DOMAIN=${NEXT_PUBLIC_WEBSITE_BASE_DOMAIN}
 ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
