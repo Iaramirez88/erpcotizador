@@ -74,6 +74,26 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
     const publicUrl = `/${relDir}/${filename}`
 
+    // Galería: el mismo archivo se suma al arreglo `galeriaUrls` del producto.
+    const target = String(form.get('target') || '').trim().toLowerCase()
+    if (target === 'galeria' || target === 'gallery') {
+      await prisma.$executeRaw`
+        UPDATE "materiales"
+        SET "galeriaUrls" = array_append("galeriaUrls", ${publicUrl})
+        WHERE "id" = ${id} AND "empresaId" = ${access.empresaId}
+      `
+
+      const row = await prisma.material.findUnique({
+        where: { id },
+        select: { galeriaUrls: true },
+      })
+
+      return NextResponse.json(
+        { success: true, data: { imagenUrl: publicUrl, galeriaUrls: row?.galeriaUrls ?? [] } },
+        { status: 200 }
+      )
+    }
+
     // Nota: si el servidor dev está cacheando un Prisma Client viejo, `material.update({ imagenUrl })`
     // puede fallar con "Unknown argument imagenUrl". Este SQL evita ese bloqueo y funciona con la columna.
     await prisma.$executeRaw`

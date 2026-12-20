@@ -19,10 +19,9 @@ export type PlanCapacityLimits = {
 
 /** Lo que comparten todos los planes (se muestra debajo de las tres tarjetas). */
 export const SHARED_PLAN_INCLUDES: Array<{ title: string; desc: string }> = [
-  { title: 'ERP + CRM', desc: 'Todos los módulos empresariales.' },
-  { title: 'Inteligencia artificial', desc: 'Herramientas de IA con créditos incluidos.' },
-  { title: 'Joinclap Network', desc: 'Acceso a la red de empresas y aliados.' },
-  { title: 'Gestión integral', desc: 'Ventas, inventario, compras y procesos.' },
+  { title: 'Inteligencia artificial', desc: 'Herramientas de IA disponibles bajo solicitud, adaptadas a las necesidades de tu empresa.' },
+  { title: 'Joinclap Network', desc: 'Conecta con empresas, aliados y proveedores para generar oportunidades de negocio y colaboración.' },
+  { title: 'Gestión integral', desc: 'Soluciones de gestión empresarial configuradas según los procesos y requerimientos de tu empresa.' },
 ]
 
 /** Filas de la tabla comparativa de capacidades (los topes detallados por plan). */

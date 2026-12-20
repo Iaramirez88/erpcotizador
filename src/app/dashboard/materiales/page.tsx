@@ -7,7 +7,7 @@
 
 import { useCallback, useMemo, useState, useEffect, useRef } from "react"
 import { useSearchParams } from "next/navigation"
-import { Plus } from 'lucide-react'
+import { ClipboardList, Eye, FileSpreadsheet, ImagePlus, MoreVertical, Plus, Settings2, ShoppingCart, Upload } from 'lucide-react'
 import { Button } from "@/components/ui/button"
 import { DataViewToggle } from '@/components/dashboard/data-view-toggle'
 import { ImportDialog } from "@/components/import/import-dialog"
@@ -24,7 +24,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { RowActionsMenu } from '@/components/ui/row-actions-menu'
 import { CustomProductRequestsAdminDialog } from "@/components/materiales/custom-product-requests-admin-dialog"
 import { CustomProductRequestsMyDialog } from "@/components/materiales/custom-product-requests-my-dialog"
@@ -36,8 +42,13 @@ import {
 } from "@/components/materiales/product-config-dialog"
 import { ErpPageHero } from "@/components/dashboard/erp-page-chrome"
 import { CatalogModuleTabs } from "@/components/inventory/catalog-module-tabs"
+import { CatalogCartDrawer } from "@/components/materiales/catalog-cart-drawer"
+import { ProductDetailDialog } from "@/components/materiales/product-detail-dialog"
+import { useCatalogCart } from "@/hooks/use-catalog-cart"
 import { useCurrentUserAccess } from '@/hooks/use-current-user-access'
 import { useDataViewMode } from '@/hooks/use-data-view-mode'
+import { useToast } from '@/hooks/use-toast'
+import { getActiveVariants, isPurchasable, type CatalogProduct, type CatalogVariant } from '@/lib/catalog-product'
 import { formatCurrency, formatUnidadMedidaLabel } from "@/lib/utils"
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, 200] as const
@@ -67,6 +78,13 @@ interface Material {
   proveedor?: string | null
   observaciones?: string | null
   extraFields?: Record<string, unknown> | null
+  marca?: string | null
+  impuestoPct?: number | null
+  stockMaximo?: number | null
+  visible?: boolean
+  disponible?: boolean
+  galeriaUrls?: string[]
+  variants?: CatalogVariant[]
   requiresWorkOrder?: boolean
   autoCreateWorkOrder?: boolean
   productKind?: 'FINISHED_GOOD' | 'RAW_MATERIAL' | 'SUPPLY' | 'SERVICE' | 'COMPOSITE'
@@ -183,6 +201,44 @@ function getSupplyMethodLabel(value: Material['supplyMethod']) {
   return SUPPLY_METHOD_OPTIONS.find((option) => option.value === value)?.label ?? 'Compra'
 }
 
+type MaterialVariantFormRow = {
+  nombre: string
+  sku: string
+  talla: string
+  color: string
+  presentacion: string
+  precio: string
+  stock: string
+  activo: boolean
+}
+
+const EMPTY_VARIANT_ROW: MaterialVariantFormRow = {
+  nombre: '',
+  sku: '',
+  talla: '',
+  color: '',
+  presentacion: '',
+  precio: '',
+  stock: '',
+  activo: true,
+}
+
+function toVariantFormRows(variants: CatalogVariant[] | undefined): MaterialVariantFormRow[] {
+  return (variants ?? [])
+    .slice()
+    .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))
+    .map((variant) => ({
+      nombre: variant.nombre ?? '',
+      sku: variant.sku ?? '',
+      talla: variant.talla ?? '',
+      color: variant.color ?? '',
+      presentacion: variant.presentacion ?? '',
+      precio: variant.precio != null ? String(variant.precio) : '',
+      stock: variant.stock != null ? String(variant.stock) : '',
+      activo: variant.activo !== false,
+    }))
+}
+
 const CUSTOM_FIELD_TYPE_LABELS: Record<ProductCustomFieldDefinition['fieldType'], string> = {
   TEXT: 'Texto corto',
   LONG_TEXT: 'Texto largo',
@@ -253,8 +309,15 @@ export default function ProductosPage() {
   const [isUploadingImage, setIsUploadingImage] = useState(false)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
 
+  const [detailProduct, setDetailProduct] = useState<Material | null>(null)
+  const [cartOpen, setCartOpen] = useState(false)
+  const [galleryUploading, setGalleryUploading] = useState(false)
+  const cart = useCatalogCart()
+  const { toast } = useToast()
+
   const [customRequestsOpen, setCustomRequestsOpen] = useState(false)
   const [myCustomRequestsOpen, setMyCustomRequestsOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [productConfigOpen, setProductConfigOpen] = useState(false)
   const [quickCategoryOpen, setQuickCategoryOpen] = useState(false)
   const [quickCategoryName, setQuickCategoryName] = useState('')
@@ -303,6 +366,9 @@ export default function ProductosPage() {
     categoria: "",
     restaurantRole: 'PHYSICAL_PRODUCT' as 'INGREDIENT' | 'PREPARATION' | 'PHYSICAL_PRODUCT',
     imagenUrl: "",
+    marca: "",
+    impuestoPct: "",
+    galeriaUrls: [] as string[],
     ancho: "",
     largo: "",
     espesor: "",
@@ -313,6 +379,7 @@ export default function ProductosPage() {
     precioCompra: "",
     stockActual: "0",
     stockMinimo: "0",
+    stockMaximo: "",
     unidadMedida: "m2",
     warehouseId: "",
     warehouseIds: [] as string[],
@@ -325,6 +392,9 @@ export default function ProductosPage() {
     productKind: 'FINISHED_GOOD' as Material['productKind'],
     supplyMethod: 'PURCHASE' as Material['supplyMethod'],
     tracksInventory: true,
+    visible: true,
+    disponible: true,
+    variants: [] as MaterialVariantFormRow[],
     activo: true
   })
 
@@ -1018,6 +1088,9 @@ export default function ProductosPage() {
       categoria: material.categoria ?? "",
       restaurantRole: material.restaurantRole ?? 'PHYSICAL_PRODUCT',
       imagenUrl: material.imagenUrl ?? "",
+      marca: material.marca ?? "",
+      impuestoPct: material.impuestoPct != null ? String(material.impuestoPct) : "",
+      galeriaUrls: [...(material.galeriaUrls ?? [])],
       ancho: material.ancho?.toString() || "",
       largo: material.largo?.toString() || "",
       espesor: material.espesor?.toString() || "",
@@ -1028,6 +1101,7 @@ export default function ProductosPage() {
       precioCompra: material.precioCompra?.toString() || "",
       stockActual: "0",
       stockMinimo: material.stockMinimo?.toString() || "0",
+      stockMaximo: material.stockMaximo != null ? String(material.stockMaximo) : "",
       unidadMedida: material.unidadMedida,
       ...buildWarehouseSelectionFromMaterial(material),
       proveedor: material.proveedor ?? "",
@@ -1038,6 +1112,9 @@ export default function ProductosPage() {
       productKind: material.productKind ?? 'FINISHED_GOOD',
       supplyMethod: material.supplyMethod ?? 'PURCHASE',
       tracksInventory: material.tracksInventory !== false,
+      visible: material.visible !== false,
+      disponible: material.disponible !== false,
+      variants: toVariantFormRows(material.variants),
       activo: material.activo,
     })
     setIsModalOpen(true)
@@ -1054,6 +1131,9 @@ export default function ProductosPage() {
       categoria: material.categoria || "",
       restaurantRole: material.restaurantRole ?? 'PHYSICAL_PRODUCT',
       imagenUrl: material.imagenUrl ?? "",
+      marca: material.marca ?? "",
+      impuestoPct: material.impuestoPct != null ? String(material.impuestoPct) : "",
+      galeriaUrls: [...(material.galeriaUrls ?? [])],
       ancho: material.ancho?.toString() || "",
       largo: material.largo?.toString() || "",
       espesor: material.espesor?.toString() || "",
@@ -1064,6 +1144,7 @@ export default function ProductosPage() {
       precioCompra: material.precioCompra?.toString() || "",
       stockActual: material.stockActual.toString(),
       stockMinimo: material.stockMinimo.toString(),
+      stockMaximo: material.stockMaximo != null ? String(material.stockMaximo) : "",
       unidadMedida: material.unidadMedida,
       ...warehouseSelection,
       proveedor: material.proveedor || "",
@@ -1074,6 +1155,9 @@ export default function ProductosPage() {
       productKind: material.productKind ?? 'FINISHED_GOOD',
       supplyMethod: material.supplyMethod ?? 'PURCHASE',
       tracksInventory: material.tracksInventory !== false,
+      visible: material.visible !== false,
+      disponible: material.disponible !== false,
+      variants: toVariantFormRows(material.variants),
       activo: material.activo
     })
 
@@ -1126,6 +1210,9 @@ export default function ProductosPage() {
       categoria: "",
       restaurantRole: 'PHYSICAL_PRODUCT',
       imagenUrl: "",
+      marca: "",
+      impuestoPct: "",
+      galeriaUrls: [],
       ancho: "",
       largo: "",
       espesor: "",
@@ -1136,6 +1223,7 @@ export default function ProductosPage() {
       precioCompra: "",
       stockActual: "0",
       stockMinimo: "0",
+      stockMaximo: "",
       unidadMedida: "m2",
       warehouseId: defaultBodegaId,
       warehouseIds: defaultBodegaId ? [defaultBodegaId] : [],
@@ -1148,6 +1236,9 @@ export default function ProductosPage() {
       productKind: 'FINISHED_GOOD',
       supplyMethod: 'PURCHASE',
       tracksInventory: true,
+      visible: true,
+      disponible: true,
+      variants: [],
       activo: true
     })
 
@@ -1204,10 +1295,93 @@ export default function ProductosPage() {
   }
 
   const getPrecioDisplay = (material: Material) => {
+    const variantPrices = (material.variants ?? [])
+      .filter((variant) => variant.activo !== false && typeof variant.precio === 'number' && (variant.precio as number) > 0)
+      .map((variant) => variant.precio as number)
+    if (variantPrices.length > 0) return `Desde ${formatCurrency(Math.min(...variantPrices))}`
+
     if (material.precioM2) return `${formatCurrency(material.precioM2)}/m²`
     if (material.precioMetro) return `${formatCurrency(material.precioMetro)}/ml`
     if (material.precioUnidad) return `${formatCurrency(material.precioUnidad)}/und`
     return 'Sin precio'
+  }
+
+  // Carrito y ficha del producto
+  const addMaterialToCart = (material: Material, options?: { variant?: CatalogVariant | null; quantity?: number }) => {
+    cart.addItem(material as CatalogProduct, options)
+    const quantity = Math.max(1, Math.floor(Number(options?.quantity) || 1))
+    toast({
+      title: 'Agregado al carrito',
+      description: `${material.nombre}${options?.variant ? ` · ${options.variant.nombre}` : ''} (×${quantity})`,
+    })
+    setCartOpen(true)
+  }
+
+  const handleAddToCart = (material: Material) => {
+    if (!isPurchasable(material)) {
+      toast({ title: 'Producto no disponible', description: 'Actívalo o márcalo como disponible para venderlo.' })
+      return
+    }
+    if (getActiveVariants(material).length > 0) {
+      setDetailProduct(material)
+      return
+    }
+    addMaterialToCart(material, { quantity: 1 })
+  }
+
+  const addVariantRow = () => {
+    setFormData((prev) => ({ ...prev, variants: [...prev.variants, { ...EMPTY_VARIANT_ROW }] }))
+  }
+
+  const updateVariantRow = (index: number, patch: Partial<MaterialVariantFormRow>) => {
+    setFormData((prev) => ({
+      ...prev,
+      variants: prev.variants.map((row, i) => (i === index ? { ...row, ...patch } : row)),
+    }))
+  }
+
+  const removeVariantRow = (index: number) => {
+    setFormData((prev) => ({ ...prev, variants: prev.variants.filter((_, i) => i !== index) }))
+  }
+
+  const uploadGalleryImages = async (files: FileList | null) => {
+    if (!files || files.length === 0) return
+    if (!editingMaterial?.id) {
+      alert('Primero guarda el producto para poder subir imágenes a la galería.')
+      return
+    }
+
+    setGalleryUploading(true)
+    try {
+      let latest: string[] = [...formData.galeriaUrls]
+      for (const file of Array.from(files)) {
+        if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
+          alert(`${file.name}: formato no permitido. Usa JPG o PNG.`)
+          continue
+        }
+        if (file.size > 256 * 1024) {
+          alert(`${file.name}: imagen demasiado grande (máx 256KB).`)
+          continue
+        }
+
+        const fd = new FormData()
+        fd.set('file', file)
+        fd.set('target', 'galeria')
+        const res = await fetch(`/api/materiales/${editingMaterial.id}/imagen`, { method: 'POST', body: fd })
+        const json = (await res.json().catch(() => null)) as
+          | { success?: boolean; data?: { galeriaUrls?: string[] }; error?: string }
+          | null
+        if (!res.ok || !json?.success) {
+          alert(json?.error || `No se pudo subir ${file.name}`)
+          continue
+        }
+        if (Array.isArray(json.data?.galeriaUrls)) latest = json.data!.galeriaUrls.map(String)
+      }
+
+      setFormData((prev) => ({ ...prev, galeriaUrls: latest }))
+    } finally {
+      setGalleryUploading(false)
+    }
   }
 
   const getMaterialSpecs = useCallback((material: Material) => {
@@ -1311,9 +1485,48 @@ export default function ProductosPage() {
   )
 
   return (
-    <div className="space-y-6">
+    <div className={`space-y-6 transition-[padding] duration-200 ${cartOpen && !cart.isEmpty ? 'lg:pr-[400px]' : ''}`}>
+      <CatalogCartDrawer
+        open={cartOpen}
+        onClose={() => setCartOpen(false)}
+        lines={cart.lines}
+        subtotal={cart.subtotal}
+        totalQuantity={cart.totalQuantity}
+        onSetQuantity={cart.setQuantity}
+        onRemove={cart.removeItem}
+        onClear={cart.clearCart}
+      />
+      <ProductDetailDialog
+        product={detailProduct as CatalogProduct | null}
+        open={!!detailProduct}
+        onOpenChange={(open) => {
+          if (!open) setDetailProduct(null)
+        }}
+        onAddToCart={(product, options) => {
+          const material = materiales.find((item) => item.id === product.id) ?? (product as Material)
+          addMaterialToCart(material, options)
+        }}
+        canManage={canManageProducts}
+        onEdit={(product) => {
+          const material = materiales.find((item) => item.id === product.id)
+          if (!material) return
+          setDetailProduct(null)
+          handleEdit(material)
+        }}
+      />
       <CustomProductRequestsAdminDialog open={customRequestsOpen} onOpenChange={setCustomRequestsOpen} />
       <CustomProductRequestsMyDialog open={myCustomRequestsOpen} onOpenChange={setMyCustomRequestsOpen} />
+      {canManageProducts ? (
+        <ImportDialog
+          module="materiales"
+          title="Importar productos"
+          open={importOpen}
+          onOpenChange={setImportOpen}
+          onSuccess={async () => {
+            await fetchMateriales()
+          }}
+        />
+      ) : null}
       <ProductConfigDialog
         open={productConfigOpen}
         onOpenChange={setProductConfigOpen}
@@ -1355,35 +1568,13 @@ export default function ProductosPage() {
         ]}
         title={<span data-tour="materiales-title">Catálogo</span>}
         description="Catálogo y precios del módulo de inventario."
-        actions={
-          <>
-            {isAdmin ? (
-              <Button variant="outline" type="button" onClick={() => setCustomRequestsOpen(true)}>
-                Solicitudes de personalizados
-              </Button>
-            ) : null}
-            {canManageProducts ? <span data-tour="materiales-import">
-              <ImportDialog
-                module="materiales"
-                title="Importar productos"
-                onSuccess={async () => {
-                  await fetchMateriales()
-                }}
-              />
-            </span> : null}
-            {canManageProducts ? <Button variant="outline" onClick={() => setIsExportOpen(true)}>
-              Exportar Excel
-            </Button> : null}
-            {canManageProducts ? <Button variant="outline" type="button" onClick={() => setProductConfigOpen(true)}>
-              Configurar catálogos
-            </Button> : null}
-            {canManageProducts ? <Button onClick={() => { resetForm(); setIsModalOpen(true) }} data-tour="materiales-new">
-              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              Nuevo Producto
-            </Button> : null}
-          </>
+        titleActions={
+          canManageProducts ? <Button onClick={() => { resetForm(); setIsModalOpen(true) }} data-tour="materiales-new">
+            <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            Nuevo Producto
+          </Button> : null
         }
       />
 
@@ -1408,9 +1599,6 @@ export default function ProductosPage() {
                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                   >
                     <option value="">Sede activa</option>
-                    <Button variant="outline" type="button" onClick={() => setMyCustomRequestsOpen(true)}>
-                      Mis solicitudes
-                    </Button>
                     {sedes.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.nombre}{s.codigo ? ` (${s.codigo})` : ''}
@@ -1573,6 +1761,69 @@ export default function ProductosPage() {
               >
                 {showAdvancedFilters ? 'Ocultar búsqueda avanzada' : 'Búsqueda avanzada'}
               </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                className="gap-2"
+                onClick={() => setCartOpen((open) => !open)}
+                aria-label="Abrir carrito del catálogo"
+                title="Carrito"
+              >
+                <ShoppingCart className="h-4 w-4" />
+                Carrito
+                {cart.totalQuantity > 0 ? (
+                  <span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
+                    {cart.totalQuantity}
+                  </span>
+                ) : null}
+              </Button>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="rounded-full"
+                    aria-label="Más acciones del catálogo"
+                    title="Más acciones"
+                    data-tour="materiales-import"
+                  >
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-64">
+                  {isAdmin ? (
+                    <DropdownMenuItem className="gap-2" onSelect={() => setCustomRequestsOpen(true)}>
+                      <ClipboardList className="h-4 w-4" />
+                      Solicitudes de personalizados
+                    </DropdownMenuItem>
+                  ) : null}
+                  <DropdownMenuItem className="gap-2" onSelect={() => setMyCustomRequestsOpen(true)}>
+                    <ClipboardList className="h-4 w-4" />
+                    Mis solicitudes
+                  </DropdownMenuItem>
+                  {canManageProducts ? (
+                    <DropdownMenuItem className="gap-2" onSelect={() => setImportOpen(true)}>
+                      <Upload className="h-4 w-4" />
+                      Importar (CSV/Excel)
+                    </DropdownMenuItem>
+                  ) : null}
+                  {canManageProducts ? (
+                    <DropdownMenuItem className="gap-2" onSelect={() => setIsExportOpen(true)}>
+                      <FileSpreadsheet className="h-4 w-4" />
+                      Exportar Excel
+                    </DropdownMenuItem>
+                  ) : null}
+                  {canManageProducts ? (
+                    <DropdownMenuItem className="gap-2" onSelect={() => setProductConfigOpen(true)}>
+                      <Settings2 className="h-4 w-4" />
+                      Configurar catálogos
+                    </DropdownMenuItem>
+                  ) : null}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
 
             {showAdvancedFilters ? (
@@ -1751,79 +2002,142 @@ export default function ProductosPage() {
                 const isDisabled = selectionScope === 'all'
 
                 return (
-                  <Card key={material.id} className={`${!material.activo ? 'opacity-60' : ''} rounded-2xl border bg-white shadow-sm`}>
-                    <CardContent className="p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            {canManageProducts ? <input
-                              type="checkbox"
-                              checked={isChecked}
-                              disabled={isDisabled}
-                              onChange={() => toggleSelectId(material.id)}
-                              className="h-4 w-4 rounded border border-input"
-                              aria-label={`Seleccionar ${material.nombre}`}
-                            /> : null}
-                            <img
-                              src={material.imagenUrl || "/placeholder-product.svg"}
-                              alt={material.nombre}
-                              className="h-10 w-10 rounded border object-cover bg-white cursor-zoom-in"
-                              onClick={() => setPreviewUrl((material.imagenUrl || "/placeholder-product.svg").trim() || null)}
-                              onError={(e) => {
-                                e.currentTarget.src = "/placeholder-product.svg"
-                              }}
-                            />
-                            <div className="min-w-0">
-                              <div className="truncate font-medium text-foreground">{materialNombreView}</div>
-                              <div className="truncate text-xs text-muted-foreground">
-                                {getProductKindLabel(material.productKind)} · {getSupplyMethodLabel(material.supplyMethod)}
-                                {material.tipo !== 'OTRO' ? ` · ${tipoLabel}` : ''}
-                              </div>
-                            </div>
+                  <Card key={material.id} className={`${!material.activo ? 'opacity-60' : ''} overflow-hidden rounded-2xl border bg-white shadow-sm`}>
+                    <CardContent className="p-0">
+                      <div className="relative">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={material.imagenUrl || "/placeholder-product.svg"}
+                          alt={material.nombre}
+                          className="block h-[300px] w-full min-w-full cursor-zoom-in object-cover bg-white"
+                          onClick={() => setPreviewUrl((material.imagenUrl || "/placeholder-product.svg").trim() || null)}
+                          onError={(e) => {
+                            e.currentTarget.src = "/placeholder-product.svg"
+                          }}
+                        />
+                        {!material.activo || material.visible === false || material.disponible === false ? (
+                          <div className="absolute right-2 top-2 flex flex-col items-end gap-1">
+                            {!material.activo ? (
+                              <span className="rounded border bg-white/90 px-2 py-0.5 text-[10px]">Inactivo</span>
+                            ) : null}
+                            {material.visible === false ? (
+                              <span className="rounded border bg-white/90 px-2 py-0.5 text-[10px]">No visible</span>
+                            ) : null}
+                            {material.disponible === false ? (
+                              <span className="rounded border bg-white/90 px-2 py-0.5 text-[10px]">No disponible</span>
+                            ) : null}
                           </div>
-                        </div>
-                        {!material.activo ? (
-                          <span className="px-2 py-0.5 text-[10px] border rounded bg-muted">Inactivo</span>
                         ) : null}
                       </div>
 
-                      <div className="mt-3 space-y-2 text-sm">
-                        <div className="text-xs text-muted-foreground">{material.categoria ? `${material.categoria}${specs ? ` • ${specs}` : ''}` : specs || 'Sin especificaciones'}</div>
-                        <div className="font-semibold text-blue-600">{getPrecioDisplay(material)}</div>
-                        {material.tracksInventory !== false ? (
-                          <>
-                            <div className={`text-xs ${stockForView <= material.stockMinimo ? 'font-medium text-red-600' : 'text-muted-foreground'}`}>
-                              Stock: {stockForView} {formatUnidadMedidaLabel(material.unidadMedida)}
+                      <div className="p-4">
+                        <div className="flex items-start gap-2">
+                          {canManageProducts ? <input
+                            type="checkbox"
+                            checked={isChecked}
+                            disabled={isDisabled}
+                            onChange={() => toggleSelectId(material.id)}
+                            className="mt-1 h-4 w-4 shrink-0 rounded border border-input"
+                            aria-label={`Seleccionar ${material.nombre}`}
+                          /> : null}
+                          <div className="min-w-0 flex-1">
+                            <button
+                              type="button"
+                              onClick={() => setDetailProduct(material)}
+                              className="max-w-full truncate text-left font-medium text-foreground hover:underline"
+                              title="Ver ficha del producto"
+                            >
+                              {materialNombreView}
+                            </button>
+                            <div className="truncate text-xs text-muted-foreground">
+                              {getProductKindLabel(material.productKind)} · {getSupplyMethodLabel(material.supplyMethod)}
+                              {material.tipo !== 'OTRO' ? ` · ${tipoLabel}` : ''}
                             </div>
-                            <div className="text-xs text-muted-foreground">Bodega: {wh ? `${wh.nombre}${wh.isDefault ? ' (Principal)' : ''}` : '—'}</div>
-                          </>
-                        ) : (
-                          <div className="text-xs font-medium text-sky-700">
-                            {material.supplyMethod === 'MAKE_TO_ORDER' ? 'Fabricado bajo pedido' : 'No inventariable'}
                           </div>
-                        )}
-                      </div>
+                        </div>
 
-                      {canManageProducts ? <RowActionsMenu label={material.nombre}>
-                        <DropdownMenuItem onSelect={(e) => {
-                          e.preventDefault();
-                          handleEdit(material);
-                        }}>
-                          Editar
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={(e) => {
-                          e.preventDefault();
-                          handleDuplicate(material);
-                        }}>
-                          Duplicar
-                        </DropdownMenuItem>
-                        <DropdownMenuItem className="text-red-600 focus:text-red-700" onSelect={(e) => {
-                          e.preventDefault();
-                          handleDelete(material.id);
-                        }}>
-                          Eliminar
-                        </DropdownMenuItem>
-                      </RowActionsMenu> : null}
+                        <div className="mt-3 space-y-2 text-sm">
+                          <div className="text-xs text-muted-foreground">{material.categoria ? `${material.categoria}${specs ? ` • ${specs}` : ''}` : specs || 'Sin especificaciones'}</div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <div className="font-semibold text-blue-600">{getPrecioDisplay(material)}</div>
+                            {(material.variants?.length ?? 0) > 0 ? (
+                              <span className="text-[11px] text-muted-foreground">
+                                {(material.variants ?? []).length} variante{(material.variants ?? []).length === 1 ? '' : 's'}
+                              </span>
+                            ) : null}
+                          </div>
+                          {material.tracksInventory !== false ? (
+                            <>
+                              <div className={`text-xs ${stockForView <= material.stockMinimo ? 'font-medium text-red-600' : 'text-muted-foreground'}`}>
+                                Stock: {stockForView} {formatUnidadMedidaLabel(material.unidadMedida)}
+                              </div>
+                              <div className="text-xs text-muted-foreground">Bodega: {wh ? `${wh.nombre}${wh.isDefault ? ' (Principal)' : ''}` : '—'}</div>
+                            </>
+                          ) : (
+                            <div className="text-xs font-medium text-sky-700">
+                              {material.supplyMethod === 'MAKE_TO_ORDER' ? 'Fabricado bajo pedido' : 'No inventariable'}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="mt-3 flex items-center justify-between gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="gap-2"
+                            onClick={() => handleAddToCart(material)}
+                            disabled={!isPurchasable(material)}
+                          >
+                            <ShoppingCart className="h-4 w-4" />
+                            Agregar
+                          </Button>
+
+                          <RowActionsMenu label={material.nombre}>
+                            <DropdownMenuItem className="gap-2" onSelect={(e) => {
+                              e.preventDefault();
+                              setDetailProduct(material);
+                            }}>
+                              <Eye className="h-4 w-4" />
+                              Ver ficha
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="gap-2"
+                              disabled={!isPurchasable(material)}
+                              onSelect={(e) => {
+                                e.preventDefault();
+                                handleAddToCart(material);
+                              }}
+                            >
+                              <ShoppingCart className="h-4 w-4" />
+                              Agregar al carrito
+                            </DropdownMenuItem>
+                            {canManageProducts ? (
+                              <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onSelect={(e) => {
+                                  e.preventDefault();
+                                  handleEdit(material);
+                                }}>
+                                  Editar
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onSelect={(e) => {
+                                  e.preventDefault();
+                                  handleDuplicate(material);
+                                }}>
+                                  Duplicar
+                                </DropdownMenuItem>
+                                <DropdownMenuItem className="text-red-600 focus:text-red-700" onSelect={(e) => {
+                                  e.preventDefault();
+                                  handleDelete(material.id);
+                                }}>
+                                  Eliminar
+                                </DropdownMenuItem>
+                              </>
+                            ) : null}
+                          </RowActionsMenu>
+                        </div>
+                      </div>
                     </CardContent>
                   </Card>
                 )
@@ -1866,9 +2180,22 @@ export default function ProductosPage() {
                               e.currentTarget.src = "/placeholder-product.svg"
                             }}
                           />
-                          <div className="font-medium truncate">{materialNombreView}</div>
+                          <button
+                            type="button"
+                            onClick={() => setDetailProduct(material)}
+                            className="truncate text-left font-medium hover:underline"
+                            title="Ver ficha del producto"
+                          >
+                            {materialNombreView}
+                          </button>
                           {!material.activo ? (
                             <span className="px-2 py-0.5 text-[10px] border rounded bg-muted">Inactivo</span>
+                          ) : null}
+                          {material.visible === false ? (
+                            <span className="px-2 py-0.5 text-[10px] border rounded bg-muted">No visible</span>
+                          ) : null}
+                          {material.disponible === false ? (
+                            <span className="px-2 py-0.5 text-[10px] border rounded bg-muted">No disponible</span>
                           ) : null}
                         </div>
                         <div className="text-xs text-muted-foreground truncate">
@@ -1900,26 +2227,61 @@ export default function ProductosPage() {
                           )}
                         </div>
 
-                        {canManageProducts ? <RowActionsMenu label={material.nombre}>
-                          <DropdownMenuItem onSelect={(e) => {
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="gap-2"
+                          onClick={() => handleAddToCart(material)}
+                          disabled={!isPurchasable(material)}
+                        >
+                          <ShoppingCart className="h-4 w-4" />
+                          Agregar
+                        </Button>
+
+                        <RowActionsMenu label={material.nombre}>
+                          <DropdownMenuItem className="gap-2" onSelect={(e) => {
                             e.preventDefault();
-                            handleEdit(material);
+                            setDetailProduct(material);
                           }}>
-                            Editar
+                            <Eye className="h-4 w-4" />
+                            Ver ficha
                           </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={(e) => {
-                            e.preventDefault();
-                            handleDuplicate(material);
-                          }}>
-                            Duplicar
+                          <DropdownMenuItem
+                            className="gap-2"
+                            disabled={!isPurchasable(material)}
+                            onSelect={(e) => {
+                              e.preventDefault();
+                              handleAddToCart(material);
+                            }}
+                          >
+                            <ShoppingCart className="h-4 w-4" />
+                            Agregar al carrito
                           </DropdownMenuItem>
-                          <DropdownMenuItem className="text-red-600 focus:text-red-700" onSelect={(e) => {
-                            e.preventDefault();
-                            handleDelete(material.id);
-                          }}>
-                            Eliminar
-                          </DropdownMenuItem>
-                        </RowActionsMenu> : null}
+                          {canManageProducts ? (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onSelect={(e) => {
+                                e.preventDefault();
+                                handleEdit(material);
+                              }}>
+                                Editar
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onSelect={(e) => {
+                                e.preventDefault();
+                                handleDuplicate(material);
+                              }}>
+                                Duplicar
+                              </DropdownMenuItem>
+                              <DropdownMenuItem className="text-red-600 focus:text-red-700" onSelect={(e) => {
+                                e.preventDefault();
+                                handleDelete(material.id);
+                              }}>
+                                Eliminar
+                              </DropdownMenuItem>
+                            </>
+                          ) : null}
+                        </RowActionsMenu>
                       </div>
                     </div>
                   </div>
@@ -2158,6 +2520,68 @@ export default function ProductosPage() {
                     </p>
                   ) : null}
                 </div>
+
+                {/* Galería */}
+                <div className="mt-4 space-y-2 border-t pt-3">
+                  <Label>Galería de imágenes</Label>
+                  {formData.galeriaUrls.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {formData.galeriaUrls.map((url) => (
+                        <div key={url} className="relative">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={url}
+                            alt="Galería"
+                            className="h-16 w-16 rounded border object-cover bg-white cursor-zoom-in"
+                            onClick={() => setPreviewUrl(url || null)}
+                            onError={(e) => {
+                              e.currentTarget.src = "/placeholder-product.svg"
+                            }}
+                          />
+                          <button
+                            type="button"
+                            className="absolute -right-1.5 -top-1.5 rounded-full border bg-white px-1 text-[10px] shadow"
+                            aria-label="Quitar imagen de la galería"
+                            onClick={() =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                galeriaUrls: prev.galeriaUrls.filter((item) => item !== url),
+                              }))
+                            }
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">Sin imágenes en la galería.</p>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="gap-2"
+                      disabled={!editingMaterial || galleryUploading}
+                      onClick={() => {
+                        const input = document.createElement('input')
+                        input.type = 'file'
+                        input.accept = 'image/jpeg,image/png'
+                        input.multiple = true
+                        input.onchange = () => void uploadGalleryImages(input.files)
+                        input.click()
+                      }}
+                    >
+                      <ImagePlus className="h-4 w-4" />
+                      {galleryUploading ? 'Subiendo…' : 'Agregar imágenes'}
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    JPG o PNG (máx 256KB c/u). Se guardan al instante en el producto{editingMaterial ? '' : ' (primero guarda el producto)'}.
+                  </p>
+                </div>
               </div>
 
               {!isRestaurantVertical ? (
@@ -2254,6 +2678,16 @@ export default function ProductosPage() {
               ) : null}
 
               {!isRestaurantVertical ? <div>
+                <Label htmlFor="marca">Marca</Label>
+                <Input
+                  id="marca"
+                  value={formData.marca}
+                  onChange={(e) => setFormData({ ...formData, marca: e.target.value })}
+                  placeholder="Ej: 3M, Samsung, genérica..."
+                />
+              </div> : null}
+
+              {!isRestaurantVertical ? <div>
                 <Label htmlFor="color">Color</Label>
                 <Input
                   id="color"
@@ -2331,6 +2765,23 @@ export default function ProductosPage() {
                 </p> : null}
               </div>
 
+              <div>
+                <Label htmlFor="impuestoPct">Impuesto (%)</Label>
+                <Input
+                  id="impuestoPct"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.01"
+                  value={formData.impuestoPct}
+                  onChange={(e) => setFormData({ ...formData, impuestoPct: e.target.value })}
+                  placeholder="Ej: 19"
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Referencia comercial del producto. El IVA del documento se calcula con la configuración de la sede.
+                </p>
+              </div>
+
               {/* Descuentos por cantidad */}
               <div className="col-span-2 border-t pt-4">
                 <div className="flex items-center justify-between gap-2">
@@ -2375,6 +2826,111 @@ export default function ProductosPage() {
                         </div>
                         <div className="col-span-2 flex justify-end">
                           <Button type="button" variant="outline" size="sm" onClick={() => removeDiscountTier(idx)}>
+                            Quitar
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Variantes */}
+              <div className="col-span-2 border-t pt-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h4 className="font-medium">Variantes</h4>
+                    <p className="text-sm text-muted-foreground">
+                      Tallas, colores o presentaciones. Cada variante puede tener su propio SKU, precio y stock.
+                    </p>
+                  </div>
+                  <Button type="button" variant="outline" size="sm" onClick={addVariantRow}>
+                    Agregar variante
+                  </Button>
+                </div>
+
+                {formData.variants.length === 0 ? (
+                  <div className="mt-3 rounded-md border bg-muted/30 p-3 text-sm text-muted-foreground">
+                    Sin variantes configuradas.
+                  </div>
+                ) : (
+                  <div className="mt-3 space-y-3">
+                    {formData.variants.map((variant, idx) => (
+                      <div key={idx} className="space-y-2 rounded-md border p-3">
+                        <div className="grid grid-cols-2 gap-2 md:grid-cols-12">
+                          <div className="col-span-2 md:col-span-4">
+                            <Label className="text-xs">Nombre *</Label>
+                            <Input
+                              value={variant.nombre}
+                              onChange={(e) => updateVariantRow(idx, { nombre: e.target.value })}
+                              placeholder="Ej: Talla M / Rojo"
+                            />
+                          </div>
+                          <div className="col-span-2 md:col-span-2">
+                            <Label className="text-xs">SKU</Label>
+                            <Input
+                              value={variant.sku}
+                              onChange={(e) => updateVariantRow(idx, { sku: e.target.value })}
+                              placeholder="Opcional"
+                            />
+                          </div>
+                          <div className="md:col-span-2">
+                            <Label className="text-xs">Talla</Label>
+                            <Input
+                              value={variant.talla}
+                              onChange={(e) => updateVariantRow(idx, { talla: e.target.value })}
+                              placeholder="S / M / L"
+                            />
+                          </div>
+                          <div className="md:col-span-2">
+                            <Label className="text-xs">Color</Label>
+                            <Input
+                              value={variant.color}
+                              onChange={(e) => updateVariantRow(idx, { color: e.target.value })}
+                              placeholder="Rojo"
+                            />
+                          </div>
+                          <div className="md:col-span-2">
+                            <Label className="text-xs">Presentación</Label>
+                            <Input
+                              value={variant.presentacion}
+                              onChange={(e) => updateVariantRow(idx, { presentacion: e.target.value })}
+                              placeholder="Caja x12"
+                            />
+                          </div>
+                          <div className="md:col-span-3">
+                            <Label className="text-xs">Precio (opcional)</Label>
+                            <Input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={variant.precio}
+                              onChange={(e) => updateVariantRow(idx, { precio: e.target.value })}
+                              placeholder="Usa precio base"
+                            />
+                          </div>
+                          <div className="md:col-span-3">
+                            <Label className="text-xs">Stock (opcional)</Label>
+                            <Input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={variant.stock}
+                              onChange={(e) => updateVariantRow(idx, { stock: e.target.value })}
+                              placeholder="—"
+                            />
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="flex items-center gap-2 text-xs">
+                            <input
+                              type="checkbox"
+                              checked={variant.activo}
+                              onChange={(e) => updateVariantRow(idx, { activo: e.target.checked })}
+                            />
+                            Variante activa
+                          </label>
+                          <Button type="button" variant="outline" size="sm" onClick={() => removeVariantRow(idx)}>
                             Quitar
                           </Button>
                         </div>
@@ -2598,6 +3154,18 @@ export default function ProductosPage() {
                   value={formData.stockMinimo}
                   onChange={(e) => setFormData({ ...formData, stockMinimo: e.target.value })}
                   placeholder="10"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="stockMaximo">Stock Máximo</Label>
+                <Input
+                  id="stockMaximo"
+                  type="number"
+                  step={tipoProducto === 'FISICO' ? "1" : "0.01"}
+                  value={formData.stockMaximo}
+                  onChange={(e) => setFormData({ ...formData, stockMaximo: e.target.value })}
+                  placeholder="Opcional"
                 />
               </div>
                 </>
@@ -2827,14 +3395,14 @@ export default function ProductosPage() {
                 </div>
               ) : null}
 
-              {/* Observaciones */}
+              {/* Descripción */}
               <div className="col-span-2">
-                <Label htmlFor="observaciones">Observaciones</Label>
+                <Label htmlFor="observaciones">Descripción</Label>
                 <Textarea
                   id="observaciones"
                   value={formData.observaciones}
                   onChange={(e) => setFormData({ ...formData, observaciones: e.target.value })}
-                  placeholder="Notas adicionales sobre el producto..."
+                  placeholder="Descripción comercial del producto, características y notas..."
                   rows={3}
                 />
               </div>
@@ -2876,7 +3444,12 @@ export default function ProductosPage() {
                 </div>
               ) : null}
 
-              <div className="col-span-2">
+              <div className="col-span-2 space-y-2 border-t pt-4">
+                <div>
+                  <h4 className="font-medium">Comercialización</h4>
+                  <p className="mt-1 text-sm text-muted-foreground">Controla cómo se ofrece el producto en el catálogo y en la venta.</p>
+                </div>
+
                 <label className="flex items-center space-x-2">
                   <input
                     type="checkbox"
@@ -2885,6 +3458,26 @@ export default function ProductosPage() {
                     className="w-4 h-4"
                   />
                   <span className="text-sm">Producto activo (disponible para cotizaciones)</span>
+                </label>
+
+                <label className="flex items-center space-x-2">
+                  <input
+                    type="checkbox"
+                    checked={formData.visible}
+                    onChange={(e) => setFormData({ ...formData, visible: e.target.checked })}
+                    className="w-4 h-4"
+                  />
+                  <span className="text-sm">Visible en el catálogo comercial</span>
+                </label>
+
+                <label className="flex items-center space-x-2">
+                  <input
+                    type="checkbox"
+                    checked={formData.disponible}
+                    onChange={(e) => setFormData({ ...formData, disponible: e.target.checked })}
+                    className="w-4 h-4"
+                  />
+                  <span className="text-sm">Disponible para la venta (se puede agregar al carrito)</span>
                 </label>
               </div>
             </div>

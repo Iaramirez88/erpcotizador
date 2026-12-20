@@ -22,6 +22,8 @@ type ErpPageHeroProps = {
   breadcrumbs?: ErpBreadcrumbItem[]
   eyebrow?: string
   title: ReactNode
+  /** Acciones que se muestran en la misma línea del título (alineadas a la derecha). */
+  titleActions?: ReactNode
   description?: ReactNode
   actions?: ReactNode
   toolbar?: ReactNode
@@ -41,6 +43,7 @@ const toneClassName: Record<NonNullable<HeroStat["tone"]>, string> = {
 export function ErpPageHero({
   breadcrumbs = [],
   title,
+  titleActions,
   description,
   actions,
   toolbar,
@@ -54,12 +57,15 @@ export function ErpPageHero({
       <section className={cn('sticky top-0 z-30 border-b border-[#2b2e401a] bg-white/96 backdrop-blur supports-[backdrop-filter]:bg-white/88 dark:border-[#444444] dark:bg-[#121212]/94', className)}>
         <div className={cn("px-3 lg:px-3.5", collapsed ? "py-1" : "py-2 lg:py-2.5")}>
           <div className="flex min-w-0 items-center justify-between gap-3">
-            <div className={cn("min-w-0", collapsed ? "flex items-center gap-2" : "space-y-1.5")}>
+            <div className={cn("min-w-0", titleActions ? "flex-1" : "", collapsed ? "flex items-center gap-2" : "space-y-1.5")}>
               {!collapsed && breadcrumbs.length ? <ErpBreadcrumbs items={breadcrumbs} /> : null}
-              <div className="flex items-start gap-2">
-                {!collapsed ? <NominaMenuToggle /> : null}
-                <h1 className={cn("truncate font-semibold tracking-tight text-slate-950 dark:text-[#e0e0e0]", collapsed ? "text-sm" : "max-w-3xl text-lg lg:text-[1.65rem]")}>{title}</h1>
-                {!collapsed && description ? <InfoHint content={description} className="mt-0.5" /> : null}
+              <div className={cn("flex min-w-0 gap-2", titleActions ? "flex-wrap items-center justify-between" : "items-start")}>
+                <div className="flex min-w-0 items-start gap-2">
+                  {!collapsed ? <NominaMenuToggle /> : null}
+                  <h1 className={cn("truncate font-semibold tracking-tight text-slate-950 dark:text-[#e0e0e0]", collapsed ? "text-sm" : "max-w-3xl text-lg lg:text-[1.65rem]")}>{title}</h1>
+                  {!collapsed && description ? <InfoHint content={description} className="mt-0.5" /> : null}
+                </div>
+                {!collapsed && titleActions ? <div className="flex flex-wrap items-center gap-2">{titleActions}</div> : null}
               </div>
               {!collapsed && actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
             </div>

@@ -11,6 +11,7 @@ import { canAccessCapability, requireApiAccess } from "@/lib/api-rbac"
 import { InventoryMovementSourceType, InventoryMovementType, ModuleKey, ProductKind, ProductSupplyMethod, RestaurantProductRole, type Prisma } from "@prisma/client"
 import { requireSedeAccess } from "@/lib/rbac"
 import { userHasCapabilityAccess } from '@/lib/dashboard-access'
+import { normalizeGaleriaUrls, normalizeVariants, toNonNegativeNumberOrNull, toPctOrNull } from '@/lib/material-ficha'
 
 const RESTAURANT_UNITS = new Set(['g', 'kg', 'ml', 'l', 'oz', 'lb', 'unidad'])
 
@@ -199,6 +200,14 @@ export async function PUT(
     const productKind = normalizeProductKind(body.productKind)
     const supplyMethod = normalizeSupplyMethod(body.supplyMethod)
     const tracksInventory = body.tracksInventory !== false
+
+    const marcaNorm = typeof body.marca === 'string' ? body.marca.trim() || null : null
+    const impuestoPctN = toPctOrNull(body.impuestoPct)
+    const stockMaximoN = tracksInventory ? toNonNegativeNumberOrNull(body.stockMaximo) : null
+    const visible = body.visible !== false
+    const disponible = body.disponible !== false
+    const galeriaUrls = normalizeGaleriaUrls(body.galeriaUrls)
+    const variantsData = Array.isArray(body.variants) ? normalizeVariants(body.variants) : null
 
     const precioM2N = !restaurantEnabled && unidad === 'm2' ? toPositiveNumberOrNull(body.precioM2) : null
     const precioMetroN = !restaurantEnabled && unidad === 'ml' ? toPositiveNumberOrNull(body.precioMetro) : null
@@ -537,6 +546,9 @@ export async function PUT(
           restaurantRole,
           extraFields: body.extraFields && typeof body.extraFields === 'object' && !Array.isArray(body.extraFields) ? body.extraFields : {},
           imagenUrl: imagenUrlNorm || null,
+          marca: marcaNorm,
+          impuestoPct: impuestoPctN,
+          galeriaUrls,
           ancho: restaurantEnabled ? null : body.ancho ? parseFloat(body.ancho) : null,
           largo: restaurantEnabled ? null : body.largo ? parseFloat(body.largo) : null,
           espesor: restaurantEnabled ? null : body.espesor ? parseFloat(body.espesor) : null,
@@ -547,6 +559,9 @@ export async function PUT(
           precioCompra: nextPrecioCompra,
           stockActual: globalAfter,
           stockMinimo: tracksInventory && body.stockMinimo ? parseFloat(body.stockMinimo) : 0,
+          stockMaximo: stockMaximoN,
+          visible,
+          disponible,
           unidadMedida: unidad,
           proveedor: body.proveedor,
           observaciones: body.observaciones,
@@ -558,9 +573,20 @@ export async function PUT(
           activo: isActive
         },
         include: {
-          quantityDiscounts: { orderBy: { minQty: 'asc' } }
+          quantityDiscounts: { orderBy: { minQty: 'asc' } },
+          variants: { orderBy: { orden: 'asc' } },
         }
       })
+
+      // Variantes: solo se sincronizan cuando el cliente envía el arreglo completo.
+      if (variantsData) {
+        await tx.materialVariant.deleteMany({ where: { materialId: id } })
+        if (variantsData.length > 0) {
+          await tx.materialVariant.createMany({
+            data: variantsData.map((variant) => ({ ...variant, materialId: id })),
+          })
+        }
+      }
 
       if (precioCompraChanged) {
         const sede = await tx.sede.findUnique({ where: { id: access.sedeId }, select: { empresaId: true } })
@@ -615,7 +641,10 @@ export async function PUT(
 
         return tx.material.findUnique({
           where: { id },
-          include: { quantityDiscounts: { orderBy: { minQty: 'asc' } } }
+          include: {
+            quantityDiscounts: { orderBy: { minQty: 'asc' } },
+            variants: { orderBy: { orden: 'asc' } },
+          }
         })
       }
 

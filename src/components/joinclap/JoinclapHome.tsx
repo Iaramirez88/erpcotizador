@@ -28,14 +28,82 @@ type PublicPlan = {
   limits: PlanCapacityLimits
 }
 
+type GsapVars = {
+  [key: string]: unknown
+  duration?: number
+  ease?: string
+  onUpdate?: () => void
+}
+
+type GsapTimeline = {
+  to: (target: unknown, vars: GsapVars, position?: number | string) => GsapTimeline
+  add: (value: unknown, position?: number | string) => GsapTimeline
+  restart: () => GsapTimeline
+  pause: (time?: number) => GsapTimeline
+}
+
+type GsapApi = {
+  registerPlugin: (plugin: unknown) => void
+  ticker: {
+    add: (callback: (time: number) => void) => void
+    lagSmoothing: (value: number) => void
+  }
+  to: (target: unknown, vars: GsapVars) => unknown
+  from: (target: unknown, vars: GsapVars) => unknown
+  fromTo: (target: unknown, fromVars: GsapVars, toVars: GsapVars) => unknown
+  set: (target: unknown, vars: GsapVars) => unknown
+  timeline: (vars?: GsapVars) => GsapTimeline
+  killTweensOf: (target: unknown) => void
+}
+
+type ScrollTriggerState = {
+  isActive: boolean
+  direction: number
+  getVelocity: () => number
+}
+
+type ScrollTriggerVars = {
+  [key: string]: unknown
+  trigger?: unknown
+  start?: string
+  end?: string
+  once?: boolean
+  onToggle?: (state: ScrollTriggerState) => void
+  onEnter?: () => void
+  onEnterBack?: () => void
+  onLeave?: () => void
+  onLeaveBack?: () => void
+  onUpdate?: (state: ScrollTriggerState) => void
+}
+
+type ScrollTriggerApi = {
+  config: (config: { ignoreMobileResize: boolean }) => void
+  create: (vars: ScrollTriggerVars) => unknown
+  update: () => void
+  refresh: () => void
+}
+
+type LenisApi = {
+  on: (event: "scroll", callback: () => void) => void
+  raf: (time: number) => void
+}
+
+type LandingWindow = Window & {
+  gsap?: GsapApi
+  ScrollTrigger?: ScrollTriggerApi
+  Lenis?: new (options: { lerp: number }) => LenisApi
+}
+
 function formatCOP(value: number) {
   return "$" + value.toLocaleString("es-CO")
 }
 
 function runLanding(plans: PublicPlan[]) {
-  const gsap = (window as any).gsap
-  const ScrollTrigger = (window as any).ScrollTrigger
-  const Lenis = (window as any).Lenis
+  const landingWindow = window as LandingWindow
+  const gsap = landingWindow.gsap
+  const ScrollTrigger = landingWindow.ScrollTrigger
+  const Lenis = landingWindow.Lenis
+  if (!gsap || !ScrollTrigger) return
 
   gsap.registerPlugin(ScrollTrigger)
   ScrollTrigger.config({ ignoreMobileResize: true })
@@ -78,7 +146,7 @@ function runLanding(plans: PublicPlan[]) {
   let vis = true
 
   function count(el: HTMLElement, to: number) {
-    if (reduce) { el.textContent = String(to); return }
+    if (reduce || !gsap) { el.textContent = String(to); return }
     const o = { v: 0 }
     gsap.to(o, { v: to, duration: 1.4, ease: "power2.out", onUpdate: () => { el.textContent = String(Math.round(o.v)) } })
   }
@@ -143,7 +211,7 @@ function runLanding(plans: PublicPlan[]) {
     trigger: el,
     start: "top 55%",
     end: "bottom 55%",
-    onToggle: (s: any) => { el.classList.toggle("on", s.isActive); if (s.isActive) setMod(i) },
+    onToggle: (s: ScrollTriggerState) => { el.classList.toggle("on", s.isActive); if (s.isActive) setMod(i) },
   }))
 
   /* Red operativa (SVG generado) */
@@ -222,7 +290,7 @@ function runLanding(plans: PublicPlan[]) {
     const mi = $("#mqi")[0]
     mi.innerHTML = mi.innerHTML.repeat(3)
     const mq = gsap.to(mi, { xPercent: -33.333, ease: "none", duration: 26, repeat: -1 })
-    ScrollTrigger.create({ onUpdate: (s: any) => {
+    ScrollTrigger.create({ onUpdate: (s: ScrollTriggerState) => {
       const d = s.direction > 0 ? 1 : -1
       const v = Math.min(7, Math.abs(s.getVelocity()) / 220)
       gsap.killTweensOf(mq)
@@ -292,7 +360,7 @@ function runLanding(plans: PublicPlan[]) {
       const o = { v: +(el.dataset.v || 0) }
       el.dataset.v = String(to)
       if (reduce) el.textContent = fmt(to)
-      else gsap.to(o, { v: to, duration: 0.6, ease: "power2.out", onUpdate: () => { el.textContent = fmt(Math.round(o.v)) } })
+      else if (gsap) gsap.to(o, { v: to, duration: 0.6, ease: "power2.out", onUpdate: () => { el.textContent = fmt(Math.round(o.v)) } })
     })
     $(".pold").forEach((e, i) => { e.textContent = fmt(PR[i] * 12) })
     $(".pmo").forEach((e, i) => { e.textContent = a ? "Equivale a " + fmt(Math.round((PR[i] * 10) / 12)) + " por mes" : "" })
@@ -374,7 +442,8 @@ export default function JoinclapHome() {
   useEffect(() => {
     if (!scriptsReady || ranRef.current) return
     ranRef.current = true
-    if ((window as any).gsap && (window as any).ScrollTrigger) runLanding(plans)
+    const landingWindow = window as LandingWindow
+    if (landingWindow.gsap && landingWindow.ScrollTrigger) runLanding(plans)
   }, [scriptsReady, plans])
 
   return (
@@ -405,7 +474,7 @@ export default function JoinclapHome() {
           <div className="hwrap">
             <span className="fl a">CRM</span><span className="fl b">ERP</span><span className="fl c">AI</span>
             <div className="win" id="hw">
-              <div className="tb"><b></b><b></b><b></b><span>joinclap. workspace</span><em className="live"><i></i>SISTEMA ACTIVO</em></div>
+              <div className="tb"><b></b><b></b><b></b><span>joinclap. workspace</span></div>
               <div className="bd">
                 <aside aria-hidden="true"><span className="lg">J·</span><i>⌂</i><i>◎</i><i>▦</i><i>↗</i><i>⌘</i></aside>
                 <div className="mn">
@@ -542,7 +611,7 @@ export default function JoinclapHome() {
             })}
           </div>
           <section className="shared-includes">
-            <h3 className="shared-includes-title">Todos los planes incluyen:</h3>
+            <h3 className="shared-includes-title">Un ecosistema de soluciones para tu empresa</h3>
             <div className="shared-includes-grid">
               {SHARED_PLAN_INCLUDES.map((item) => (
                 <div key={item.title} className="shared-includes-item">
@@ -575,7 +644,6 @@ export default function JoinclapHome() {
             </div>
           </details>
 
-          <p className="nt">¿Buscas algo intermedio? <a href="https://joinclap.com.co/precios" style={{ textDecoration: "underline" }}>Ver todos los planes ↗</a></p>
         </section>
         <section className="qa wrap" id="preguntas">
           <h2>Preguntas frecuentes.</h2>
@@ -589,7 +657,6 @@ export default function JoinclapHome() {
             <details><summary>¿Qué es la red operativa?</summary><p>Es un espacio donde empresas, equipos y aliados pueden coordinar actividades, compartir oportunidades y construir relaciones de trabajo, para que las PYMES no tengan que crecer solas.</p></details>
             <details><summary>¿Cómo funciona la inteligencia artificial?</summary><p>La IA te ayuda a consultar información, encontrar patrones, agilizar tareas y tomar mejores decisiones, siempre a partir del contexto real de tu empresa y de los datos de tu operación.</p></details>
             <details><summary>¿Cómo empiezo con Joinclap?</summary><p>Solicita una demostración y te mostramos la plataforma. Normalmente se empieza ordenando la operación, luego se activa al equipo y después se incorpora automatización e IA a medida que el negocio lo necesita.</p></details>
-            <details><summary>¿Dónde veo las políticas de reembolso y garantía?</summary><p>En el pie de página del sitio encuentras la <a href="https://joinclap.com.co/garantia-de-devolucion" style={{ textDecoration: "underline" }}>Garantía de devolución</a> y la <a href="https://joinclap.com.co/politica-de-reembolso" style={{ textDecoration: "underline" }}>Política de reembolso</a>, además de los términos de servicio y la política de privacidad.</p></details>
           </div>
         </section>
 

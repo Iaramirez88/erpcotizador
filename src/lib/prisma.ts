@@ -51,6 +51,9 @@ if (process.env.NODE_ENV !== 'production' && prismaClient) {
   const hasOrdenTrabajoSourceType = runtimeModelHasField(prismaClient, 'OrdenTrabajo', 'sourceType')
   const hasMaterialTipoNombre = runtimeModelHasField(prismaClient, 'Material', 'tipoNombre')
   const hasMaterialExtraFields = runtimeModelHasField(prismaClient, 'Material', 'extraFields')
+  const hasMaterialMarca = runtimeModelHasField(prismaClient, 'Material', 'marca')
+  const hasMaterialVariantDelegate =
+    typeof (prismaClient as unknown as { materialVariant?: { findMany?: unknown } }).materialVariant?.findMany === 'function'
 
   const hasWorkspaceAccessRequestDelegate =
     typeof (prismaClient as any)?.workspaceAccessRequest?.findMany === 'function'
@@ -150,6 +153,8 @@ if (process.env.NODE_ENV !== 'production' && prismaClient) {
     !hasOrdenTrabajoSourceType ||
     !hasMaterialTipoNombre ||
     !hasMaterialExtraFields ||
+    !hasMaterialMarca ||
+    !hasMaterialVariantDelegate ||
     !hasWorkspaceAccessRequestDelegate ||
     !hasHelpVideoDelegate ||
     !hasEmpresaTemplateDelegate ||

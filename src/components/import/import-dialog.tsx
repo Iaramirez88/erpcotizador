@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -80,13 +80,24 @@ export function ImportDialog({
   title,
   onSuccess,
   trigger,
+  open: openProp,
+  onOpenChange,
 }: {
   module: ImportModule
   title?: string
   onSuccess?: (result: ImportResult) => void | Promise<void>
   trigger?: ReactNode
+  /** Permite abrir/cerrar el diálogo de forma controlada (sin botón disparador). */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }) {
-  const [open, setOpen] = useState(false)
+  const [internalOpen, setInternalOpen] = useState(false)
+  const isControlled = openProp !== undefined
+  const open = isControlled ? Boolean(openProp) : internalOpen
+  const setOpen = useCallback((next: boolean) => {
+    if (!isControlled) setInternalOpen(next)
+    onOpenChange?.(next)
+  }, [isControlled, onOpenChange])
   const [file, setFile] = useState<File | null>(null)
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<ImportResult | null>(null)
@@ -102,20 +113,20 @@ export function ImportDialog({
   const createdCount = typeof result?.created === 'number' ? result.created : null
   const didCreateRows = !dryRun && createdCount !== null && createdCount > 0
 
-  const clearAutoCloseTimer = () => {
+  const clearAutoCloseTimer = useCallback(() => {
     if (autoCloseTimerRef.current) {
       window.clearTimeout(autoCloseTimerRef.current)
       autoCloseTimerRef.current = null
     }
-  }
+  }, [])
 
-  const resetDialog = () => {
+  const resetDialog = useCallback(() => {
     clearAutoCloseTimer()
     setFile(null)
     setResult(null)
     setDryRun(false)
     if (inputRef.current) inputRef.current.value = ''
-  }
+  }, [clearAutoCloseTimer])
 
   useEffect(() => {
     if (!open) {
@@ -134,7 +145,7 @@ export function ImportDialog({
     return () => {
       clearAutoCloseTimer()
     }
-  }, [didCreateRows, open])
+  }, [clearAutoCloseTimer, didCreateRows, open, resetDialog, setOpen])
 
   async function runImport() {
     if (!file) return
@@ -167,7 +178,7 @@ export function ImportDialog({
     <>
       {trigger ? (
         <span className="inline-flex" onClick={() => setOpen(true)}>{trigger}</span>
-      ) : (
+      ) : isControlled ? null : (
         <Button type="button" variant="outline" onClick={() => setOpen(true)}>
           Importar (CSV/Excel)
         </Button>

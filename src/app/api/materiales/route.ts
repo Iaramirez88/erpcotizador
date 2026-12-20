@@ -12,6 +12,7 @@ import { AccessLevel, ModuleKey, ProductKind, ProductSupplyMethod } from "@prism
 import { RestaurantProductRole, type Prisma } from "@prisma/client"
 import { requireSedeAccess } from "@/lib/rbac"
 import { userHasCapabilityAccess } from '@/lib/dashboard-access'
+import { normalizeGaleriaUrls, normalizeVariants, toNonNegativeNumberOrNull, toPctOrNull } from '@/lib/material-ficha'
 
 const RESTAURANT_UNITS = new Set(['g', 'kg', 'ml', 'l', 'oz', 'lb', 'unidad'])
 
@@ -262,6 +263,7 @@ export async function GET(request: Request) {
         { tipoNombre: { contains: search, mode: 'insensitive' as const } },
         { externalId: { contains: search, mode: 'insensitive' as const } },
         { categoria: { contains: search, mode: 'insensitive' as const } },
+        { marca: { contains: search, mode: 'insensitive' as const } },
         { proveedor: { contains: search, mode: 'insensitive' as const } },
         ],
       })
@@ -397,6 +399,9 @@ export async function GET(request: Request) {
     const include = {
       quantityDiscounts: {
         orderBy: { minQty: 'asc' as const },
+      },
+      variants: {
+        orderBy: { orden: 'asc' as const },
       },
       // “Anclaje” por bodega: traemos 1 stock, priorizando la bodega principal de la sede.
       // Si el material solo tiene stocks globales (sedeId null), también lo consideramos.
@@ -675,6 +680,14 @@ export async function POST(request: Request) {
 
     const quantityDiscounts = Array.isArray(body.quantityDiscounts) ? body.quantityDiscounts : []
 
+    const marcaNorm = typeof body.marca === 'string' ? body.marca.trim() || null : null
+    const impuestoPctN = toPctOrNull(body.impuestoPct)
+    const stockMaximoN = tracksInventory ? toNonNegativeNumberOrNull(body.stockMaximo) : null
+    const visible = body.visible !== false
+    const disponible = body.disponible !== false
+    const galeriaUrls = normalizeGaleriaUrls(body.galeriaUrls)
+    const variantsData = normalizeVariants(body.variants)
+
     const quantityDiscountData = quantityDiscounts
       .map((d: { minQty?: unknown; discountPct?: unknown }) => ({
         minQty: Number(d.minQty),
@@ -828,6 +841,9 @@ export async function POST(request: Request) {
           restaurantRole,
           extraFields: extraFields && typeof extraFields === 'object' && !Array.isArray(extraFields) ? extraFields : {},
           imagenUrl: imagenUrlNorm || null,
+          marca: marcaNorm,
+          impuestoPct: impuestoPctN,
+          galeriaUrls,
           ancho: restaurantEnabled ? null : ancho ? parseFloat(ancho) : null,
           largo: restaurantEnabled ? null : largo ? parseFloat(largo) : null,
           espesor: restaurantEnabled ? null : espesor ? parseFloat(espesor) : null,
@@ -838,6 +854,9 @@ export async function POST(request: Request) {
           precioCompra: restaurantRole === RestaurantProductRole.PREPARATION ? null : precioCompra ? parseFloat(precioCompra) : null,
           stockActual: 0,
           stockMinimo: tracksInventory && stockMinimo ? parseFloat(stockMinimo) : 0,
+          stockMaximo: stockMaximoN,
+          visible,
+          disponible,
           unidadMedida: unidad,
           proveedor,
           observaciones,
@@ -855,9 +874,17 @@ export async function POST(request: Request) {
                 },
               }
             : {}),
+          ...(variantsData.length > 0
+            ? {
+                variants: {
+                  createMany: { data: variantsData },
+                },
+              }
+            : {}),
         },
         include: {
           quantityDiscounts: { orderBy: { minQty: 'asc' } },
+          variants: { orderBy: { orden: 'asc' } },
         },
       })
 
@@ -909,6 +936,7 @@ export async function POST(request: Request) {
         where: { id: created.id },
         include: {
           quantityDiscounts: { orderBy: { minQty: 'asc' } },
+          variants: { orderBy: { orden: 'asc' } },
         },
       })
 

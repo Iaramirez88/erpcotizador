@@ -154,8 +154,8 @@ export const TOURS: Record<TourId, TourDefinition> = {
       {
         element: '[data-tour="materiales-import"]',
         popover: {
-          title: 'Importación',
-          description: 'Puedes importar productos desde Excel/CSV (incluyendo imagenUrl).',
+          title: 'Más acciones',
+          description: 'Desde este menú puedes importar productos (Excel/CSV, incluyendo imagenUrl), exportar a Excel y configurar catálogos.',
         },
       },
       {

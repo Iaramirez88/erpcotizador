@@ -5662,6 +5662,16 @@ model Material {
   // Imagen del producto/servicio (URL pública o ruta absoluta/relativa)
   imagenUrl String?
 
+  // Ficha comercial ampliada
+  marca        String?
+  impuestoPct  Float? // % de impuesto de referencia del producto (null = usa config de la sede)
+  stockMaximo  Float?
+  visible      Boolean @default(true)
+  disponible   Boolean @default(true)
+  galeriaUrls  String[] @default([])
+
+  variants MaterialVariant[]
+
   // Especificaciones
   ancho   Float? // En cm
   largo   Float? // En cm o metros
@@ -5717,6 +5727,31 @@ model Material {
   @@index([empresaId, isCustom], map: "idx_materiales_empresa_is_custom")
   @@index([empresaId, customOwnerUserId, customSedeId], map: "idx_materiales_empresa_custom_scope")
   @@map("materiales")
+}
+
+// Variantes de un producto (talla, color, presentación, etc.)
+model MaterialVariant {
+  id String @id @default(cuid())
+
+  materialId String
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  nombre       String
+  sku          String?
+  talla        String?
+  color        String?
+  presentacion String?
+  precio       Float? // Precio propio de la variante (null = usa el precio del producto)
+  stock        Float?
+  activo       Boolean @default(true)
+  orden        Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([materialId, nombre], map: "uq_material_variants_material_nombre")
+  @@index([materialId], map: "idx_material_variants_material")
+  @@map("material_variants")
 }
 
 model ProductTypeOption {
