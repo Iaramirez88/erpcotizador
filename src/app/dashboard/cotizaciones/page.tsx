@@ -15,6 +15,7 @@ import {
   Filter,
   Trash2,
   Plus,
+  MoreVertical,
   Pencil,
   CheckCircle,
   Clock,
@@ -31,7 +32,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { RowActionsMenu } from '@/components/ui/row-actions-menu';
 import CotizacionPDF, { type CotizacionPdfData } from '@/lib/pdf-template.client';
 import type { CotizacionTemplateSettings } from '@/lib/cotizacion-template';
@@ -789,25 +796,13 @@ export default function CotizacionesPage() {
         breadcrumbs={[{ label: 'Inicio', href: '/dashboard' }, { label: 'Ventas' }, { label: t('quotes.page.title') }]}
         title={t('quotes.page.title')}
         description={t('quotes.page.subtitle')}
-        actions={
-          <>
-            <Link href="/dashboard/cotizaciones/plantilla">
-              <Button variant="outline">
-                <ClipboardCheck className="mr-2 h-4 w-4" />
-                {t('quotes.actions.editTemplate')}
-              </Button>
-            </Link>
-            <Button variant="outline" onClick={exportExcel}>
-              <Download className="mr-2 h-4 w-4" />
-              {t('quotes.actions.exportExcel')}
+        titleActions={
+          <Link href="/dashboard/cotizador">
+            <Button>
+              <Plus className="mr-2 h-4 w-4" />
+              {t('quotes.actions.newQuote')}
             </Button>
-            <Link href="/dashboard/cotizador">
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
-                {t('quotes.actions.newQuote')}
-              </Button>
-            </Link>
-          </>
+          </Link>
         }
         stats={[
           { label: 'Cotizaciones', value: total, hint: 'Resultados en paginación', tone: 'neutral' },
@@ -824,8 +819,8 @@ export default function CotizacionesPage() {
       {/* Filtros */}
       <Card className="mb-4">
         <CardContent className="p-4">
-          <div className="grid grid-cols-1 md:grid-cols-7 gap-3">
-            <div className="relative md:col-span-2">
+          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
+            <div className="relative w-full md:min-w-[240px] md:flex-1">
               <Search className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
               <Input
                 placeholder={t('quotes.filters.searchPlaceholder')}
@@ -837,19 +832,21 @@ export default function CotizacionesPage() {
 
             <Input
               type="date"
+              className="md:w-[150px]"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
               title={t('quotes.filters.from')}
             />
             <Input
               type="date"
+              className="md:w-[150px]"
               value={to}
               onChange={(e) => setTo(e.target.value)}
               title={t('quotes.filters.to')}
             />
 
             <select
-              className="px-3 py-2 border rounded-md"
+              className="h-10 px-3 py-2 border rounded-md"
               value={filtroEstado}
               onChange={(e) => setFiltroEstado(e.target.value)}
             >
@@ -862,7 +859,7 @@ export default function CotizacionesPage() {
             </select>
 
             <select
-              className="px-3 py-2 border rounded-md"
+              className="h-10 px-3 py-2 border rounded-md"
               value={filtroSede}
               onChange={(e) => setFiltroSede(e.target.value)}
             >
@@ -877,11 +874,38 @@ export default function CotizacionesPage() {
             <Button
               onClick={() => cargarCotizaciones({ page: 1 })}
               variant="outline"
-              className="md:col-span-1"
+              className="h-10"
             >
               <Filter className="w-4 h-4 mr-2" />
               {t('quotes.filters.apply')}
             </Button>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="h-10 w-10 rounded-full"
+                  aria-label="Más acciones de cotizaciones"
+                  title="Más acciones"
+                >
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuItem asChild className="gap-2" onSelect={(e) => e.preventDefault()}>
+                  <Link href="/dashboard/cotizaciones/plantilla">
+                    <ClipboardCheck className="h-4 w-4" />
+                    {t('quotes.actions.editTemplate')}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem className="gap-2" onSelect={() => exportExcel()}>
+                  <Download className="h-4 w-4" />
+                  {t('quotes.actions.exportExcel')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </CardContent>
       </Card>

@@ -7,7 +7,7 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from 'next/navigation'
-import { ChevronDown, ChevronUp, SlidersHorizontal } from "lucide-react"
+import { ChevronUp, FileSpreadsheet, MoreVertical, Search, SlidersHorizontal, Upload } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ImportDialog } from "@/components/import/import-dialog"
 import { Input } from "@/components/ui/input"
@@ -27,7 +27,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { RowActionsMenu } from '@/components/ui/row-actions-menu'
 
 interface Cliente {
@@ -171,6 +171,7 @@ export default function ClientesPage() {
   const [facturadoMin, setFacturadoMin] = useState("")
   const [facturadoMax, setFacturadoMax] = useState("")
   const [isExportOpen, setIsExportOpen] = useState(false)
+  const [isImportOpen, setIsImportOpen] = useState(false)
   const [exportPeriodo, setExportPeriodo] = useState<'' | 'day' | 'week' | 'month' | 'quarter'>('')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingCliente, setEditingCliente] = useState<Cliente | null>(null)
@@ -562,26 +563,60 @@ export default function ClientesPage() {
           { label: t('customers.title') },
         ]}
         title={<span data-tour="clientes-title">{t('customers.title')}</span>}
-        description={t('customers.subtitle')}
-        actions={
+        description={t('customers.list.subtitle')}
+        titleActions={
           <>
-            {canManageClientes ? <span data-tour="clientes-import">
-              <ImportDialog
-                module="clientes"
-                title={t('customers.actions.import')}
-                onSuccess={async () => {
-                  await fetchClientes()
-                }}
+            <div className="relative min-w-[220px]">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Input
+                data-tour="clientes-search"
+                placeholder={t('customers.searchPlaceholder')}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-9 rounded-xl pl-9"
               />
-            </span> : null}
-            {canManageClientes ? <Button variant="outline" onClick={() => setIsExportOpen(true)}>
-              {t('customers.actions.exportExcel')}
-            </Button> : null}
-            <Button type="button" variant="outline" onClick={() => setFiltersOpen((current) => !current)}>
-              <SlidersHorizontal className="mr-2 h-4 w-4" />
-              {filtersOpen ? 'Ocultar filtros' : 'Mostrar filtros'}
+            </div>
+            <Button type="button" variant="outline" className="h-9 rounded-xl" onClick={clearFilters}>
+              {t('customers.filters.clear')}
             </Button>
-            {canManageClientes ? <Button onClick={openNewClienteModal} data-tour="clientes-new">
+            {activeTab === 'lista' ? (
+              <DataViewToggle mode={dataViewMode} onChange={setDataViewMode} className="h-9 p-0.5" />
+            ) : null}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="h-9 w-9 rounded-full"
+                  aria-label="Más acciones de clientes"
+                  title="Más acciones"
+                >
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                {canManageClientes ? (
+                  <DropdownMenuItem className="gap-2" onSelect={() => setIsImportOpen(true)}>
+                    <Upload className="h-4 w-4" />
+                    {t('customers.actions.import')}
+                  </DropdownMenuItem>
+                ) : null}
+                {canManageClientes ? (
+                  <DropdownMenuItem className="gap-2" onSelect={() => setIsExportOpen(true)}>
+                    <FileSpreadsheet className="h-4 w-4" />
+                    {t('customers.actions.exportExcel')}
+                  </DropdownMenuItem>
+                ) : null}
+                {activeTab === 'lista' ? (
+                  <DropdownMenuItem className="gap-2" onSelect={() => setFiltersOpen((current) => !current)}>
+                    <SlidersHorizontal className="h-4 w-4" />
+                    {filtersOpen ? 'Ocultar filtros' : 'Mostrar filtros'}
+                  </DropdownMenuItem>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {canManageClientes ? <Button className="h-9 rounded-xl" onClick={openNewClienteModal} data-tour="clientes-new">
               <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
               </svg>
@@ -600,6 +635,18 @@ export default function ClientesPage() {
           },
         ]}
       />
+
+      {canManageClientes ? (
+        <ImportDialog
+          module="clientes"
+          title={t('customers.actions.import')}
+          open={isImportOpen}
+          onOpenChange={setIsImportOpen}
+          onSuccess={async () => {
+            await fetchClientes()
+          }}
+        />
+      ) : null}
 
       {/* Modal de exportación */}
       <Dialog open={isExportOpen} onOpenChange={setIsExportOpen}>
@@ -760,29 +807,9 @@ export default function ClientesPage() {
         {/* Lista (primero) */}
         <Card className="min-w-0">
           <CardHeader>
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <CardTitle>{t('customers.list.title', { count: String(clientes.length) })}</CardTitle>
-                <CardDescription>{t('customers.list.subtitle')}</CardDescription>
-              </div>
-              <DataViewToggle mode={dataViewMode} onChange={setDataViewMode} />
-            </div>
+            <CardTitle>{t('customers.list.title', { count: String(clientes.length) })}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center gap-2 flex-wrap mb-4">
-              <div className="min-w-[240px] flex-1">
-                <Input
-                  data-tour="clientes-search"
-                  placeholder={t('customers.searchPlaceholder')}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </div>
-              <Button type="button" variant="outline" onClick={clearFilters}>
-                {t('customers.filters.clear')}
-              </Button>
-            </div>
-
             {isLoading ? (
               <div className="text-center py-8">
                 <p className="text-muted-foreground">{t('common.loading')}</p>

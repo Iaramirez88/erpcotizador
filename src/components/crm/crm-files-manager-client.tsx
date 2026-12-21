@@ -14,6 +14,7 @@ import { InfoHint } from '@/components/ui/info-hint'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useDataViewMode } from '@/hooks/use-data-view-mode'
 import type { CrmFileItem, CrmFilesSnapshot, CrmFilesTeamUser, CrmFolderNode, JsonResponse } from '@/components/crm/crm-files-types'
 
@@ -590,17 +591,11 @@ export function CrmFilesManagerClient({ currentUserId, canViewAllFiles, activeSe
         breadcrumbs={[{ label: 'Inicio', href: '/dashboard' }, { label: 'CRM', href: '/dashboard/crm' }, { label: 'DRIVE' }]}
         title={<span data-tour="archivos-title">DRIVE</span>}
         description="Centraliza assets comerciales, documentos, audios y piezas de soporte del CRM con estructura por carpetas, historial y acceso directo desde el dashboard."
-        actions={
-          <>
-            <Button variant="outline" className="rounded-2xl border-slate-200 bg-white/85" onClick={openFolderDialog} disabled={busy || loading}>
-              <FolderPlus className="mr-2 h-4 w-4" />
-              Nueva carpeta
-            </Button>
-            <Button className="rounded-2xl bg-slate-950 text-white hover:bg-slate-800" onClick={() => fileInputRef.current?.click()} disabled={busy || loading}>
-              <Upload className="mr-2 h-4 w-4" />
-              {busy ? 'Procesando...' : 'Cargar archivos'}
-            </Button>
-          </>
+        titleActions={
+          <Button className="rounded-2xl bg-slate-950 text-white hover:bg-slate-800" onClick={() => fileInputRef.current?.click()} disabled={busy || loading}>
+            <Upload className="mr-2 h-4 w-4" />
+            {busy ? 'Procesando...' : 'Cargar archivos'}
+          </Button>
         }
         stats={[
           { label: 'Total', value: snapshot ? formatBytes(snapshot.usage.totalBytes) : '—', hint: 'Capacidad reservada para CRM', tone: 'neutral' },
@@ -618,6 +613,26 @@ export function CrmFilesManagerClient({ currentUserId, canViewAllFiles, activeSe
               title={<CardTitle className="text-xl">Estructura</CardTitle>}
               description="Navega carpetas del CRM y mantén assets organizados por área, cliente o canal."
               tone="data"
+              actions={
+                <TooltipProvider delayDuration={150}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="h-9 w-9 rounded-full border-slate-200 bg-white/85"
+                        onClick={openFolderDialog}
+                        disabled={busy || loading}
+                        aria-label="Nueva carpeta"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">Nueva carpeta</TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              }
             />
           </CardHeader>
           <CardContent className="max-h-[70vh] space-y-3 overflow-y-auto p-4 md:p-5">
