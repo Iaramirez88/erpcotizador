@@ -19,7 +19,7 @@ import { useTheme } from "@/components/providers/theme-provider"
 import { useTour } from "@/components/tour/tour-provider"
 import NotificationsBell from "@/components/dashboard/notifications-bell"
 import { useI18n } from "@/components/providers/i18n-provider"
-import { buildDashboardNavDefinitions, moduleForDashboardHref, sectionForDashboardHref } from "@/lib/dashboard-navigation"
+import { buildDashboardNavDefinitions, isSidebarHiddenNavHref, moduleForDashboardHref, sectionForDashboardHref } from "@/lib/dashboard-navigation"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -185,7 +185,8 @@ export default function Header({ user, variant = 'sticky' }: HeaderProps) {
   }, [userMenuOpen])
 
   const navItems = useMemo(() => {
-    const base = buildDashboardNavDefinitions(t)
+    // Mismo criterio que el sidebar: los hrefs ocultos no se listan ni se configuran.
+    const base = buildDashboardNavDefinitions(t).filter((it) => !isSidebarHiddenNavHref(it.href))
     const withRbacGate = base.filter((it) => {
       if (allowedNavHrefSet?.has(it.href)) return true
       if (it.href === '/dashboard/configuracion/servicios-web') {

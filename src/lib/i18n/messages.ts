@@ -888,6 +888,7 @@ export const MESSAGES: Record<UiLanguage, Record<string, string>> = {
 
     'pos.tabs.internal': 'Interna',
     'pos.tabs.dian': 'DIAN',
+    'pos.tabs.quickSale': 'Venta rápida',
 
     'pos.actions.creating': 'Creando…',
     'pos.actions.refresh': 'Refrescar',
@@ -901,6 +902,7 @@ export const MESSAGES: Record<UiLanguage, Record<string, string>> = {
     'pos.actions.void': 'Anular',
     'pos.actions.finalize': 'Finalizar',
     'pos.actions.finalizing': 'Finalizando…',
+    'pos.actions.more': 'Más acciones',
 
     'pos.confirm.voidInvoice': '¿Anular la factura? Esta acción no se puede deshacer.',
     'pos.confirm.finalizeInvoice': '¿Finalizar la factura?',
@@ -955,6 +957,14 @@ export const MESSAGES: Record<UiLanguage, Record<string, string>> = {
     'pos.returns.columns.warehouse': 'Sede',
     'pos.returns.columns.total': 'Total',
     'pos.returns.columns.actions': 'Acciones',
+
+    'pos.filters.searchInvoices': 'Buscar por número, cliente o sede…',
+    'pos.filters.searchReturns': 'Buscar por número, factura o sede…',
+    'pos.filters.dateFrom': 'Desde',
+    'pos.filters.dateTo': 'Hasta',
+    'pos.filters.sortAsc': 'Ascendente',
+    'pos.filters.sortDesc': 'Descendente',
+    'pos.filters.empty': 'No hay resultados con los filtros aplicados.',
 
     'pos.stock.title': 'Stock por sede',
     'pos.stock.description': 'Consulta el stock actual por sede.',
@@ -3639,6 +3649,7 @@ export const MESSAGES: Record<UiLanguage, Record<string, string>> = {
 
     'pos.tabs.internal': 'Internal',
     'pos.tabs.dian': 'DIAN',
+    'pos.tabs.quickSale': 'Quick sale',
 
     'pos.actions.creating': 'Creating…',
     'pos.actions.refresh': 'Refresh',
@@ -3652,6 +3663,7 @@ export const MESSAGES: Record<UiLanguage, Record<string, string>> = {
     'pos.actions.void': 'Void',
     'pos.actions.finalize': 'Finalize',
     'pos.actions.finalizing': 'Finalizing…',
+    'pos.actions.more': 'More actions',
 
     'pos.confirm.voidInvoice': 'Void the invoice? This action cannot be undone.',
     'pos.confirm.finalizeInvoice': 'Finalize the invoice?',
@@ -3706,6 +3718,14 @@ export const MESSAGES: Record<UiLanguage, Record<string, string>> = {
     'pos.returns.columns.warehouse': 'Warehouse',
     'pos.returns.columns.total': 'Total',
     'pos.returns.columns.actions': 'Actions',
+
+    'pos.filters.searchInvoices': 'Search by number, customer or warehouse…',
+    'pos.filters.searchReturns': 'Search by number, invoice or warehouse…',
+    'pos.filters.dateFrom': 'From',
+    'pos.filters.dateTo': 'To',
+    'pos.filters.sortAsc': 'Ascending',
+    'pos.filters.sortDesc': 'Descending',
+    'pos.filters.empty': 'No results match the applied filters.',
 
     'pos.stock.title': 'Stock by warehouse',
     'pos.stock.description': 'View current stock by warehouse.',

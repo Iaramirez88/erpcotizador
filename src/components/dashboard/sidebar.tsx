@@ -16,7 +16,7 @@ import Header from "@/components/dashboard/header"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useI18n } from "@/components/providers/i18n-provider"
 import { useTheme } from "@/components/providers/theme-provider"
-import { buildDashboardNavDefinitions, getDashboardSectionOrder, isOnboardingScopedDashboardHref, moduleForDashboardHref, sectionForDashboardHref, dashboardSectionLabel } from "@/lib/dashboard-navigation"
+import { buildDashboardNavDefinitions, getDashboardSectionOrder, isOnboardingScopedDashboardHref, isSidebarHiddenNavHref, moduleForDashboardHref, sectionForDashboardHref, dashboardSectionLabel } from "@/lib/dashboard-navigation"
 import { nominaHref } from '@/lib/nomina-routes'
 
 interface SidebarProps {
@@ -803,7 +803,11 @@ export default function Sidebar({ user }: SidebarProps) {
 
   const { t } = useI18n()
 
-  const moduleNavigation = useMemo(() => buildModuleNavigation(t), [t])
+  // Se excluyen los hrefs que ya no deben listarse en el menú lateral (siguen activos como ruta).
+  const moduleNavigation = useMemo(
+    () => buildModuleNavigation(t).filter((item) => !isSidebarHiddenNavHref(item.href)),
+    [t]
+  )
   const dashboardNavDefinitions = useMemo(() => buildDashboardNavDefinitions(t), [t])
   const dashboardSectionOrder = useMemo(() => getDashboardSectionOrder(), [])
 

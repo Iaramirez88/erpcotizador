@@ -45,8 +45,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -61,7 +61,13 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { DataViewToggle } from '@/components/dashboard/data-view-toggle'
 import { ErpPageHero } from '@/components/dashboard/erp-page-chrome'
 import { useDataViewMode } from '@/hooks/use-data-view-mode'
@@ -71,7 +77,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { useI18n } from '@/components/providers/i18n-provider'
 import { useIsMobileViewport } from '@/components/pdf/mobile-pdf-fallback'
 import { buildWhatsAppWebUrl } from '@/lib/whatsapp-link'
-import { CheckCircle, Download, Eye, History, Mail, MessageCircle, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, CheckCircle, Download, Eye, History, Mail, MessageCircle, MoreVertical, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react'
 
 type DianDirection = 'OUTBOUND' | 'INBOUND'
 type DianType = 'INVOICE' | 'CREDIT_NOTE' | 'DEBIT_NOTE' | 'ELECTRONIC_INSTRUMENT'
@@ -552,12 +558,117 @@ function createDefaultReferenceLine(): DianReferenceLine {
   }
 }
 
+type PosHistorySortDir = 'asc' | 'desc'
+
+function toLocalDateKey(value: string | Date): string {
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function matchesHistoryDateRange(createdAt: string, from: string, to: string): boolean {
+  const key = toLocalDateKey(createdAt)
+  if (!key) return true
+  if (from && key < from) return false
+  if (to && key > to) return false
+  return true
+}
+
+function sortHistoryByCreatedAt<T extends { createdAt: string }>(items: T[], dir: PosHistorySortDir): T[] {
+  return [...items].sort((a, b) => {
+    const diff = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    return dir === 'asc' ? diff : -diff
+  })
+}
+
+type PosHistoryFilterBarProps = {
+  searchValue: string
+  onSearchChange: (value: string) => void
+  searchPlaceholder: string
+  dateFrom: string
+  onDateFromChange: (value: string) => void
+  dateTo: string
+  onDateToChange: (value: string) => void
+  dateFromLabel: string
+  dateToLabel: string
+  sortDir: PosHistorySortDir
+  onToggleSortDir: () => void
+  sortAscLabel: string
+  sortDescLabel: string
+  /** Acciones al final de la barra (refrescar, selector lista/tarjetas). */
+  trailing: ReactNode
+}
+
+function PosHistoryFilterBar({
+  searchValue,
+  onSearchChange,
+  searchPlaceholder,
+  dateFrom,
+  onDateFromChange,
+  dateTo,
+  onDateToChange,
+  dateFromLabel,
+  dateToLabel,
+  sortDir,
+  onToggleSortDir,
+  sortAscLabel,
+  sortDescLabel,
+  trailing,
+}: PosHistoryFilterBarProps) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 xl:justify-end">
+      <div className="relative w-full sm:w-64">
+        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+        <Input
+          placeholder={searchPlaceholder}
+          value={searchValue}
+          onChange={(e) => onSearchChange(e.target.value)}
+          className="h-9 pl-8"
+        />
+      </div>
+      <Input
+        type="date"
+        value={dateFrom}
+        onChange={(e) => onDateFromChange(e.target.value)}
+        aria-label={dateFromLabel}
+        title={dateFromLabel}
+        className="h-9 w-[150px]"
+      />
+      <Input
+        type="date"
+        value={dateTo}
+        onChange={(e) => onDateToChange(e.target.value)}
+        aria-label={dateToLabel}
+        title={dateToLabel}
+        className="h-9 w-[150px]"
+      />
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        className="h-9 w-9 rounded-full"
+        onClick={onToggleSortDir}
+        aria-label={sortDir === 'asc' ? sortAscLabel : sortDescLabel}
+        title={sortDir === 'asc' ? sortAscLabel : sortDescLabel}
+      >
+        {sortDir === 'asc' ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}
+      </Button>
+      {trailing}
+    </div>
+  )
+}
+
 export default function PosPage() {
   const isMobileViewport = useIsMobileViewport()
   const { t, language } = useI18n()
   const locale = language === 'en' ? 'en-US' : 'es-CO'
+  const router = useRouter()
   const searchParams = useSearchParams()
   const { mode: dataViewMode, setMode: setDataViewMode } = useDataViewMode('pos.history', 'list')
+  const { mode: returnsViewMode, setMode: setReturnsViewMode } = useDataViewMode('pos.returns.history', 'list')
 
   const dianSteps = useMemo(() => getDianSteps(t), [t])
   const dianDocTypes = useMemo(() => getDianDocTypes(t), [t])
@@ -565,7 +676,7 @@ export default function PosPage() {
   const dianProviderOptions = useMemo(() => getDianProviderOptions(t), [t])
   const dianConnectionTypeOptions = useMemo(() => getDianConnectionTypeOptions(t), [t])
 
-  const [activeTab, setActiveTab] = useState<'interna' | 'dian'>('interna')
+  const [activeTab, setActiveTab] = useState<'interna' | 'dian' | 'devoluciones'>('interna')
   const [tabPending, setTabPending] = useState(false)
   const tabTimerRef = useRef<number | null>(null)
 
@@ -582,6 +693,16 @@ export default function PosPage() {
   const [returns, setReturns] = useState<ReturnListItem[]>([])
   const [bodegas, setBodegas] = useState<Bodega[]>([])
   const [materials, setMaterials] = useState<Material[]>([])
+
+  const [invoiceSearch, setInvoiceSearch] = useState('')
+  const [invoiceDateFrom, setInvoiceDateFrom] = useState('')
+  const [invoiceDateTo, setInvoiceDateTo] = useState('')
+  const [invoiceSortDir, setInvoiceSortDir] = useState<PosHistorySortDir>('desc')
+
+  const [returnSearch, setReturnSearch] = useState('')
+  const [returnDateFrom, setReturnDateFrom] = useState('')
+  const [returnDateTo, setReturnDateTo] = useState('')
+  const [returnSortDir, setReturnSortDir] = useState<PosHistorySortDir>('desc')
 
   const [materialSearch, setMaterialSearch] = useState('')
 
@@ -651,6 +772,8 @@ export default function PosPage() {
 
     if (requestedTab === 'dian') {
       setActiveTab('dian')
+    } else if (requestedTab === 'devoluciones') {
+      setActiveTab('devoluciones')
     } else if (requestedTab === 'interna') {
       setActiveTab('interna')
     }
@@ -823,8 +946,8 @@ export default function PosPage() {
     setError(null)
     try {
       const [resInvoices, resReturns, resBodegas, resMaterials] = await Promise.all([
-        fetch('/api/pos/facturas?limit=50'),
-        fetch('/api/pos/devoluciones?limit=50'),
+        fetch('/api/pos/facturas?limit=200'),
+        fetch('/api/pos/devoluciones?limit=200'),
         fetch('/api/bodegas'),
         fetch(`/api/materiales?search=${encodeURIComponent(materialSearch)}`),
       ])
@@ -2692,39 +2815,91 @@ export default function PosPage() {
     }
   }
 
+  const filteredInvoices = useMemo(() => {
+    const q = invoiceSearch.trim().toLowerCase()
+    const filtered = invoices.filter((inv) => {
+      if (!matchesHistoryDateRange(inv.createdAt, invoiceDateFrom, invoiceDateTo)) return false
+      if (!q) return true
+      return (
+        inv.numero.toLowerCase().includes(q) ||
+        (inv.clienteNombre || '').toLowerCase().includes(q) ||
+        (inv.warehouse?.nombre || '').toLowerCase().includes(q) ||
+        (inv.status || '').toLowerCase().includes(q)
+      )
+    })
+    return sortHistoryByCreatedAt(filtered, invoiceSortDir)
+  }, [invoices, invoiceSearch, invoiceDateFrom, invoiceDateTo, invoiceSortDir])
+
+  const filteredReturns = useMemo(() => {
+    const q = returnSearch.trim().toLowerCase()
+    const filtered = returns.filter((r) => {
+      if (!matchesHistoryDateRange(r.createdAt, returnDateFrom, returnDateTo)) return false
+      if (!q) return true
+      return (
+        r.numero.toLowerCase().includes(q) ||
+        (r.invoice?.numero || '').toLowerCase().includes(q) ||
+        (r.warehouse?.nombre || '').toLowerCase().includes(q)
+      )
+    })
+    return sortHistoryByCreatedAt(filtered, returnSortDir)
+  }, [returns, returnSearch, returnDateFrom, returnDateTo, returnSortDir])
+
   return (
     <div className="space-y-6">
       <ErpPageHero
         breadcrumbs={[{ label: 'Inicio', href: '/dashboard' }, { label: 'Ventas' }, { label: t('pos.title') }]}
         title={<span data-tour="pos-title">{t('pos.title')}</span>}
         description={t('pos.subtitle')}
-        actions={activeTab === 'interna' ? (
+        titleActions={activeTab !== 'dian' ? (
           <>
-            <Button onClick={() => void loadAll()} variant="secondary" disabled={isLoading}>
-              {t('pos.actions.refresh')}
-            </Button>
-            <Button variant="outline" asChild>
-              <Link href="/dashboard/pos/venta-rapida">Venta rápida</Link>
-            </Button>
-            <Button variant="outline" asChild>
-              <Link href="/dashboard/pos/plantilla">{t('pos.actions.template')}</Link>
-            </Button>
-            <Button variant="outline" onClick={exportExcel} disabled={isLoading}>
-              <Download className="mr-2 h-4 w-4" />
-              {t('pos.actions.exportExcel')}
-            </Button>
-            <Button onClick={openReturn} variant="outline" disabled={isLoading}>
-              {t('pos.actions.newReturn')}
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-9 w-9 rounded-full"
+                  disabled={isLoading}
+                  aria-label={t('pos.actions.more')}
+                  title={t('pos.actions.more')}
+                >
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem asChild>
+                  <Link href="/dashboard/pos/plantilla">{t('pos.actions.template')}</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={(e) => {
+                    e.preventDefault()
+                    exportExcel()
+                  }}
+                  disabled={isLoading}
+                >
+                  {t('pos.actions.exportExcel')}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={(e) => {
+                    e.preventDefault()
+                    openReturn()
+                  }}
+                  disabled={isLoading}
+                >
+                  {t('pos.actions.newReturn')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button onClick={openCreate} disabled={isLoading} data-tour="pos-new">
+              <Plus className="mr-2 h-4 w-4" />
               {t('pos.actions.newInvoice')}
             </Button>
           </>
-        ) : (
+        ) : undefined}
+        actions={activeTab === 'dian' ? (
           <Button variant="secondary" onClick={() => void loadDianDocs()} disabled={dianLoading}>
             {t('pos.dian.actions.refresh')}
           </Button>
-        )}
+        ) : undefined}
         stats={[
           { label: 'Facturas', value: invoices.length, hint: 'Registros cargados', tone: 'neutral' },
           { label: 'Devoluciones', value: returns.length, hint: 'Documentos internos', tone: 'amber' },
@@ -2737,7 +2912,11 @@ export default function PosPage() {
       <Tabs
         value={activeTab}
         onValueChange={(v) => {
-          const next = (v === 'dian' ? 'dian' : 'interna') as 'interna' | 'dian'
+          if (v === 'venta-rapida') {
+            router.push('/dashboard/pos/venta-rapida')
+            return
+          }
+          const next = (v === 'dian' || v === 'devoluciones' ? v : 'interna') as 'interna' | 'dian' | 'devoluciones'
           if (next === activeTab) return
           setTabPending(true)
           setActiveTab(next)
@@ -2753,6 +2932,12 @@ export default function PosPage() {
           <TabsTrigger value="dian" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-md">
             {t('pos.tabs.dian')}
           </TabsTrigger>
+          <TabsTrigger value="devoluciones" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-md">
+            {t('pos.returns.recent.title')}
+          </TabsTrigger>
+          <TabsTrigger value="venta-rapida" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-md">
+            {t('pos.tabs.quickSale')}
+          </TabsTrigger>
         </TabsList>
 
         {tabPending ? (
@@ -2762,12 +2947,41 @@ export default function PosPage() {
         <TabsContent value="interna" className="space-y-6">
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between gap-3">
-                <div>
+              <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+                <div className="min-w-0">
                   <CardTitle>{t('pos.invoices.recent.title')}</CardTitle>
                   <CardDescription>{t('pos.invoices.recent.description')}</CardDescription>
                 </div>
-                <DataViewToggle mode={dataViewMode} onChange={setDataViewMode} />
+                <PosHistoryFilterBar
+                  searchValue={invoiceSearch}
+                  onSearchChange={setInvoiceSearch}
+                  searchPlaceholder={t('pos.filters.searchInvoices')}
+                  dateFrom={invoiceDateFrom}
+                  onDateFromChange={setInvoiceDateFrom}
+                  dateTo={invoiceDateTo}
+                  onDateToChange={setInvoiceDateTo}
+                  dateFromLabel={t('pos.filters.dateFrom')}
+                  dateToLabel={t('pos.filters.dateTo')}
+                  sortDir={invoiceSortDir}
+                  onToggleSortDir={() => setInvoiceSortDir((current) => (current === 'asc' ? 'desc' : 'asc'))}
+                  sortAscLabel={t('pos.filters.sortAsc')}
+                  sortDescLabel={t('pos.filters.sortDesc')}
+                  trailing={
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-9 gap-2 rounded-xl"
+                        onClick={() => void loadAll()}
+                        disabled={isLoading}
+                      >
+                        <RefreshCw className="h-4 w-4" />
+                        {t('pos.actions.refresh')}
+                      </Button>
+                      <DataViewToggle mode={dataViewMode} onChange={setDataViewMode} className="h-9 p-0.5" />
+                    </>
+                  }
+                />
               </div>
             </CardHeader>
             <CardContent>
@@ -2775,11 +2989,13 @@ export default function PosPage() {
                 <div className="text-sm text-gray-600">{t('common.loading')}</div>
               ) : invoices.length === 0 ? (
                 <div className="text-sm text-gray-600">{t('pos.invoices.recent.empty')}</div>
+              ) : filteredInvoices.length === 0 ? (
+                <div className="text-sm text-gray-600">{t('pos.filters.empty')}</div>
               ) : (
                 <>
                 {dataViewMode === 'grid' ? (
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                  {invoices.map((inv) => (
+                  {filteredInvoices.map((inv) => (
                     <Card key={inv.id} className="overflow-hidden rounded-2xl border bg-white shadow-sm">
                       <CardContent className="p-4">
                         <div className="flex items-start justify-between gap-3">
@@ -2877,7 +3093,7 @@ export default function PosPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {invoices.map((inv) => (
+                      {filteredInvoices.map((inv) => (
                         <tr key={inv.id} className="border-b last:border-b-0">
                           <td className="sticky left-0 z-10 border-r border-border bg-white py-2.5 pr-4 text-gray-700">{new Date(inv.createdAt).toLocaleString(locale)}</td>
                           <td className="py-2.5 pr-4">
@@ -2947,95 +3163,6 @@ export default function PosPage() {
                 </div>
                 )}
                 </>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <CardTitle>{t('pos.returns.recent.title')}</CardTitle>
-                  <CardDescription>{t('pos.returns.recent.description')}</CardDescription>
-                </div>
-                <DataViewToggle mode={dataViewMode} onChange={setDataViewMode} />
-              </div>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <div className="text-sm text-gray-600">{t('common.loading')}</div>
-              ) : returns.length === 0 ? (
-                <div className="text-sm text-gray-600">{t('pos.returns.recent.empty')}</div>
-              ) : dataViewMode === 'grid' ? (
-                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                  {returns.map((r) => (
-                    <Card key={r.id} className="overflow-hidden rounded-2xl border bg-white shadow-sm">
-                      <CardContent className="p-4">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <button className="font-semibold text-blue-700 hover:underline" onClick={() => void openReturnDetail(r.id)}>
-                              {r.numero}
-                            </button>
-                            <p className="mt-1 text-sm text-muted-foreground">{new Date(r.createdAt).toLocaleString(locale)}</p>
-                            <p className="mt-2 text-sm font-medium text-foreground">{r.invoice?.numero || t('common.na')}</p>
-                          </div>
-                        </div>
-
-                        <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                          <div>
-                            <p className="text-muted-foreground">{t('pos.returns.columns.warehouse')}</p>
-                            <p className="font-medium text-foreground">{r.warehouse?.nombre || t('common.na')}</p>
-                          </div>
-                          <div>
-                            <p className="text-muted-foreground">{t('pos.returns.columns.total')}</p>
-                            <p className="font-semibold text-foreground">{formatCurrency(n(r.total, 0))}</p>
-                          </div>
-                        </div>
-
-                        <div className="mt-4 flex justify-end">
-                          <Button type="button" size="sm" variant="outline" onClick={() => void openReturnDetail(r.id)}>
-                            {t('pos.actions.view')}
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              ) : (
-                <div className="overflow-auto">
-                  <table className="min-w-full text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                      <tr className="text-left text-gray-600 border-b">
-                        <th className="py-2.5 pr-4">{t('pos.returns.columns.date')}</th>
-                        <th className="py-2.5 pr-4">{t('pos.returns.columns.number')}</th>
-                        <th className="py-2.5 pr-4">{t('pos.returns.columns.invoice')}</th>
-                        <th className="py-2.5 pr-4">{t('pos.returns.columns.warehouse')}</th>
-                        <th className="py-2.5 pr-4">{t('pos.returns.columns.total')}</th>
-                        <th className="py-2.5 pr-2">{t('pos.returns.columns.actions')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {returns.map((r) => (
-                        <tr key={r.id} className="border-b last:border-b-0">
-                          <td className="py-2.5 pr-4 text-gray-700">{new Date(r.createdAt).toLocaleString(locale)}</td>
-                          <td className="py-2.5 pr-4">
-                            <button className="text-blue-700 hover:underline" onClick={() => void openReturnDetail(r.id)}>
-                              {r.numero}
-                            </button>
-                          </td>
-                          <td className="py-2.5 pr-4 text-gray-700">{r.invoice?.numero || t('common.na')}</td>
-                          <td className="py-2.5 pr-4 text-gray-700">{r.warehouse?.nombre || t('common.na')}</td>
-                          <td className="py-2.5 pr-4 font-medium">{formatCurrency(n(r.total, 0))}</td>
-                          <td className="py-2.5 pr-2">
-                            <Button type="button" size="sm" variant="outline" onClick={() => void openReturnDetail(r.id)}>
-                              {t('pos.actions.view')}
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
               )}
             </CardContent>
           </Card>
@@ -4633,6 +4760,128 @@ export default function PosPage() {
                   )}
                 </div>
               ) : null}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="devoluciones" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+                <div className="min-w-0">
+                  <CardTitle>{t('pos.returns.recent.title')}</CardTitle>
+                  <CardDescription>{t('pos.returns.recent.description')}</CardDescription>
+                </div>
+                <PosHistoryFilterBar
+                  searchValue={returnSearch}
+                  onSearchChange={setReturnSearch}
+                  searchPlaceholder={t('pos.filters.searchReturns')}
+                  dateFrom={returnDateFrom}
+                  onDateFromChange={setReturnDateFrom}
+                  dateTo={returnDateTo}
+                  onDateToChange={setReturnDateTo}
+                  dateFromLabel={t('pos.filters.dateFrom')}
+                  dateToLabel={t('pos.filters.dateTo')}
+                  sortDir={returnSortDir}
+                  onToggleSortDir={() => setReturnSortDir((current) => (current === 'asc' ? 'desc' : 'asc'))}
+                  sortAscLabel={t('pos.filters.sortAsc')}
+                  sortDescLabel={t('pos.filters.sortDesc')}
+                  trailing={
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-9 gap-2 rounded-xl"
+                        onClick={() => void loadAll()}
+                        disabled={isLoading}
+                      >
+                        <RefreshCw className="h-4 w-4" />
+                        {t('pos.actions.refresh')}
+                      </Button>
+                      <DataViewToggle mode={returnsViewMode} onChange={setReturnsViewMode} className="h-9 p-0.5" />
+                    </>
+                  }
+                />
+              </div>
+            </CardHeader>
+            <CardContent>
+              {isLoading ? (
+                <div className="text-sm text-gray-600">{t('common.loading')}</div>
+              ) : returns.length === 0 ? (
+                <div className="text-sm text-gray-600">{t('pos.returns.recent.empty')}</div>
+              ) : filteredReturns.length === 0 ? (
+                <div className="text-sm text-gray-600">{t('pos.filters.empty')}</div>
+              ) : returnsViewMode === 'grid' ? (
+                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                  {filteredReturns.map((r) => (
+                    <Card key={r.id} className="overflow-hidden rounded-2xl border bg-white shadow-sm">
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <button className="font-semibold text-blue-700 hover:underline" onClick={() => void openReturnDetail(r.id)}>
+                              {r.numero}
+                            </button>
+                            <p className="mt-1 text-sm text-muted-foreground">{new Date(r.createdAt).toLocaleString(locale)}</p>
+                            <p className="mt-2 text-sm font-medium text-foreground">{r.invoice?.numero || t('common.na')}</p>
+                          </div>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                          <div>
+                            <p className="text-muted-foreground">{t('pos.returns.columns.warehouse')}</p>
+                            <p className="font-medium text-foreground">{r.warehouse?.nombre || t('common.na')}</p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground">{t('pos.returns.columns.total')}</p>
+                            <p className="font-semibold text-foreground">{formatCurrency(n(r.total, 0))}</p>
+                          </div>
+                        </div>
+
+                        <div className="mt-4 flex justify-end">
+                          <Button type="button" size="sm" variant="outline" onClick={() => void openReturnDetail(r.id)}>
+                            {t('pos.actions.view')}
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <div className="overflow-auto">
+                  <table className="min-w-full text-sm">
+                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                      <tr className="text-left text-gray-600 border-b">
+                        <th className="py-2.5 pr-4">{t('pos.returns.columns.date')}</th>
+                        <th className="py-2.5 pr-4">{t('pos.returns.columns.number')}</th>
+                        <th className="py-2.5 pr-4">{t('pos.returns.columns.invoice')}</th>
+                        <th className="py-2.5 pr-4">{t('pos.returns.columns.warehouse')}</th>
+                        <th className="py-2.5 pr-4">{t('pos.returns.columns.total')}</th>
+                        <th className="py-2.5 pr-2">{t('pos.returns.columns.actions')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredReturns.map((r) => (
+                        <tr key={r.id} className="border-b last:border-b-0">
+                          <td className="py-2.5 pr-4 text-gray-700">{new Date(r.createdAt).toLocaleString(locale)}</td>
+                          <td className="py-2.5 pr-4">
+                            <button className="text-blue-700 hover:underline" onClick={() => void openReturnDetail(r.id)}>
+                              {r.numero}
+                            </button>
+                          </td>
+                          <td className="py-2.5 pr-4 text-gray-700">{r.invoice?.numero || t('common.na')}</td>
+                          <td className="py-2.5 pr-4 text-gray-700">{r.warehouse?.nombre || t('common.na')}</td>
+                          <td className="py-2.5 pr-4 font-medium">{formatCurrency(n(r.total, 0))}</td>
+                          <td className="py-2.5 pr-2">
+                            <Button type="button" size="sm" variant="outline" onClick={() => void openReturnDetail(r.id)}>
+                              {t('pos.actions.view')}
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

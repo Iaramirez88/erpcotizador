@@ -40,6 +40,18 @@ export function isOnboardingScopedDashboardHref(href: string): boolean {
   return getDashboardNavCatalogItem(href)?.onboardingScoped === true
 }
 
+/**
+ * Hrefs que ya no se listan en el menú lateral.
+ * Se mantienen en `DASHBOARD_NAV_CATALOG` porque de ahí salen los permisos,
+ * el `PlanModuleGate` y los breadcrumbs; solo se ocultan de la navegación.
+ * (El cotizador se abre ahora desde Cotizaciones.)
+ */
+const SIDEBAR_HIDDEN_NAV_HREFS: readonly string[] = ['/dashboard/cotizador']
+
+export function isSidebarHiddenNavHref(href: string): boolean {
+  return SIDEBAR_HIDDEN_NAV_HREFS.includes(normalizeDashboardHref(href))
+}
+
 export function sectionForDashboardHref(href: string): string {
   return getDashboardNavCatalogItem(href)?.section ?? 'Otros'
 }
