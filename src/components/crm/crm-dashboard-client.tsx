@@ -1344,8 +1344,14 @@ export function CrmDashboardClient(props?: CrmDashboardClientProps) {
   }
 
   const opportunityPipelineBoard = (
-    <div className={isFocusedOpportunities ? 'w-full overflow-x-auto pb-3' : 'w-full overflow-x-auto pb-2'}>
-      <div className="flex gap-4">
+    <div
+      className={
+        isFocusedOpportunities
+          ? 'h-[calc(100dvh-17rem)] min-h-[420px] w-full overflow-auto overscroll-contain pb-3'
+          : 'w-full overflow-x-auto pb-2'
+      }
+    >
+      <div className={isFocusedOpportunities ? 'flex min-h-full gap-4' : 'flex gap-4'}>
         {opportunitiesByStage.map((column) => (
                 <Card
                   key={column.key}

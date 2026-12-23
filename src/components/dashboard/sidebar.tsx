@@ -1268,6 +1268,7 @@ export default function Sidebar({ user }: SidebarProps) {
   const blockedState = isDark
     ? "cursor-not-allowed opacity-45 text-[#6f6f6f]"
     : "cursor-not-allowed opacity-45 text-[#101010]/48"
+  const navTreeLine = isDark ? "border-[#4a4a4a]" : "border-[#101010]/15"
 
   function handleSectionDragStart(event: DragEvent<HTMLElement>, sectionTitle: string) {
     if (isMobileViewport) return
@@ -1619,11 +1620,11 @@ export default function Sidebar({ user }: SidebarProps) {
 
                 <div
                   className={cn(
-                    "pl-2 overflow-hidden transition-all duration-200 ease-out",
+                    "overflow-hidden transition-all duration-200 ease-out",
                     isOpen ? "max-h-[900px] opacity-100 translate-y-0" : "max-h-0 opacity-0 -translate-y-1 pointer-events-none"
                   )}
                 >
-                  <div className="space-y-0.5 pt-0.5">
+                  <div className={cn("ml-2 space-y-0.5 border-l py-0.5 pl-3", navTreeLine)}>
                     {visibleItems.map((item) => {
                       const isActive = isNavActive(item.href)
                       const isBlocked = isPersonal && blockedModules.has(item.href)

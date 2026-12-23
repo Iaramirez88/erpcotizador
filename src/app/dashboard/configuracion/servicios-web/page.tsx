@@ -5,6 +5,8 @@ import { getWebsiteServicesAccessForUser, hasWebsiteBuilderPagesForEmpresa } fro
 import { ErpPageHero } from '@/components/dashboard/erp-page-chrome'
 import WebsiteServicesClient from './website-services-client'
 import WebsiteServicesModuleTabs from './website-services-module-tabs'
+import { WebsiteServicesDialogProvider } from './website-services-dialog-context'
+import WebsiteServicesNewServiceButton from './website-services-new-service-button'
 
 export const runtime = 'nodejs'
 
@@ -22,19 +24,22 @@ export default async function WebsiteServicesPage() {
   const showBuilderTab = access.empresaId ? await hasWebsiteBuilderPagesForEmpresa(access.empresaId) : false
 
   return (
-    <div className="space-y-4">
-      <ErpPageHero
-        breadcrumbs={[
-          { label: 'Inicio', href: '/dashboard' },
-          { label: 'Configuración', href: '/dashboard/configuracion/empresa' },
-          { label: 'Sitios web' },
-        ]}
-        title="Sitios web"
-        description="Gestiona servicios vendidos, renovaciones, accesos y seguimiento operativo de sitios y componentes web desde una sola vista."
-      />
+    <WebsiteServicesDialogProvider>
+      <div className="space-y-4">
+        <ErpPageHero
+          breadcrumbs={[
+            { label: 'Inicio', href: '/dashboard' },
+            { label: 'Configuración', href: '/dashboard/configuracion/empresa' },
+            { label: 'Sitios web' },
+          ]}
+          title="Sitios web"
+          titleActions={<WebsiteServicesNewServiceButton />}
+          description="Gestiona servicios vendidos, renovaciones, accesos y seguimiento operativo de sitios y componentes web desde una sola vista."
+        />
 
-      <WebsiteServicesModuleTabs showBuilderTab={showBuilderTab} />
-      <WebsiteServicesClient />
-    </div>
+        <WebsiteServicesModuleTabs showBuilderTab={showBuilderTab} />
+        <WebsiteServicesClient />
+      </div>
+    </WebsiteServicesDialogProvider>
   )
 }

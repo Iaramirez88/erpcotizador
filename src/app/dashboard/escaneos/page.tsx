@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
-import { CheckCircle2, Loader2, XCircle } from "lucide-react"
+import { CheckCircle2, Loader2, Plus, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -136,6 +136,7 @@ export default function EscaneosPage() {
 
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [uploadModalOpen, setUploadModalOpen] = useState(false)
   const [scanModalOpen, setScanModalOpen] = useState(false)
   const [scanModalState, setScanModalState] = useState<"scanning" | "success" | "error">("scanning")
   const [scanModalMessage, setScanModalMessage] = useState<string>("")
@@ -273,6 +274,7 @@ export default function EscaneosPage() {
     if (!file) return
 
     setIsSubmitting(true)
+    setUploadModalOpen(false)
     setScanModalOpen(true)
     setScanModalState("scanning")
     setScanModalMessage("Escaneando documento…")
@@ -533,6 +535,12 @@ export default function EscaneosPage() {
         breadcrumbs={[{ label: 'Inicio', href: '/dashboard' }, { label: 'Operaciones' }, { label: 'Escaneos' }]}
         title={<span data-tour="escaneos-title">Escaneos</span>}
         description="Escanea facturas o cotizaciones, valida coherencia contable y administra el flujo de confirmacion desde un mismo tablero."
+        titleActions={
+          <Button type="button" onClick={() => setUploadModalOpen(true)} data-tour="escaneos-new">
+            <Plus className="mr-2 h-4 w-4" />
+            Nuevo escaneo
+          </Button>
+        }
         stats={[
           {
             label: 'Registros cargados',
@@ -555,13 +563,23 @@ export default function EscaneosPage() {
         ]}
       />
 
-      <Card data-tour="escaneos-upload">
-        <CardHeader>
-          <CardTitle>Nuevo escaneo</CardTitle>
-          <CardDescription>Sube una imagen o PDF</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={onSubmit} className="space-y-4">
+      <Dialog
+        open={uploadModalOpen}
+        onOpenChange={(open) => {
+          if (isSubmitting && !open) return
+          setUploadModalOpen(open)
+          if (!open) {
+            setFile(null)
+            if (fileInputRef.current) fileInputRef.current.value = ""
+          }
+        }}
+      >
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Nuevo escaneo</DialogTitle>
+            <DialogDescription>Sube una imagen o PDF</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={onSubmit} className="space-y-4" data-tour="escaneos-upload">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
                 <Label>Tipo de documento</Label>
@@ -608,20 +626,30 @@ export default function EscaneosPage() {
               <Label htmlFor="auto-detect">Auto-detectar tipo (Factura / Nota crédito / Recibo / Pago)</Label>
             </div>
 
-            <Button
-              type="submit"
-              disabled={!file || isSubmitting}
-              className={
-                file && !isSubmitting
-                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                  : ""
-              }
-            >
-              {isSubmitting ? "Escaneando…" : file ? "Escanear" : "Selecciona un archivo"}
-            </Button>
+            <DialogFooter className="gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setUploadModalOpen(false)}
+                disabled={isSubmitting}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={!file || isSubmitting}
+                className={
+                  file && !isSubmitting
+                    ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                    : ""
+                }
+              >
+                {isSubmitting ? "Escaneando…" : file ? "Escanear" : "Selecciona un archivo"}
+              </Button>
+            </DialogFooter>
           </form>
-        </CardContent>
-      </Card>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={scanModalOpen} onOpenChange={(open) => {
         // permitir cerrar solo si no está escaneando
@@ -666,31 +694,27 @@ export default function EscaneosPage() {
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between gap-3">
-            <div>
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
               <CardTitle>Historial</CardTitle>
               <CardDescription>
                 {isLoading ? "Cargando..." : `Mostrando ${items.length} de ${total}`}
               </CardDescription>
             </div>
-            <DataViewToggle mode={dataViewMode} onChange={setDataViewMode} />
+            <div className="flex items-center gap-2">
+              <div className="relative w-full sm:w-72">
+                <Input
+                  placeholder="Buscar por nombre, número, total…"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="h-9"
+                />
+              </div>
+              <DataViewToggle mode={dataViewMode} onChange={setDataViewMode} className="h-9 p-0.5" />
+            </div>
           </div>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-col gap-2 pb-4 md:flex-row md:items-center md:justify-between">
-            <div className="w-full md:max-w-md">
-              <Label>Buscar</Label>
-              <Input
-                placeholder="Buscar por nombre, número, total…"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-            <div className="text-xs text-muted-foreground">
-              {debouncedQuery.trim() ? `Filtro: ${debouncedQuery.trim()}` : ""}
-            </div>
-          </div>
-
           <div className="flex items-center justify-between gap-2 pb-3">
             <div className="text-sm text-muted-foreground">
               Seleccionados: {selectedList.length}

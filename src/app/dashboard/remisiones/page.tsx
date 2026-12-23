@@ -30,7 +30,7 @@ const PDFViewer = dynamic(
 )
 
 import { RemisionPDF } from '@/lib/remision-pdf-template.client'
-import { Download, Eye, Mail, MessageCircle, Trash2 } from 'lucide-react'
+import { Download, Eye, FileSpreadsheet, Mail, MessageCircle, Plus, Search, Trash2 } from 'lucide-react'
 import { MobilePdfFallback, useIsMobileViewport } from '@/components/pdf/mobile-pdf-fallback'
 
 type Warehouse = { id: string; nombre: string; codigo?: string | null; isDefault?: boolean }
@@ -362,10 +362,10 @@ export default function RemisionesPage() {
         breadcrumbs={[{ label: 'Inicio', href: '/dashboard' }, { label: 'Ventas' }, { label: 'Remisiones' }]}
         title={<span data-tour="remisiones-title">Remisiones</span>}
         description="Salida de inventario con trazabilidad por documento."
-        actions={
-          <Button variant="outline" onClick={exportExcel}>
-            <Download className="mr-2 h-4 w-4" />
-            Exportar Excel
+        titleActions={
+          <Button onClick={openNew} data-tour="remisiones-new">
+            <Plus className="mr-2 h-4 w-4" />
+            Nueva remisión
           </Button>
         }
       />
@@ -381,21 +381,37 @@ export default function RemisionesPage() {
         ) : null}
 
         <TabsContent value="listado" className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <DataViewToggle mode={dataViewMode} onChange={setDataViewMode} />
-            <Button onClick={openNew} data-tour="remisiones-new">Nueva remisión</Button>
-          </div>
-
-          <Card>
-            <CardContent className="pt-6">
-              <Input placeholder="Buscar por número, cliente o sede..." value={search} onChange={(e) => setSearch(e.target.value)} />
-            </CardContent>
-          </Card>
-
           <Card>
             <CardHeader>
-              <CardTitle>Listado ({filtered.length})</CardTitle>
-              <CardDescription>Una remisión emite una salida (OUT) por item. Puedes anular para reversar.</CardDescription>
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="min-w-0">
+                  <CardTitle>Listado ({filtered.length})</CardTitle>
+                  <CardDescription>Una remisión emite una salida (OUT) por item. Puedes anular para reversar.</CardDescription>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                  <div className="relative w-full sm:w-72">
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <Input
+                      placeholder="Buscar por número, cliente o sede..."
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      className="h-9 pl-8"
+                    />
+                  </div>
+                  <DataViewToggle mode={dataViewMode} onChange={setDataViewMode} className="h-9 p-0.5" />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="h-9 w-9 rounded-full"
+                    onClick={exportExcel}
+                    aria-label="Exportar Excel"
+                    title="Exportar Excel"
+                  >
+                    <FileSpreadsheet className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
           {loading ? (

@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, ArrowDownAZ, ArrowUpAZ, Eye, EyeOff, FileText, Globe, HardDrive, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
+import { AlertTriangle, ArrowDownAZ, ArrowUpAZ, Eye, EyeOff, FileText, Globe, HardDrive, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import { DataViewToggle } from '@/components/dashboard/data-view-toggle'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useDataViewMode } from '@/hooks/use-data-view-mode'
+import { useWebsiteServicesDialog } from './website-services-dialog-context'
 import {
   createWebsiteServiceFieldId,
   formatWebsiteServiceAttachmentSize,
@@ -298,6 +299,15 @@ export default function WebsiteServicesClient() {
     void load()
   }, [])
 
+  const websiteServicesDialog = useWebsiteServicesDialog()
+  const createServiceRequestId = websiteServicesDialog?.createRequestId ?? 0
+
+  useEffect(() => {
+    if (createServiceRequestId <= 0) return
+    openCreateDialog()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [createServiceRequestId])
+
   const filteredServices = useMemo(() => {
     const term = search.trim().toLowerCase()
     if (!term) return services
@@ -573,10 +583,6 @@ export default function WebsiteServicesClient() {
           <Button variant="outline" className="rounded-xl" onClick={() => void load()} disabled={loading}>
             <RefreshCw className="mr-2 h-4 w-4" />
             Recargar
-          </Button>
-          <Button className="rounded-xl" onClick={openCreateDialog}>
-            <Plus className="mr-2 h-4 w-4" />
-            Nuevo servicio
           </Button>
         </div>
       </div>

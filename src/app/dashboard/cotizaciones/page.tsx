@@ -59,6 +59,16 @@ const PDFViewer = dynamic(
   { ssr: false, loading: () => <PdfPreviewLoading /> }
 );
 
+const CotizadorModalClient = dynamic(
+  () => import('@/components/cotizador/cotizador-client').then((mod) => mod.CotizadorClient),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-96 items-center justify-center text-sm text-muted-foreground">Cargando cotizador…</div>
+    ),
+  }
+);
+
 interface Cotizacion {
   id: string;
   numero: string;
@@ -171,6 +181,10 @@ export default function CotizacionesPage() {
   const [ropLoading, setRopLoading] = useState(false);
   const [ropCotizacion, setRopCotizacion] = useState<CotizacionRopDetail | null>(null);
 
+  // Cotizador embebido en modal: se cotiza sin salir del historial.
+  const [cotizadorOpen, setCotizadorOpen] = useState(false);
+  const [cotizadorEditId, setCotizadorEditId] = useState<string | null>(null);
+
   useEffect(() => {
     cargarCotizaciones({ page: 1 });
     cargarSedes();
@@ -279,6 +293,20 @@ export default function CotizacionesPage() {
     if (to) params.append('to', to);
     const url = params.toString() ? `/api/cotizaciones/export?${params}` : '/api/cotizaciones/export';
     window.location.href = url;
+  };
+
+  const openCotizador = (cotizacionId?: string | null) => {
+    setCotizadorEditId(cotizacionId ?? null);
+    setCotizadorOpen(true);
+  };
+
+  const closeCotizador = () => {
+    setCotizadorOpen(false);
+    setCotizadorEditId(null);
+  };
+
+  const handleCotizadorSaved = () => {
+    void cargarCotizaciones({ page });
   };
 
   const descargarPDF = async (id: string, numero: string) => {
@@ -797,12 +825,10 @@ export default function CotizacionesPage() {
         title={t('quotes.page.title')}
         description={t('quotes.page.subtitle')}
         titleActions={
-          <Link href="/dashboard/cotizador">
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              {t('quotes.actions.newQuote')}
-            </Button>
-          </Link>
+          <Button onClick={() => openCotizador(null)}>
+            <Plus className="mr-2 h-4 w-4" />
+            {t('quotes.actions.newQuote')}
+          </Button>
         }
         stats={[
           { label: 'Cotizaciones', value: total, hint: 'Resultados en paginación', tone: 'neutral' },
@@ -920,9 +946,7 @@ export default function CotizacionesPage() {
           <CardContent className="text-center py-12">
             <FileText className="w-16 h-16 text-gray-300 mx-auto mb-4" />
             <p className="text-gray-500 mb-4">{t('quotes.empty.title')}</p>
-            <Link href="/dashboard/cotizador">
-              <Button>{t('quotes.empty.createFirst')}</Button>
-            </Link>
+            <Button onClick={() => openCotizador(null)}>{t('quotes.empty.createFirst')}</Button>
           </CardContent>
         </Card>
       ) : (
@@ -976,8 +1000,11 @@ export default function CotizacionesPage() {
                         Buscar aliado
                       </DropdownMenuItem>
                       {!cot.orden ? (
-                        <DropdownMenuItem asChild>
-                          <Link href={`/dashboard/cotizador?id=${cot.id}`}>Editar</Link>
+                        <DropdownMenuItem onSelect={(e) => {
+                          e.preventDefault();
+                          openCotizador(cot.id);
+                        }}>
+                          Editar
                         </DropdownMenuItem>
                       ) : null}
                       {cot.estado !== 'APROBADA' && cot.estado !== 'CONVERTIDA' ? (
@@ -1139,10 +1166,11 @@ export default function CotizacionesPage() {
                           <Search className="mr-2 h-4 w-4" /> Buscar aliado
                         </DropdownMenuItem>
                         {!cot.orden ? (
-                          <DropdownMenuItem asChild>
-                            <Link href={`/dashboard/cotizador?id=${cot.id}`}>
-                              <Pencil className="mr-2 h-4 w-4" /> Editar
-                            </Link>
+                          <DropdownMenuItem onSelect={(e) => {
+                            e.preventDefault();
+                            openCotizador(cot.id);
+                          }}>
+                            <Pencil className="mr-2 h-4 w-4" /> Editar
                           </DropdownMenuItem>
                         ) : null}
                         {cot.estado !== 'APROBADA' && cot.estado !== 'CONVERTIDA' ? (
@@ -1712,6 +1740,35 @@ export default function CotizacionesPage() {
           ) : (
             <div className="text-muted-foreground">Sin datos de cambios.</div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={cotizadorOpen}
+        onOpenChange={(open) => {
+          if (!open) closeCotizador();
+        }}
+      >
+        <DialogContent
+          className="h-[calc(100dvh-8px)] w-[calc(100vw-8px)] max-w-none grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden border-none bg-white/98 p-0 shadow-[0_30px_90px_-32px_rgba(15,23,42,0.5)]"
+          onPointerDownOutside={(event) => event.preventDefault()}
+        >
+          <DialogHeader className="shrink-0 border-b px-4 py-3 pr-12">
+            <DialogTitle className="flex items-center gap-2">
+              <FileText className="h-4 w-4 text-slate-500" />
+              {cotizadorEditId ? t('quotes.actions.edit') : t('quotes.actions.newQuote')}
+            </DialogTitle>
+            <DialogDescription>{t('quoteBuilder.page.subtitle')}</DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 overflow-y-auto">
+            {cotizadorOpen ? (
+              <CotizadorModalClient
+                embedded
+                cotizacionId={cotizadorEditId}
+                onSaved={handleCotizadorSaved}
+              />
+            ) : null}
+          </div>
         </DialogContent>
       </Dialog>
     </div>

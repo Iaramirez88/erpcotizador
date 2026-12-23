@@ -284,7 +284,7 @@ export function WorkflowsCanvasClient() {
   }
 
   return (
-    <div className="flex h-[calc(100dvh-7rem)] min-h-[540px] overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_18px_48px_-36px_rgba(15,23,42,0.35)]">
+    <div className="flex h-[calc(100dvh-8.5rem)] min-h-[540px] overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_18px_48px_-36px_rgba(15,23,42,0.35)] md:h-[calc(100dvh-5rem)]">
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-[linear-gradient(180deg,#ffffff,#f8fbff)] px-4 py-3">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white">

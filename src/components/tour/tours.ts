@@ -465,7 +465,7 @@ export const TOURS: Record<TourId, TourDefinition> = {
     id: 'dashboard-escaneos.v1',
     steps: [
       { element: '[data-tour="escaneos-title"]', popover: { title: 'Escaneos', description: 'Aquí digitalizas facturas y cotizaciones para validar coherencia y aprobar su captura.' } },
-      { element: '[data-tour="escaneos-upload"]', popover: { title: 'Nuevo escaneo', description: 'Sube una imagen o PDF desde esta tarjeta para iniciar el flujo de validación.' } },
+      { element: '[data-tour="escaneos-new"]', popover: { title: 'Nuevo escaneo', description: 'Abre el modal para subir una imagen o PDF e iniciar el flujo de validación.' } },
     ],
   },
   'dashboard-reportes.v1': {
