@@ -53,6 +53,7 @@ export async function GET() {
       legacyKeys: operation.legacyKeys,
       category: operation.category,
       label: operation.label,
+      labelKey: operation.labelKey ?? `workflows.op.${operation.key}`,
       capability: formatCapabilityId(operation.capability),
       requiredModules: operation.requiredModules,
       sideEffects: operation.sideEffects,

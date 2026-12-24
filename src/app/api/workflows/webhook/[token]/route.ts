@@ -10,7 +10,8 @@ import {
 } from '@/lib/workflows/authz'
 import { isWorkflowHandledError, workflowErrorResponse } from '@/lib/workflows/http'
 import { decryptSecret } from '@/lib/workflows/secrets'
-import { buildWorkflowWebhookResponse, verifyWorkflowHmac } from '@/lib/workflows/webhook-auth'
+import { buildWorkflowWebhookResponse, verifyWorkflowHeaderSecret, verifyWorkflowHmac } from '@/lib/workflows/webhook-auth'
+import { applyWorkflowVersion, loadWorkflowVersionSnapshot } from '@/lib/workflows/versioning'
 import {
   enforceWebhookEmpresaRateLimit,
   enforceWebhookTokenRateLimit,
@@ -60,6 +61,7 @@ async function handleWebhook(request: Request, context: { params: Promise<{ toke
   let logEmpresaId: string | null = null
   let logWorkflowId: string | null = null
   let logAuthOk = false
+  let logAuthMode = 'token'
   let logBody: Record<string, unknown> | null = null
   let logBodySize = 0
 
@@ -76,7 +78,7 @@ async function handleWebhook(request: Request, context: { params: Promise<{ toke
         bodySize: logBodySize,
         ip,
         userAgent,
-        authMode: 'token',
+        authMode: logAuthMode,
         authOk: logAuthOk,
         httpStatus: status,
         runId: args?.runId ?? null,
@@ -117,6 +119,16 @@ async function handleWebhook(request: Request, context: { params: Promise<{ toke
     logWorkflowId = workflow.id
     logAuthOk = true
 
+    // F7 (D5): producción ejecuta la versión publicada; el token de pruebas usa el borrador.
+    const resolvedVersion = isTestToken
+      ? null
+      : await loadWorkflowVersionSnapshot({
+          empresaId: workflow.empresaId,
+          workflowId: workflow.id,
+          versionId: workflow.publishedVersionId,
+        })
+    const effectiveWorkflow = applyWorkflowVersion(workflow, resolvedVersion)
+
     // F7: idempotencia por Idempotency-Key / x-event-id.
     const idempotencyKey = request.headers.get('idempotency-key') ?? request.headers.get('x-event-id') ?? null
     if (idempotencyKey) {
@@ -151,14 +163,16 @@ async function handleWebhook(request: Request, context: { params: Promise<{ toke
 
     await assertEmpresaPuedeEjecutar({ empresaId: workflow.empresaId })
 
-    // F5: autenticación HMAC opcional (triggerJson.auth.mode = 'hmac').
-    const triggerRaw = workflow.triggerJson && typeof workflow.triggerJson === 'object'
-      ? workflow.triggerJson as Record<string, unknown>
+    // F5: autenticación opcional (triggerJson.auth.mode = 'hmac' | 'header').
+    const triggerRaw = effectiveWorkflow.triggerJson && typeof effectiveWorkflow.triggerJson === 'object'
+      ? effectiveWorkflow.triggerJson as Record<string, unknown>
       : {}
     const auth = triggerRaw.auth && typeof triggerRaw.auth === 'object'
       ? triggerRaw.auth as Record<string, unknown>
       : {}
-    if (String(auth.mode ?? '').toLowerCase() === 'hmac') {
+    const authModeRaw = String(auth.mode ?? '').toLowerCase()
+    logAuthMode = authModeRaw === 'hmac' ? 'hmac' : authModeRaw === 'header' ? 'header' : 'token'
+    if (authModeRaw === 'hmac') {
       const secretEncrypted = typeof auth.secret === 'string' ? auth.secret : ''
       const secret = secretEncrypted ? decryptSecret(secretEncrypted) : ''
       const headerName = String(auth.headerName ?? 'x-signature')
@@ -173,26 +187,46 @@ async function handleWebhook(request: Request, context: { params: Promise<{ toke
         logAuthOk = false
         return await respond(401, { error: 'Firma inválida', code: 'INVALID_SIGNATURE' }, { errorMessage: 'INVALID_SIGNATURE' })
       }
+    } else if (authModeRaw === 'header') {
+      const secretEncrypted = typeof auth.secret === 'string' ? auth.secret : ''
+      const secret = secretEncrypted ? decryptSecret(secretEncrypted) : ''
+      const headerName = String(auth.headerName ?? 'x-api-key')
+      const headerValue = request.headers.get(headerName) ?? ''
+      const valid = verifyWorkflowHeaderSecret({ secret, headerValue })
+      if (!valid) {
+        logAuthOk = false
+        return await respond(401, { error: 'Autenticación inválida', code: 'INVALID_AUTH' }, { errorMessage: 'INVALID_AUTH' })
+      }
     }
+
+    // F5: `capture` decide qué datos externos entran al contexto de ejecución.
+    // El log de solicitudes siempre registra headers/query redactados (F0).
+    const captureRaw = triggerRaw.capture && typeof triggerRaw.capture === 'object'
+      ? triggerRaw.capture as Record<string, unknown>
+      : {}
+    const captureHeaders = captureRaw.headers !== false
+    const captureQuery = captureRaw.query !== false
 
     const actor: WorkflowActor = { kind: 'SYSTEM' }
     const sede = resolveRunSede({ workflowSedeId: workflow.sedeId, actor })
     const dispatched = await dispatchWorkflowRun({
-      workflow,
+      workflow: effectiveWorkflow,
       triggerKind: 'WEBHOOK',
       triggerPayload: payload,
-      triggerQuery: query,
-      triggerHeaders: headers,
+      triggerQuery: captureQuery ? query : {},
+      triggerHeaders: captureHeaders ? headers : {},
       triggerMethod: method,
       actor,
       sedeId: sede.sedeId,
       sedeSource: sede.source,
       idempotencyKey,
+      resolvedVersion,
+      usePublishedVersion: !isTestToken,
     })
 
     if (dispatched.kind === 'queued') {
       const spec = buildWorkflowWebhookResponse({
-        config: workflow.triggerJson,
+        config: effectiveWorkflow.triggerJson,
         runId: dispatched.runId,
         interpolate: (template) => template.replace(
           /\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g,

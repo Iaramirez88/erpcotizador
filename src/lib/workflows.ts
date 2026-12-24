@@ -8,16 +8,25 @@
  */
 
 export {
+  WORKFLOW_EDGE_LABELS,
   WORKFLOW_NODE_KINDS,
   WORKFLOW_STATUSES,
+  WORKFLOW_TRIGGER_AUTH_MODES,
   WORKFLOW_TRIGGER_KINDS,
+  WORKFLOW_TRIGGER_METHODS,
   buildWorkflowWebhookUrl,
+  createDefaultTriggerConfig,
+  isValidWorkflowEdgeLabel,
   parseWorkflowDefinitionJson,
   parseWorkflowTriggerJson,
   type WorkflowDefinition,
   type WorkflowEdge,
   type WorkflowNode,
+  type WorkflowTriggerAuth,
+  type WorkflowTriggerAuthMode,
+  type WorkflowTriggerCapture,
   type WorkflowTriggerConfig,
+  type WorkflowTriggerResponse,
 } from '@/lib/workflows/definition'
 
 export {

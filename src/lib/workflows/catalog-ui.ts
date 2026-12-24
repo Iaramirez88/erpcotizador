@@ -21,6 +21,63 @@ export const STEP_STATUS_BADGE: Record<string, string> = {
   SKIPPED: 'bg-violet-100 text-violet-600',
 }
 
+/** Etiqueta corta del estado de un paso para el badge del nodo en el lienzo (F8). */
+export const STEP_STATUS_SHORT: Record<string, string> = {
+  RUNNING: 'EN CURSO',
+  SUCCEEDED: 'OK',
+  FAILED: 'FALLA',
+  WAITING: 'ESPERA',
+  SKIPPED: 'OMITIDO',
+  CANCELED: 'CANCELADO',
+}
+
+export type WorkflowEdgeLabelValue = 'true' | 'false' | 'error' | null
+
+/** Normaliza la etiqueta de arista a los valores canónicos (acepta alias v1). */
+export function normalizeEdgeLabelValue(label: string | null | undefined): WorkflowEdgeLabelValue {
+  const value = (label ?? '').trim().toLowerCase()
+  if (!value) return null
+  if (['true', 'verdadero', 'si', 'sí', 'yes'].includes(value)) return 'true'
+  if (['false', 'falso', 'no', 'not'].includes(value)) return 'false'
+  if (value === 'error') return 'error'
+  return null
+}
+
+/**
+ * Siguiente etiqueta al hacer clic en el badge de una arista (F8):
+ * - Aristas de CONDITION: rama Sí → No → sin etiqueta.
+ * - Resto de nodos: rama de error ↔ sin etiqueta.
+ */
+export function nextEdgeLabelValue(
+  current: string | null | undefined,
+  originKind: string,
+): WorkflowEdgeLabelValue {
+  const normalized = normalizeEdgeLabelValue(current)
+  if (originKind === 'CONDITION') {
+    if (normalized === 'true') return 'false'
+    if (normalized === 'false') return null
+    return 'true'
+  }
+  return normalized === 'error' ? null : 'error'
+}
+
+/** Texto visible de la etiqueta de arista. */
+export function edgeLabelDisplay(label: string | null | undefined): string {
+  switch (normalizeEdgeLabelValue(label)) {
+    case 'true':
+      return 'Sí'
+    case 'false':
+      return 'No'
+    case 'error':
+      return 'Error'
+    default:
+      return '…'
+  }
+}
+
+/** Métodos HTTP aceptados por el webhook del disparador (F5). */
+export const TRIGGER_METHODS = ['GET', 'POST', 'PUT'] as const
+
 export type NodeKindAccent = { badge: string; node: string }
 
 export const NODE_KIND_ACCENTS: Record<string, NodeKindAccent> = {
@@ -37,6 +94,7 @@ export type CatalogOperation = {
   legacyKeys: string[]
   category: string
   label: string
+  labelKey?: string | null
   capability: string
   requiredModules: string[]
   sideEffects: string
@@ -66,15 +124,34 @@ export function buildOperationTree(operations: CatalogOperation[]): OperationCat
     }))
 }
 
-/** Etiqueta legible de una categoría (fallback en español, F8). */
-export function categoryLabel(category: string): string {
+/** Etiqueta legible de una categoría (i18n opcional con fallback en español, F8). */
+export function categoryLabel(category: string, translate?: (key: string) => string): string {
   const labels: Record<string, string> = {
     crm: 'CRM',
-    email: 'Email',
+    email: 'Correo',
     whatsapp: 'WhatsApp',
     notifications: 'Notificaciones',
     tasks: 'Tareas',
     variables: 'Variables',
   }
-  return labels[category] ?? category
+  const fallback = labels[category] ?? category
+  if (!translate) return fallback
+  const key = `workflows.category.${category}`
+  const translated = translate(key)
+  return translated && translated !== key ? translated : fallback
+}
+
+/**
+ * Etiqueta de una operación con `labelKey` i18n (F8) y fallback al `label`
+ * en español cuando no hay traducción.
+ */
+export function resolveOperationLabel(
+  operation: { label: string; labelKey?: string | null },
+  translate?: (key: string) => string,
+): string {
+  if (translate && operation.labelKey) {
+    const translated = translate(operation.labelKey)
+    if (translated && translated !== operation.labelKey) return translated
+  }
+  return operation.label
 }

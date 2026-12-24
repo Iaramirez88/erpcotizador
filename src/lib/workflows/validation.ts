@@ -1,8 +1,11 @@
 import { normalizeString } from '@/lib/crm'
 import {
   WORKFLOW_NODE_KINDS,
+  WORKFLOW_TRIGGER_AUTH_MODES,
   WORKFLOW_TRIGGER_KINDS,
+  WORKFLOW_TRIGGER_METHODS,
   asRecord,
+  isValidWorkflowEdgeLabel,
   parseWorkflowDefinitionJson,
   parseWorkflowTriggerJson,
   type WorkflowDefinition,
@@ -83,6 +86,75 @@ export function validateWorkflowTrigger(value: unknown): WorkflowTriggerConfig {
   if (parsed.kind === 'EVENT' && !parsed.eventName) {
     fail('MISSING_EVENT_NAME', 'El disparador EVENT requiere un nombre de evento.', 'trigger.eventName')
   }
+
+  // F5: método HTTP del webhook.
+  const methodRaw = normalizeString(raw?.method).toUpperCase()
+  if (methodRaw && !(WORKFLOW_TRIGGER_METHODS as readonly string[]).includes(methodRaw)) {
+    fail(
+      'INVALID_TRIGGER_METHOD',
+      `El método "${methodRaw}" no es válido para el webhook (usa GET, POST o PUT).`,
+      'trigger.method',
+    )
+  }
+
+  // F5: autenticación del webhook (token en URL, firma HMAC o secreto en cabecera).
+  const rawAuth = asRecord(raw?.auth)
+  if (rawAuth) {
+    const mode = normalizeString(rawAuth.mode).toLowerCase()
+    if (mode && !(WORKFLOW_TRIGGER_AUTH_MODES as readonly string[]).includes(mode)) {
+      fail(
+        'INVALID_TRIGGER_AUTH_MODE',
+        `El modo de autenticación "${mode}" no es válido (usa token, hmac o header).`,
+        'trigger.auth.mode',
+      )
+    }
+    if (mode === 'hmac' || mode === 'header') {
+      const secret = typeof rawAuth.secret === 'string' ? rawAuth.secret.trim() : ''
+      if (!secret) {
+        fail(
+          'MISSING_TRIGGER_SECRET',
+          mode === 'hmac'
+            ? 'La autenticación HMAC requiere un secreto compartido.'
+            : 'La autenticación por cabecera requiere un secreto compartido.',
+          'trigger.auth.secret',
+        )
+      }
+    }
+  }
+
+  // F5: captura de headers/query (booleanos opcionales).
+  const rawCapture = asRecord(raw?.capture)
+  if (rawCapture) {
+    for (const key of ['headers', 'query'] as const) {
+      const value = rawCapture[key]
+      if (value !== undefined && value !== null && typeof value !== 'boolean') {
+        fail(
+          'INVALID_TRIGGER_CAPTURE',
+          `El campo "capture.${key}" debe ser booleano.`,
+          `trigger.capture.${key}`,
+        )
+      }
+    }
+  }
+
+  // F5: respuesta HTTP configurable.
+  const rawResponse = asRecord(raw?.response)
+  if (
+    rawResponse &&
+    rawResponse.status !== undefined &&
+    rawResponse.status !== null &&
+    String(rawResponse.status).trim() !== ''
+  ) {
+    const status = Number(rawResponse.status)
+    if (!Number.isInteger(status) || status < 200 || status >= 600) {
+      fail(
+        'INVALID_TRIGGER_RESPONSE_STATUS',
+        'El estado de respuesta del webhook debe ser un entero entre 200 y 599.',
+        'trigger.response.status',
+      )
+    }
+  }
+
   return parsed
 }
 
@@ -122,6 +194,14 @@ export function validateWorkflowDefinition(value: unknown): WorkflowDefinition {
 
     if (from && !seenIds.has(from)) fail('INVALID_EDGE', `La arista apunta a un nodo origen inexistente ("${from}").`, path)
     if (to && !seenIds.has(to)) fail('INVALID_EDGE', `La arista apunta a un nodo destino inexistente ("${to}").`, path)
+    // F8: la etiqueta de arista solo puede ser rama Sí/No (`true`/`false`) o rama de error (`error`).
+    if (!isValidWorkflowEdgeLabel(edge?.label)) {
+      fail(
+        'INVALID_EDGE_LABEL',
+        `La etiqueta de arista "${String(edge?.label)}" no es válida (usa true, false o error).`,
+        path,
+      )
+    }
   }
 
   if (raw?.variables !== undefined && raw?.variables !== null && !asRecord(raw.variables)) {

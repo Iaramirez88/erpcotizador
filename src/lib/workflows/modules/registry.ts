@@ -49,6 +49,8 @@ export type WorkflowOperationDefinition = {
   legacyKeys: string[]
   category: string
   label: string
+  /** F8: clave i18n opcional (`labelKey`); la UI usa `label` como fallback en español. */
+  labelKey?: string
   capability: WorkflowCapability
   requiredModules: ModuleKey[]
   sideEffects: 'read' | 'write' | 'send' | 'none'

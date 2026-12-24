@@ -1,10 +1,12 @@
 # Arquitectura y plan — Motor de automatización (Workflows) de Joinclap
 
 > **Estado:** decisiones D1–D8 y P1–P12 **aprobadas** (2026-12-24) con los ajustes de P1/P4/P11/P12/D1
-> y Anexo A incorporados en este documento. **F0–F7 implementadas** (F6: 22/22 operaciones del
-> Anexo A, WhatsApp por el camino de campañas con `requireConsent` configurable); **F8** (base de
-> UI: estado/estilos + hook de catálogo + badges) terminada, resto requiere pasada visual; **F3**
-> (selector visual) en curso.
+> y Anexo A incorporados en este documento. **F0–F8 implementadas** (F6: 22/22 operaciones del
+> Anexo A, WhatsApp por el camino de campañas con `requireConsent` configurable; F3: selector visual
+> de variables con búsqueda y vista previa; F7: producción ejecuta la versión publicada vía
+> `versioning.ts`; F8: lienzo unificado, badges por nodo, aristas Sí/No/Error, depuración paso a
+> paso, ayuda contextual e historial con filtros/paginación). Queda pendiente la verificación
+> manual en navegador con sesión autenticada.
 > Documento vivo: reemplaza §6 y §8 de `AUDITORIA-CONSTRUCTOR-WORKFLOWS.md` (que queda como
 > evidencia de la Fase 1). **No se modificó código de la aplicación.**
 >
@@ -184,7 +186,9 @@ definitionJson, triggerJson, changelog?, createdById, createdAt, publishedAt?`;
   vez); `attempt` cuenta las tomas y al superar `MAX_RUN_ATTEMPTS` se marca `FAILED` (`RUN_STALE`).
   Los reintentos son seguros porque las operaciones externas/de escritura son idempotentes
   (`idempotency` del catálogo + `jobId`/registros de uso).
-- `workflowVersionId String?`, `triggerMethod String?`, `debug Boolean @default(false)`.
+- `workflowVersionId String?`, `triggerMethod String?`. **Nota F8:** el modo debug se persiste en
+  `resumeStateJson.debug = true` con `status = WAITING` y `resumeAt = null` (no requiere columna
+  nueva; así el cron de `WAITING` con `resumeAt <= now` no reanuda pausas de depuración).
 - `resumeAt DateTime?`, `resumeNodeId String?`, `resumeStateJson Json?` (cursores de aristas),
   `contextJson Json?` (solo en `WAITING`/`debug`; redactado y acotado).
 - `idempotencyKey String?` con `@@unique([empresaId, idempotencyKey])` (Postgres admite varios NULL).
@@ -342,11 +346,17 @@ Hoy `visited` descarta la segunda entrada a un nodo con dos padres sin avisar. D
 
 ### 4.8 Depuración y ejecución paso a paso
 
-- `POST /api/workflows/[id]/run` acepta `{ mode: 'debug', stopAfterNodeId?, inputOverride? }`:
-  `debug` guarda el contexto por paso (redactado) y permite detener tras un nodo; la UI muestra el
-  resultado parcial y `POST /api/workflows/runs/[runId]/resume` continúa.
+- `POST /api/workflows/[id]/run` acepta `{ mode: 'debug', stopAfterNodeId?, stepByStep?,
+  inputOverride? }`: `debug` guarda el contexto redactado por paso (`contextJson`) y permite
+  detener tras un nodo (`stopAfterNodeId`) o tras cada nodo ejecutable (`stepByStep`); las claves de
+  control no entran al payload del disparador. La pausa deja el run en `WAITING` con
+  `resumeAt = null`, `resumeNodeId` y `resumeStateJson.debug = true`.
+- `POST /api/workflows/runs/[runId]/resume` continúa la pausa: `{ stepByStep?: boolean,
+  stopAfterNodeId? }`; en una pausa de debug, sin opciones avanza un solo paso. La UI
+  (`workflow-editor-client.tsx`) muestra el run y los pasos con entrada/salida redactada, y permite
+  continuar un paso, reanudar hasta el final o cancelar.
 - `WorkflowRunStep` en modo debug incluye `inputJson` redactado + `outputJson`; fuera de debug solo
-  `outputJson` acotado + metadatos (`operationKey`, `category`, `durationMs`, `attempt`).
+  `outputJson` acotado + metadatos (`durationMs`).
 
 ## 5. Contrato de extensión: registro de módulos y operaciones
 
@@ -663,7 +673,7 @@ pruebas con **vitest** (`npm test`, nuevo `npm run test:workflows`); cada fase c
 - **DoD:** `engine.ts` no contiene nombres de operaciones de negocio; agregar una operación de
   prueba en un módulo no requiere tocar `engine.ts`; todos los workflows v1 se ejecutan igual.
 
-### F3 — Contexto estructurado, variables, selector y validación 🟡 (backend terminado; selector UI pendiente)
+### F3 — Contexto estructurado, variables, selector y validación ✅ (implementada; selector en `workflow-variable-picker.tsx`)
 - **Entregables:** `context.ts` definitivo (`createContext`, `resolvePath`, `interpolate` con orden
   `vars → steps → trigger.*`, alias plano v1, `mergeSteps`); exposición de `steps.<nodeId>.*` y de
   `outputSchema`/`outputKeys` de cada operación; `validation.ts` con zod de definición completa y
@@ -672,6 +682,9 @@ pruebas con **vitest** (`npm test`, nuevo `npm run test:workflows`); cada fase c
   `GET /api/workflows/catalog/options` (resolvers); selector visual de variables en
   `workflow-node-config-fields.tsx` (trigger/vars/steps alcanzables); `workflow-node-catalog.ts`
   eliminado o convertido en hook de catálogo; errores inline en el modal y nodo en rojo.
+  **Nota:** el selector vive en `workflow-variable-picker.tsx` (búsqueda + vista previa con el
+  contexto del último run) y se inserta en el último campo enfocado de HTTP/CONDICIÓN/ACCIÓN;
+  `workflow-node-catalog.ts` se conserva como respaldo cuando `/catalog` no devuelve operaciones.
 - **Pruebas:** resolución de rutas y alias v1; interpolación con `{{steps.x.y}}`; validación
   (definición válida/invalida por nodo, operación desconocida = error); catálogo filtrado.
 - **DoD:** no queda ninguna lista de operaciones/campos escrita a mano en `src/components/workflows`;
@@ -710,6 +723,12 @@ pruebas con **vitest** (`npm test`, nuevo `npm run test:workflows`); cada fase c
   sin bloquear, cron no dispara dos veces.
 - **DoD:** ningún webhook/cron/evento ejecuta el grafo dentro de la petición; `GET /run`
   (manual) sigue devolviendo resultado o `runId` con polling según disponibilidad de Redis.
+- **Implementación:** `auth.mode='header'` valida un secreto en cabecera (por defecto
+  `x-api-key`) con `verifyWorkflowHeaderSecret` (hash + `timingSafeEqual`); `triggerJson.capture`
+  (`{ headers, query }`) decide si `trigger.headers`/`trigger.query` entran al contexto de ejecución
+  (el log de solicitudes siempre guarda headers/query redactados); el registro usa el `authMode`
+  real (`token|header|hmac`). El cuerpo de `triggerJson` usado para auth/captura/respuesta es el de
+  la versión publicada cuando el token es de producción.
 
 ### F6 — Acciones por categorías (catálogo extensible) ✅ (implementada: 22/22 operaciones del Anexo A)
 > CRM vida de lead/cliente/actividad, tareas, variables, correo (incl. `email.send_template` sobre
@@ -751,8 +770,12 @@ pruebas con **vitest** (`npm test`, nuevo `npm run test:workflows`); cada fase c
   error se ejecuta solo al fallar; misma `Idempotency-Key` no duplica; limpieza borra solo lo vencido.
 - **DoD:** `ACTIVE` sigue significando "publicado" para workflows existentes (migración de datos
   crea la versión 1 publicada); cambiar el borrador no altera lo que ejecuta producción.
+- **Implementación:** `src/lib/workflows/versioning.ts` (`loadWorkflowVersionSnapshot` +
+  `applyWorkflowVersion`) resuelve la versión publicada en el webhook de producción, el dispatcher
+  (cron/evento) y el worker; el token de pruebas (`usePublishedVersion: false`) y `MANUAL` usan el
+  borrador. El `WorkflowRun.workflowVersionId` queda registrado y se respeta al reanudar.
 
-### F8 — Interfaz avanzada, depuración y seguimiento de ejecuciones 🟡 (estado/estilos + hook de catálogo + badges WAITING/CANCELED/SKIPPED; resto requiere pasada visual)
+### F8 — Interfaz avanzada, depuración y seguimiento de ejecuciones ✅ (implementada)
 - **Entregables:** unificación del lienzo principal y el editor `[id]` (una sola implementación);
   color por tipo de nodo, badge de estado del último run por nodo, validación visual de aristas
   Sí/No/error; selector de variables con búsqueda y vista previa de datos de ejemplo; panel de
@@ -765,6 +788,13 @@ pruebas con **vitest** (`npm test`, nuevo `npm run test:workflows`); cada fase c
   condición múltiple, acción CRM) documentada en el PR.
 - **DoD:** el historial de ejecuciones y las versiones son alcanzables desde la navegación; no hay
   catálogos hardcodeados en la UI; los estados y errores por nodo se ven en el lienzo.
+- **Implementación:** `/dashboard/crm/workflows` es listado/creación (`workflows-canvas-client.tsx`)
+  y la edición vive solo en `[id]` (`workflow-editor-client.tsx`), con enlace `#historial` y
+  «Versiones». El lienzo pinta badge por nodo desde `latestRun.steps` (`GET /api/workflows/[id]/runs`
+  devuelve `latestRun` y acepta `status`, `from`, `to`, `page`, `limit`); las aristas ciclan
+  Sí/No (CONDICIÓN) o Error (resto); `labelKey` se traduce con `useI18n()` y cae al `label` español;
+  la ayuda contextual (`NODE_KIND_HELP`) incluye `DUPLICATE_JOIN`. El modo debug y su UI se detallan
+  en §4.8.
 
 ### 8.1 Dependencias y orden
 

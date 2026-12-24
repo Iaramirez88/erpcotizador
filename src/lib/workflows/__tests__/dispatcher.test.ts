@@ -2,13 +2,17 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   workflowRunCreate: vi.fn(),
+  workflowVersionFindFirst: vi.fn(),
   isWorkflowQueueEnabled: vi.fn(),
   enqueueWorkflowRun: vi.fn(),
   executeWorkflowRun: vi.fn(),
 }))
 
 vi.mock('@/lib/prisma', () => ({
-  prisma: { workflowRun: { create: (...args: unknown[]) => mocks.workflowRunCreate(...args) } },
+  prisma: {
+    workflowRun: { create: (...args: unknown[]) => mocks.workflowRunCreate(...args) },
+    workflowVersion: { findFirst: (...args: unknown[]) => mocks.workflowVersionFindFirst(...args) },
+  },
 }))
 vi.mock('@/lib/workflows/queue', () => ({
   isWorkflowQueueEnabled: (...args: unknown[]) => mocks.isWorkflowQueueEnabled(...args),
@@ -32,6 +36,7 @@ const workflow = {
 describe('dispatchWorkflowRun (F5)', () => {
   beforeEach(() => {
     mocks.workflowRunCreate.mockReset().mockResolvedValue({ id: 'run-1' })
+    mocks.workflowVersionFindFirst.mockReset().mockResolvedValue(null)
     mocks.isWorkflowQueueEnabled.mockReset()
     mocks.enqueueWorkflowRun.mockReset().mockResolvedValue(undefined)
     mocks.executeWorkflowRun.mockReset()
@@ -92,5 +97,52 @@ describe('dispatchWorkflowRun (F5)', () => {
 
     expect(result.kind).toBe('executed')
     expect(mocks.enqueueWorkflowRun).not.toHaveBeenCalled()
+  })
+
+  it('en producción resuelve y ejecuta la versión publicada (F7)', async () => {
+    mocks.isWorkflowQueueEnabled.mockReturnValue(false)
+    mocks.executeWorkflowRun.mockResolvedValue({ ok: true, runId: 'run-1', output: {} })
+    mocks.workflowVersionFindFirst.mockResolvedValue({
+      id: 'ver-1',
+      version: 2,
+      definitionJson: { nodes: [{ id: 'v', kind: 'NOTE', label: 'Publicado', config: {} }], edges: [], variables: {} },
+      triggerJson: { kind: 'WEBHOOK' },
+    })
+
+    await dispatchWorkflowRun({
+      workflow: { ...workflow, publishedVersionId: 'ver-1' },
+      triggerKind: 'WEBHOOK',
+      triggerPayload: {},
+      actor: { kind: 'SYSTEM' },
+      sedeId: 'sede-1',
+      sedeSource: 'WORKFLOW',
+    })
+
+    const call = mocks.executeWorkflowRun.mock.calls[0]?.[0] as {
+      workflow: { definitionJson: { nodes: Array<{ id: string }> } }
+      workflowVersionId: string | null
+    }
+    expect(call.workflow.definitionJson.nodes[0]?.id).toBe('v')
+    expect(call.workflowVersionId).toBe('ver-1')
+  })
+
+  it('el token de pruebas fuerza el borrador (usePublishedVersion: false)', async () => {
+    mocks.isWorkflowQueueEnabled.mockReturnValue(false)
+    mocks.executeWorkflowRun.mockResolvedValue({ ok: true, runId: 'run-1', output: {} })
+
+    await dispatchWorkflowRun({
+      workflow: { ...workflow, publishedVersionId: 'ver-1' },
+      triggerKind: 'WEBHOOK',
+      triggerPayload: {},
+      actor: { kind: 'SYSTEM' },
+      sedeId: 'sede-1',
+      sedeSource: 'WORKFLOW',
+      usePublishedVersion: false,
+      resolvedVersion: null,
+    })
+
+    expect(mocks.workflowVersionFindFirst).not.toHaveBeenCalled()
+    const call = mocks.executeWorkflowRun.mock.calls[0]?.[0] as { workflowVersionId: string | null }
+    expect(call.workflowVersionId).toBeNull()
   })
 })

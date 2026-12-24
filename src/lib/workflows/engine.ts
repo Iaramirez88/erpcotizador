@@ -36,6 +36,7 @@ import {
 } from '@/lib/workflows/modules'
 import { computeDelay } from '@/lib/workflows/delays'
 import { enqueueWorkflowResume, isWorkflowQueueEnabled } from '@/lib/workflows/queue'
+import { applyWorkflowVersion, loadWorkflowVersionSnapshot } from '@/lib/workflows/versioning'
 import {
   assertOperationCapabilities,
   assertUserInEmpresaSede,
@@ -74,6 +75,7 @@ export type WorkflowRunInput = {
     triggerJson: unknown
     definitionJson: unknown
     sedeId?: string | null
+    publishedVersionId?: string | null
   }
   triggerKind: WorkflowTriggerKind
   triggerPayload?: Record<string, unknown>
@@ -87,6 +89,14 @@ export type WorkflowRunInput = {
   /** Sede efectiva del run (D1), ya resuelta por el llamador. */
   sedeId?: string | null
   sedeSource?: 'WORKFLOW' | 'USER' | 'SYSTEM' | 'NONE'
+  /** F7: versión publicada que ejecuta el run (null = borrador). */
+  workflowVersionId?: string | null
+  /** F8: modo depuración (guarda contexto por paso, redactado). */
+  debug?: boolean
+  /** F8: detener la ejecución después de este nodo (deja el run `WAITING`). */
+  stopAfterNodeId?: string | null
+  /** F8: ejecución paso a paso (detiene tras cada nodo ejecutable). */
+  stepByStep?: boolean
   /** Estado de reanudación (F4): `resumeWorkflowRun` lo inyecta. */
   resume?: {
     runId: string
@@ -258,6 +268,7 @@ export async function executeWorkflowRun(args: WorkflowRunInput) {
           sedeId: runSedeId,
           sedeSource: args.sedeSource ?? null,
           triggerMethod: args.triggerMethod ?? null,
+          workflowVersionId: args.workflowVersionId ?? null,
           triggerPayloadJson: toInputJson(redactAndTruncate(payload, RUN_TRIGGER_PAYLOAD_MAX_BYTES) ?? {}),
         },
       })
@@ -307,6 +318,10 @@ export async function executeWorkflowRun(args: WorkflowRunInput) {
   const deadline = Date.now() + RUN_REQUEST_TIMEOUT_MS
   let processedSteps = args.resume?.processedSteps ?? 0
   let httpCalls = args.resume?.httpCalls ?? 0
+  // F8: modo depuración (contexto redactado por paso) y pausa paso a paso.
+  const debugMode = Boolean(args.debug)
+  const debugStopNodeId = args.stopAfterNodeId ?? null
+  const debugStepByStep = args.stepByStep === true
 
   let dataOwnerUserId: string | null = actor.kind === 'USER' ? actor.userId : null
   const requireDataOwner = async (): Promise<string> => {
@@ -469,6 +484,7 @@ export async function executeWorkflowRun(args: WorkflowRunInput) {
             visited: [...visited],
             processedSteps,
             httpCalls,
+            debug: debugMode || undefined,
           }
           await prisma.workflowRunStep.create({
             data: {
@@ -559,13 +575,57 @@ export async function executeWorkflowRun(args: WorkflowRunInput) {
         const errorTargets = collectErrorBranchTargets(node, outgoing, nodeById)
         if (errorTargets.length) {
           for (const target of errorTargets) queue.push(target)
-          continue
+        } else {
+          throw new Error(stepError)
         }
-        throw new Error(stepError)
+      } else {
+        // Encamina al siguiente nodo según las aristas del grafo.
+        enqueueNext(nodeId, { conditionMatched, conditionStopped })
       }
 
-      // Encamina al siguiente nodo según las aristas del grafo.
-      enqueueNext(nodeId, { conditionMatched, conditionStopped })
+      // F8: pausa de depuración (después del nodo indicado o paso a paso).
+      if (debugMode) {
+        const shouldPause = debugStopNodeId === node.id || debugStepByStep
+        if (shouldPause) {
+          const debugState = {
+            queue: [...queue],
+            visited: [...visited],
+            processedSteps,
+            httpCalls,
+            debug: true,
+          }
+          let persisted = false
+          try {
+            await prisma.workflowRun.update({
+              where: { id: run.id },
+              data: {
+                status: 'WAITING',
+                resumeAt: null,
+                resumeNodeId: node.id,
+                resumeStateJson: toInputJson(debugState),
+                contextJson: toInputJson(
+                  redactSensitive({ trigger: context.trigger, vars: context.vars, steps: context.steps, meta: context.meta }),
+                ),
+              },
+            })
+            persisted = true
+          } catch (error) {
+            throw new Error(`DEBUG_PAUSE_FAILED: ${formatNodeError(error)}`)
+          }
+          if (persisted) {
+            return { ok: true as const, runId: run.id, status: 'WAITING' as const, debugPausedAtNodeId: node.id }
+          }
+        }
+        // Sin pausa: el contexto redactado se refresca tras cada paso (solo en debug).
+        await prisma.workflowRun.update({
+          where: { id: run.id },
+          data: {
+            contextJson: toInputJson(
+              redactSensitive({ trigger: context.trigger, vars: context.vars, steps: context.steps, meta: context.meta }),
+            ),
+          },
+        }).catch(() => undefined)
+      }
     }
 
     await prisma.workflowRun.update({
@@ -620,7 +680,7 @@ function restoreContext(raw: unknown): WorkflowContext {
  * evitar que dos workers reanuden el mismo run, reconstruye el contexto y
  * continúa el grafo desde el estado guardado.
  */
-export async function resumeWorkflowRun(args: { runId: string }) {
+export async function resumeWorkflowRun(args: { runId: string; stopAfterNodeId?: string | null; stepByStep?: boolean }) {
   const run = await prisma.workflowRun.findUnique({
     where: { id: args.runId },
     include: { workflow: true },
@@ -651,15 +711,34 @@ export async function resumeWorkflowRun(args: { runId: string }) {
   const visited = Array.isArray(state.visited) ? state.visited.map(String) : []
   const processedSteps = Number.isFinite(Number(state.processedSteps)) ? Number(state.processedSteps) : 0
   const httpCalls = Number.isFinite(Number(state.httpCalls)) ? Number(state.httpCalls) : 0
+  const debugMode = state.debug === true
+
+  // F7: la reanudación mantiene la versión publicada del run (si la tiene).
+  const version = await loadWorkflowVersionSnapshot({
+    empresaId: run.empresaId,
+    workflowId: run.workflowId,
+    versionId: run.workflowVersionId,
+  })
+  const effectiveWorkflow = applyWorkflowVersion(run.workflow, version)
+
+  const actor: WorkflowActor =
+    run.actorKind === 'USER' && run.actorUserId
+      ? { kind: 'USER', userId: run.actorUserId }
+      : { kind: 'SYSTEM' }
 
   return executeWorkflowRun({
-    workflow: run.workflow,
+    workflow: effectiveWorkflow,
     triggerKind: run.triggerKind,
     triggerPayload: {},
-    actor: { kind: 'SYSTEM' },
+    actor,
     sedeId: run.sedeId,
     sedeSource: (run.sedeSource as WorkflowRunInput['sedeSource']) ?? 'SYSTEM',
     triggerMethod: run.triggerMethod,
+    workflowVersionId: run.workflowVersionId,
+    debug: debugMode || args.stepByStep === true || Boolean(args.stopAfterNodeId),
+    stopAfterNodeId: args.stopAfterNodeId ?? null,
+    // En debug, continuar sin nodo destino = avanzar un solo paso.
+    stepByStep: args.stepByStep ?? (debugMode && !args.stopAfterNodeId ? true : false),
     resume: {
       runId: run.id,
       context: restoreContext(run.contextJson),

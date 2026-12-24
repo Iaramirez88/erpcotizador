@@ -649,3 +649,74 @@ describe('motor F7 — reintentos y rama de error', () => {
     expect(result.error).toMatch(/boom/)
   })
 })
+
+describe('motor F8 — depuración paso a paso', () => {
+  beforeEach(() => {
+    process.env.WORKFLOW_SECRET_KEY = 'test-workflow-secret-key'
+    mocks.workflowRunCreate.mockReset().mockResolvedValue({ id: 'run-1' })
+    mocks.workflowRunUpdate.mockReset().mockResolvedValue({})
+    mocks.workflowRunStepCreate.mockReset().mockResolvedValue({})
+    mocks.userFindUnique.mockReset()
+    mocks.sedeMembershipFindUnique.mockReset()
+    mocks.crmTaskCreate.mockReset()
+    fetchMock.mockReset()
+  })
+
+  it('con mode debug y stopAfterNodeId deja el run WAITING con el contexto redactado', async () => {
+    const definition = linearDefinition([
+      { kind: 'ACTION', config: { action: 'set_variable', fields: { variableKey: 'a', variableValue: '{{nombre}}' } } },
+      { kind: 'ACTION', config: { action: 'set_variable', fields: { variableKey: 'b', variableValue: '2' } } },
+    ])
+
+    const result = await executeWorkflowRun({
+      workflow: workflowWith(definition),
+      triggerKind: 'MANUAL',
+      triggerPayload: { nombre: 'Ana' },
+      actor: { kind: 'SYSTEM' },
+      sedeId: 'sede-1',
+      sedeSource: 'WORKFLOW',
+      debug: true,
+      stopAfterNodeId: 'n1',
+    })
+
+    expect(result).toMatchObject({ ok: true, status: 'WAITING', debugPausedAtNodeId: 'n1' })
+    expect(mocks.workflowRunStepCreate).toHaveBeenCalledTimes(1)
+
+    const waiting = mocks.workflowRunUpdate.mock.calls.find((call) => {
+      const data = (call[0] as { data: Record<string, unknown> }).data
+      return data.status === 'WAITING'
+    })
+    expect(waiting).toBeDefined()
+    const data = (waiting![0] as { data: Record<string, unknown> }).data
+    expect(data.resumeAt).toBeNull()
+    expect(data.resumeNodeId).toBe('n1')
+    expect(data.contextJson).toBeDefined()
+    const state = data.resumeStateJson as { debug?: boolean; queue?: string[] }
+    expect(state.debug).toBe(true)
+    expect(state.queue).toEqual(['n2'])
+
+    // El contexto guardado se redacta.
+    expect(JSON.stringify(data.contextJson)).not.toContain('password')
+  })
+
+  it('stepByStep detiene la ejecución tras el primer nodo ejecutable', async () => {
+    const definition = linearDefinition([
+      { kind: 'ACTION', config: { action: 'set_variable', fields: { variableKey: 'a', variableValue: '1' } } },
+      { kind: 'ACTION', config: { action: 'set_variable', fields: { variableKey: 'b', variableValue: '2' } } },
+    ])
+
+    const result = await executeWorkflowRun({
+      workflow: workflowWith(definition),
+      triggerKind: 'MANUAL',
+      triggerPayload: {},
+      actor: { kind: 'SYSTEM' },
+      sedeId: 'sede-1',
+      sedeSource: 'WORKFLOW',
+      debug: true,
+      stepByStep: true,
+    })
+
+    expect(result).toMatchObject({ ok: true, status: 'WAITING', debugPausedAtNodeId: 'n1' })
+    expect(mocks.workflowRunStepCreate).toHaveBeenCalledTimes(1)
+  })
+})

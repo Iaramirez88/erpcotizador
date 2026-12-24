@@ -27,6 +27,17 @@ export function verifyWorkflowHmac(args: {
   }
 }
 
+/**
+ * F5: autenticación por cabecera con secreto compartido (p. ej. `x-api-key`).
+ * Compara en tiempo constante hasheando ambos valores (no filtra la longitud).
+ */
+export function verifyWorkflowHeaderSecret(args: { secret: string; headerValue: string }): boolean {
+  if (!args.secret || !args.headerValue) return false
+  const expected = crypto.createHash('sha256').update(args.secret, 'utf8').digest()
+  const received = crypto.createHash('sha256').update(args.headerValue, 'utf8').digest()
+  return crypto.timingSafeEqual(expected, received)
+}
+
 export type WebhookResponseConfig = {
   status?: number
   headers?: Record<string, string>

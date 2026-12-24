@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import crypto from 'node:crypto'
-import { verifyWorkflowHmac, buildWorkflowWebhookResponse } from '@/lib/workflows/webhook-auth'
+import { verifyWorkflowHmac, verifyWorkflowHeaderSecret, buildWorkflowWebhookResponse } from '@/lib/workflows/webhook-auth'
 
 function sign(rawBody: string, secret: string, algorithm = 'sha256'): string {
   return crypto.createHmac(algorithm, secret).update(rawBody, 'utf8').digest('hex')
@@ -27,6 +27,15 @@ describe('verifyWorkflowHmac (F5)', () => {
     const signature = sign(body, 's', 'sha512')
     expect(verifyWorkflowHmac({ secret: 's', rawBody: body, signature, algorithm: 'sha512' })).toBe(true)
     expect(verifyWorkflowHmac({ secret: 's', rawBody: body, signature, algorithm: 'sha256' })).toBe(false)
+  })
+})
+
+describe('verifyWorkflowHeaderSecret (F5)', () => {
+  it('acepta el secreto exacto y rechaza cualquier otro', () => {
+    expect(verifyWorkflowHeaderSecret({ secret: 's3cr3t', headerValue: 's3cr3t' })).toBe(true)
+    expect(verifyWorkflowHeaderSecret({ secret: 's3cr3t', headerValue: 's3cr3t2' })).toBe(false)
+    expect(verifyWorkflowHeaderSecret({ secret: 's3cr3t', headerValue: '' })).toBe(false)
+    expect(verifyWorkflowHeaderSecret({ secret: '', headerValue: 's3cr3t' })).toBe(false)
   })
 })
 

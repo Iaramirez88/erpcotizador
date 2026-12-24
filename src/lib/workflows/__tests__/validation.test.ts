@@ -82,6 +82,21 @@ describe('validateWorkflowDefinition (F1)', () => {
     )
   })
 
+  it('valida etiquetas de arista true/false/error (F8)', () => {
+    for (const label of [null, 'true', 'false', 'error', 'Sí', 'No']) {
+      expect(() =>
+        validateWorkflowDefinition(
+          definitionWith({ edges: [{ id: 'e1', from: 'n-trigger', to: 'n-action', label }] }),
+        ),
+      ).not.toThrow()
+    }
+    expect(() =>
+      validateWorkflowDefinition(
+        definitionWith({ edges: [{ id: 'e1', from: 'n-trigger', to: 'n-action', label: 'inventada' }] }),
+      ),
+    ).toThrowError(expect.objectContaining({ code: 'INVALID_EDGE_LABEL', path: 'edges.e1' }))
+  })
+
   it('rechaza operaciones no registradas y acciones sin operación', () => {
     const unknown = definitionWith({
       nodes: [{ id: 'n1', kind: 'ACTION', label: 'x', config: { action: 'hack_the_planet' } }],

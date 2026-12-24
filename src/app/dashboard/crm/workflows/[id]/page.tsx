@@ -52,20 +52,49 @@ export default async function WorkflowEditorPage({ params }: { params: Promise<{
     parseWorkflowDefinitionJson(workflow.definitionJson),
   ) as unknown as WorkflowDefinition
 
+  // F8: estado del último run por nodo para los badges del lienzo.
+  const lastRun = await prisma.workflowRun.findFirst({
+    where: { workflowId: workflow.id, empresaId: access.empresaId },
+    orderBy: { startedAt: 'desc' },
+    select: {
+      id: true,
+      status: true,
+      startedAt: true,
+      finishedAt: true,
+      errorMessage: true,
+      steps: {
+        orderBy: { startedAt: 'asc' },
+        select: { nodeId: true, nodeKind: true, status: true, errorMessage: true },
+      },
+    },
+  })
+
   return (
     <div className="space-y-5">
       <WorkflowEditorClient
+        initialLastRun={
+          lastRun
+            ? {
+                ...lastRun,
+                startedAt: lastRun.startedAt.toISOString(),
+                finishedAt: lastRun.finishedAt ? lastRun.finishedAt.toISOString() : null,
+              }
+            : null
+        }
         initialWorkflow={{
           id: workflow.id,
           name: workflow.name,
           description: workflow.description,
           status: workflow.status,
           webhookToken: workflow.webhookToken,
+          webhookTestToken: workflow.webhookTestToken,
           trigger: maskedTrigger,
           definition: maskedDefinition,
         }}
       />
-      <WorkflowRunsClient workflowId={workflow.id} />
+      <div id="historial" className="scroll-mt-24">
+        <WorkflowRunsClient workflowId={workflow.id} />
+      </div>
     </div>
   )
 }

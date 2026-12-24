@@ -18,7 +18,16 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
     id: 'echo-webhook',
     name: 'Probar webhook',
     description: 'Recibe un webhook y llama a un endpoint de prueba que devuelve lo que recibe.',
-    trigger: { kind: 'WEBHOOK', cronExpression: null, eventName: null },
+    trigger: {
+      kind: 'WEBHOOK',
+      cronExpression: null,
+      eventName: null,
+      method: 'POST',
+      timezone: null,
+      auth: null,
+      response: null,
+      capture: null,
+    },
     definition: {
       variables: { echoUrl: 'https://httpbin.org/anything' },
       nodes: [
@@ -36,7 +45,16 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
     id: 'forward-webhook',
     name: 'Reenviar a un webhook externo',
     description: 'Recibe un JSON y lo reenvía (POST) a la URL que definas en las variables.',
-    trigger: { kind: 'WEBHOOK', cronExpression: null, eventName: null },
+    trigger: {
+      kind: 'WEBHOOK',
+      cronExpression: null,
+      eventName: null,
+      method: 'POST',
+      timezone: null,
+      auth: null,
+      response: null,
+      capture: null,
+    },
     definition: {
       variables: { targetUrl: 'https://tu-servicio.com/hook' },
       nodes: [
@@ -50,7 +68,16 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
     id: 'lookup-api',
     name: 'Buscar dato en una API',
     description: 'Recibe un webhook y consulta una API externa con la URL configurada.',
-    trigger: { kind: 'WEBHOOK', cronExpression: null, eventName: null },
+    trigger: {
+      kind: 'WEBHOOK',
+      cronExpression: null,
+      eventName: null,
+      method: 'POST',
+      timezone: null,
+      auth: null,
+      response: null,
+      capture: null,
+    },
     definition: {
       variables: { apiUrl: 'https://api.example.com/datos' },
       nodes: [
@@ -68,7 +95,16 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
     id: 'create-lead',
     name: 'Crear lead desde webhook',
     description: 'Recibe un JSON con datos de contacto y crea o actualiza un lead en el CRM.',
-    trigger: { kind: 'WEBHOOK', cronExpression: null, eventName: null },
+    trigger: {
+      kind: 'WEBHOOK',
+      cronExpression: null,
+      eventName: null,
+      method: 'POST',
+      timezone: null,
+      auth: null,
+      response: null,
+      capture: null,
+    },
     definition: {
       variables: {},
       nodes: [
@@ -82,7 +118,16 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
     id: 'full-flow',
     name: 'Flujo completo de captación',
     description: 'Webhook → validar con una API → crear lead → enviar correo de confirmación.',
-    trigger: { kind: 'WEBHOOK', cronExpression: null, eventName: null },
+    trigger: {
+      kind: 'WEBHOOK',
+      cronExpression: null,
+      eventName: null,
+      method: 'POST',
+      timezone: null,
+      auth: null,
+      response: null,
+      capture: null,
+    },
     definition: {
       variables: {
         validateUrl: 'https://httpbin.org/anything',

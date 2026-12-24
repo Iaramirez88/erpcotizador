@@ -12,8 +12,12 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import type { WorkflowNode } from '@/lib/workflows'
-import { NODE_KIND_DESCRIPTIONS, NODE_KIND_LABELS } from '@/components/workflows/workflow-node-catalog'
+import type { WorkflowNode, WorkflowTriggerConfig } from '@/lib/workflows'
+import {
+  NODE_KIND_DESCRIPTIONS,
+  NODE_KIND_HELP,
+  NODE_KIND_LABELS,
+} from '@/components/workflows/workflow-node-catalog'
 import { WorkflowNodeConfigFields } from '@/components/workflows/workflow-node-config-fields'
 
 export function WorkflowNodeModal({
@@ -23,6 +27,13 @@ export function WorkflowNodeModal({
   onChangeLabel,
   onChangeConfig,
   onDelete,
+  trigger,
+  onChangeTrigger,
+  webhookToken,
+  webhookTestToken,
+  variables,
+  nodes,
+  sample,
 }: {
   node: WorkflowNode | null
   open: boolean
@@ -30,6 +41,13 @@ export function WorkflowNodeModal({
   onChangeLabel: (id: string, label: string) => void
   onChangeConfig: (id: string, key: string, value: unknown) => void
   onDelete: (id: string) => void
+  trigger?: WorkflowTriggerConfig
+  onChangeTrigger?: (trigger: WorkflowTriggerConfig) => void
+  webhookToken?: string | null
+  webhookTestToken?: string | null
+  variables?: Record<string, unknown>
+  nodes?: WorkflowNode[]
+  sample?: unknown
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -47,6 +65,14 @@ export function WorkflowNodeModal({
             </DialogHeader>
 
             <div className="grid gap-4">
+              {NODE_KIND_HELP[node.kind]?.length ? (
+                <ul className="grid gap-1 rounded-xl border border-sky-100 bg-sky-50/60 p-3 text-[11px] leading-5 text-slate-600">
+                  {NODE_KIND_HELP[node.kind].map((tip) => (
+                    <li key={tip}>• {tip}</li>
+                  ))}
+                </ul>
+              ) : null}
+
               <div className="grid gap-1.5">
                 <Label>Nombre del nodo</Label>
                 <Input
@@ -59,6 +85,13 @@ export function WorkflowNodeModal({
               <WorkflowNodeConfigFields
                 node={node}
                 onChange={(key, value) => onChangeConfig(node.id, key, value)}
+                trigger={trigger}
+                onChangeTrigger={onChangeTrigger}
+                webhookToken={webhookToken}
+                webhookTestToken={webhookTestToken}
+                variables={variables}
+                nodes={nodes}
+                sample={sample}
               />
             </div>
 

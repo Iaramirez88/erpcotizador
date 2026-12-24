@@ -3,6 +3,15 @@
 import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Minus, Pencil, Plus, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import {
+  edgeLabelDisplay,
+  NODE_KIND_ACCENTS,
+  nextEdgeLabelValue,
+  normalizeEdgeLabelValue,
+  STEP_STATUS_BADGE,
+  STEP_STATUS_SHORT,
+} from '@/lib/workflows/catalog-ui'
+import { NODE_KIND_DESCRIPTIONS } from '@/components/workflows/workflow-node-catalog'
 import type { WorkflowEdge, WorkflowNode } from '@/lib/workflows'
 
 type Position = { x: number; y: number }
@@ -23,19 +32,21 @@ function resolveNodePosition(node: WorkflowNode, index: number): Position {
 
 type EdgeLine = { id: string; from: string; label: string | null; x1: number; y1: number; x2: number; y2: number }
 
-function nextBranchLabel(current: string | null): 'true' | 'false' | null {
-  if (current === 'true') return 'false'
-  if (current === 'false') return null
-  return 'true'
+const EDGE_STROKES: Record<string, string> = {
+  true: '#10b981',
+  false: '#f43f5e',
+  error: '#dc2626',
 }
 
-export function WorkflowCanvas({ nodes, edges, onMoveNode, onConnectEdge, onNodeClick, onEdgeLabel, height = 420, className }: {
+export function WorkflowCanvas({ nodes, edges, onMoveNode, onConnectEdge, onNodeClick, onEdgeLabel, nodeStatus, height = 420, className }: {
   nodes: WorkflowNode[]
   edges: WorkflowEdge[]
   onMoveNode: (id: string, position: Position) => void
   onConnectEdge: (fromId: string, toId: string) => void
   onNodeClick: (id: string) => void
-  onEdgeLabel: (id: string, label: 'true' | 'false' | null) => void
+  onEdgeLabel: (id: string, label: 'true' | 'false' | 'error' | null) => void
+  /** F8: estado del último run por nodo (`nodeId` → status del paso). */
+  nodeStatus?: Record<string, string>
   height?: number | string
   className?: string
 }) {
@@ -60,6 +71,7 @@ export function WorkflowCanvas({ nodes, edges, onMoveNode, onConnectEdge, onNode
     .filter((item): item is EdgeLine => Boolean(item)), [edges, nodePositions])
 
   const conditionNodeIds = useMemo(() => new Set(nodes.filter((node) => node.kind === 'CONDITION').map((node) => node.id)), [nodes])
+  const nodeKindById = useMemo(() => new Map(nodes.map((node) => [node.id, node.kind])), [nodes])
 
   const canvasSize = useMemo(() => {
     const width = Math.max(480, ...nodes.map((node, index) => resolveNodePosition(node, index).x + NODE_WIDTH + PADDING))
@@ -146,16 +158,20 @@ export function WorkflowCanvas({ nodes, edges, onMoveNode, onConnectEdge, onNode
         <div className="relative" style={{ width: canvasSize.width * zoom, height: canvasSize.height * zoom }}>
           <div style={{ transform: `scale(${zoom})`, transformOrigin: 'top left', width: canvasSize.width, height: canvasSize.height }}>
             <svg className="pointer-events-none absolute inset-0" width={canvasSize.width} height={canvasSize.height}>
-              {edgeLines.map((line) => (
-                <path
-                  key={line.id}
-                  d={`M ${line.x1} ${line.y1} C ${line.x1} ${(line.y1 + line.y2) / 2}, ${line.x2} ${(line.y1 + line.y2) / 2}, ${line.x2} ${line.y2}`}
-                  fill="none"
-                  stroke="#94a3b8"
-                  strokeWidth={2}
-                  strokeDasharray="5 5"
-                />
-              ))}
+              {edgeLines.map((line) => {
+                const normalized = normalizeEdgeLabelValue(line.label)
+                const stroke = normalized ? EDGE_STROKES[normalized] : '#94a3b8'
+                return (
+                  <path
+                    key={line.id}
+                    d={`M ${line.x1} ${line.y1} C ${line.x1} ${(line.y1 + line.y2) / 2}, ${line.x2} ${(line.y1 + line.y2) / 2}, ${line.x2} ${line.y2}`}
+                    fill="none"
+                    stroke={stroke}
+                    strokeWidth={normalized ? 2.5 : 2}
+                    strokeDasharray={normalized === 'error' ? '2 4' : normalized ? undefined : '5 5'}
+                  />
+                )
+              })}
               {connecting ? (
                 <path
                   d={`M ${connecting.x} ${connecting.y} C ${connecting.x} ${(connecting.y + connecting.y) / 2}, ${connecting.x} ${(connecting.y + connecting.y) / 2}, ${connecting.x} ${connecting.y}`}
@@ -167,62 +183,84 @@ export function WorkflowCanvas({ nodes, edges, onMoveNode, onConnectEdge, onNode
               ) : null}
             </svg>
 
-            {edgeLines
-              .filter((line) => conditionNodeIds.has(line.from))
-              .map((line) => {
-                const mx = (line.x1 + line.x2) / 2
-                const my = (line.y1 + line.y2) / 2
-                const current = line.label === 'true' ? 'true' : line.label === 'false' ? 'false' : null
-                return (
-                  <button
-                    key={line.id}
-                    type="button"
-                    onPointerDown={(event) => event.stopPropagation()}
-                    onClick={(event) => {
-                      event.stopPropagation()
-                      onEdgeLabel(line.id, nextBranchLabel(current))
-                    }}
-                    className={cn(
-                      'absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border px-2 py-0.5 text-[10px] font-semibold',
-                      current === 'true'
-                        ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                        : current === 'false'
-                          ? 'border-rose-300 bg-rose-50 text-rose-700'
+            {edgeLines.map((line) => {
+              const mx = (line.x1 + line.x2) / 2
+              const my = (line.y1 + line.y2) / 2
+              const current = normalizeEdgeLabelValue(line.label)
+              const originKind = nodeKindById.get(line.from) ?? 'ACTION'
+              const isCondition = conditionNodeIds.has(line.from)
+              return (
+                <button
+                  key={line.id}
+                  type="button"
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    onEdgeLabel(line.id, nextEdgeLabelValue(current, originKind))
+                  }}
+                  className={cn(
+                    'absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border px-2 py-0.5 text-[10px] font-semibold',
+                    current === 'true'
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                      : current === 'false'
+                        ? 'border-rose-300 bg-rose-50 text-rose-700'
+                        : current === 'error'
+                          ? 'border-red-300 bg-red-50 text-red-700'
                           : 'border-slate-300 bg-white text-slate-500'
-                    )}
-                    style={{ left: mx, top: my }}
-                    title="Clic para alternar Sí / No (rama de la condición)"
-                  >
-                    {current === 'true' ? 'Sí' : current === 'false' ? 'No' : '…'}
-                  </button>
-                )
-              })}
+                  )}
+                  style={{ left: mx, top: my }}
+                  title={
+                    isCondition
+                      ? 'Clic para alternar rama Sí / No (condición)'
+                      : 'Clic para marcar / desmarcar rama de error'
+                  }
+                >
+                  {edgeLabelDisplay(line.label)}
+                </button>
+              )
+            })}
 
             {nodes.map((node) => {
               const pos = nodePositions.get(node.id) ?? { x: PADDING, y: PADDING }
               const dragging = draggingId === node.id
+              const accent = NODE_KIND_ACCENTS[node.kind]
+              const stepStatus = nodeStatus?.[node.id]
               return (
                 <div
                   key={node.id}
                   data-node-id={node.id}
+                  title={`${node.kind} · ${NODE_KIND_DESCRIPTIONS[node.kind] ?? ''}`}
                   onPointerDown={(event) => handleNodePointerDown(event, node)}
-                  className={`absolute select-none rounded-2xl border bg-white p-3 shadow-sm ${dragging ? 'cursor-grabbing border-sky-400 shadow-md' : 'cursor-grab border-slate-300'}`}
+                  className={`absolute select-none rounded-2xl border bg-white p-3 shadow-sm ${dragging ? 'cursor-grabbing border-sky-400 shadow-md' : `cursor-grab ${accent?.node ?? 'border-slate-300'}`}`}
                   style={{ left: pos.x, top: pos.y, width: NODE_WIDTH, minHeight: NODE_HEIGHT }}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-white">{node.kind}</span>
-                    <button
-                      type="button"
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        onNodeClick(node.id)
-                      }}
-                      className="flex h-6 w-6 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                      title="Configurar nodo"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${accent?.badge ?? 'bg-slate-900 text-white'}`}>{node.kind}</span>
+                    <div className="flex items-center gap-1">
+                      {stepStatus ? (
+                        <span
+                          className={cn(
+                            'rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.06em]',
+                            STEP_STATUS_BADGE[stepStatus] ?? 'bg-slate-100 text-slate-600',
+                          )}
+                          title={`Estado del último run: ${stepStatus}`}
+                        >
+                          {STEP_STATUS_SHORT[stepStatus] ?? stepStatus}
+                        </span>
+                      ) : null}
+                      <button
+                        type="button"
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          onNodeClick(node.id)
+                        }}
+                        className="flex h-6 w-6 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                        title="Configurar nodo"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                   <p className="mt-2 line-clamp-2 text-sm font-medium text-slate-800">{node.label || node.kind}</p>
                   <span
