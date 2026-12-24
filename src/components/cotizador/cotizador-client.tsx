@@ -33,6 +33,7 @@ import CotizacionPDF, { type CotizacionPdfData } from "@/lib/pdf-template.client
 import type { CotizacionTemplateSettings } from "@/lib/cotizacion-template"
 import { useI18n } from "@/components/providers/i18n-provider"
 import { buildWhatsAppWebUrl } from "@/lib/whatsapp-link"
+import { CheckCircle, ChevronDown, ChevronRight, FileText, Mail, MessageCircle, Pencil, Send } from "lucide-react"
 import { MobilePdfFallback, useIsMobileViewport } from '@/components/pdf/mobile-pdf-fallback'
 import { ErpPageHero } from '@/components/dashboard/erp-page-chrome'
 import { useDashboardAccess } from '@/components/dashboard/dashboard-access-context'
@@ -50,6 +51,59 @@ import {
 function PdfPreviewLoading() {
   const { t } = useI18n()
   return <div className="flex h-96 items-center justify-center">{t('quotes.preview.loading')}</div>
+}
+
+type PreviewAuditEvent = {
+  id: string
+  action: 'CREATED' | 'UPDATED' | 'APPROVED' | 'SENT' | 'SALE_REALIZED_SET' | 'SALE_REALIZED_UNSET'
+  effect: 'NONE' | 'DEBIT' | 'CREDIT'
+  autoSummary?: string[]
+  createdAt: string
+  performedBy: { name: string | null; email: string } | null
+  requestedBy: { name: string | null; email: string } | null
+}
+
+/** Lista compacta de trazabilidad usada en la columna izquierda de la vista previa. */
+function PreviewTraceabilityList({ events, locale }: { events: PreviewAuditEvent[]; locale: string }) {
+  if (!events.length) return <div className="px-1 text-muted-foreground">Sin registros</div>
+
+  return (
+    <div className="max-h-64 space-y-1 overflow-auto">
+      {events.map((e) => {
+        const fecha = new Date(e.createdAt).toLocaleString(locale)
+        const performed = e.performedBy?.name || e.performedBy?.email || '-'
+        const requested = e.requestedBy?.name || e.requestedBy?.email || null
+        const who = requested && requested !== performed
+          ? `Solicitó: ${requested} • Ejecutó: ${performed}`
+          : `Por: ${performed}`
+
+        const effectLabel = e.effect === 'DEBIT' ? ' (Nota débito)' : e.effect === 'CREDIT' ? ' (Nota crédito)' : ''
+        const actionLabel =
+          e.action === 'CREATED'
+            ? 'Creada'
+            : e.action === 'APPROVED'
+              ? 'Aprobada'
+              : `Editada${effectLabel}`
+
+        return (
+          <div key={e.id} className="flex flex-col gap-0.5 rounded px-2 py-1 hover:bg-muted/50">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-medium">{actionLabel}</div>
+              <div className="text-muted-foreground">{fecha}</div>
+            </div>
+            <div className="text-muted-foreground">{who}</div>
+            {Array.isArray(e.autoSummary) && e.autoSummary.length ? (
+              <div className="text-muted-foreground">
+                {e.autoSummary.slice(0, 2).map((line, idx) => (
+                  <div key={idx}>{line}</div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        )
+      })}
+    </div>
+  )
 }
 
 const PDFViewer = dynamic(
@@ -397,9 +451,11 @@ export type CotizadorClientProps = {
   cotizacionId?: string | null
   /** Se dispara cuando una cotización se guarda (creada o actualizada). */
   onSaved?: (result: { id: string | null; numero: string | null; created: boolean }) => void
+  /** Se dispara cuando se cierra la previsualización del PDF (creación). */
+  onPreviewClose?: () => void
 }
 
-export function CotizadorClient({ embedded = false, cotizacionId = null, onSaved }: CotizadorClientProps = {}) {
+export function CotizadorClient({ embedded = false, cotizacionId = null, onSaved, onPreviewClose }: CotizadorClientProps = {}) {
   const { t, language } = useI18n()
   const { allowedPermissionKeys } = useDashboardAccess()
   const canUseAiQuote = allowedPermissionKeys?.includes('VENTAS.QUOTER_AI') ?? false
@@ -452,6 +508,7 @@ export function CotizadorClient({ embedded = false, cotizacionId = null, onSaved
     }>
   >([])
   const [traceOpen, setTraceOpen] = useState(false)
+  const [previewTraceExpanded, setPreviewTraceExpanded] = useState(false)
   const [sendingPreviewEmail, setSendingPreviewEmail] = useState(false)
   const [sharingPreviewWhatsapp, setSharingPreviewWhatsapp] = useState(false)
   const [approvingForBilling, setApprovingForBilling] = useState(false)
@@ -1388,7 +1445,7 @@ export function CotizadorClient({ embedded = false, cotizacionId = null, onSaved
       additionalQuantity: 1,
       additionalValue: 0,
       referenceImage: null,
-      terminados: (draft.terminados || []) as any,
+      terminados: draft.terminados || [],
     }
 
     setItems((prev) => [...prev, nuevoItem])
@@ -1412,7 +1469,7 @@ export function CotizadorClient({ embedded = false, cotizacionId = null, onSaved
           m2: draft.m2,
           precioUnitario: draft.precioUnitario,
           subtotal: draft.subtotal,
-          terminados: (draft.terminados || []) as any,
+          terminados: draft.terminados || [],
         }
       })
     )
@@ -1614,7 +1671,7 @@ export function CotizadorClient({ embedded = false, cotizacionId = null, onSaved
           ancho: item.ancho,
           alto: item.alto,
           m2: item.m2,
-          terminados: item.terminados as any,
+          terminados: item.terminados as unknown as MetrajeItemDraft['terminados'],
         },
       })
       setShowItemForm(false)
@@ -1768,18 +1825,21 @@ export function CotizadorClient({ embedded = false, cotizacionId = null, onSaved
 
       const contentType = response.headers.get('content-type') ?? ''
       const rawText = await response.text().catch(() => '')
-      const data: any = (() => {
+      const data = (() => {
         if (!rawText) return null
         try {
-          return JSON.parse(rawText)
+          const parsed: unknown = JSON.parse(rawText)
+          return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null
         } catch {
           return null
         }
       })()
 
       if (response.ok && data?.success) {
-        const id = data?.data?.id as string | undefined
-        const numero = data?.data?.numero
+        const savedPayload =
+          data.data && typeof data.data === 'object' ? (data.data as Record<string, unknown>) : null
+        const id = typeof savedPayload?.id === 'string' ? savedPayload.id : undefined
+        const numero = savedPayload?.numero
 
         const savedId = typeof id === 'string' ? id : null
         const savedNumero = numero != null ? String(numero) : null
@@ -1795,7 +1855,7 @@ export function CotizadorClient({ embedded = false, cotizacionId = null, onSaved
           return
         }
 
-        alert(t('quoteBuilder.success.updated', { numero: numero || '' }))
+        alert(t('quoteBuilder.success.updated', { numero: savedNumero ?? '' }))
 
         // Limpiar / salir de edición
         if (!embedded) router.push('/dashboard/cotizador')
@@ -1854,6 +1914,16 @@ export function CotizadorClient({ embedded = false, cotizacionId = null, onSaved
     setDescuento(0)
     setIva(0)
     setTotal(0)
+  }
+
+  function closePreview() {
+    setPreviewCotizacion(null)
+    setCreatedInvoice(null)
+    setAuditEvents([])
+    setPreviewTraceExpanded(false)
+    setTraceOpen(false)
+    // Si la previsualización se abrió desde el cotizador en modal, se cierra también ese modal.
+    onPreviewClose?.()
   }
 
   return (
@@ -2336,196 +2406,185 @@ export function CotizadorClient({ embedded = false, cotizacionId = null, onSaved
       <Dialog
         open={!!previewCotizacion}
         onOpenChange={(open) => {
-          if (!open) {
-            setPreviewCotizacion(null)
-            setCreatedInvoice(null)
-            setAuditEvents([])
-            setTraceOpen(false)
-          }
+          if (!open) closePreview()
         }}
       >
-        <DialogContent className="max-w-5xl max-h-[90vh]">
+        <DialogContent className="w-full max-w-6xl max-h-[92vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle>
               {t('quotes.preview.title', { numero: previewCotizacion?.numero ?? '' })}
             </DialogTitle>
           </DialogHeader>
 
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={sharingPreviewWhatsapp}
-              onClick={() => void compartirPreviewPorWhatsApp()}
-            >
-              {sharingPreviewWhatsapp ? t('quotes.whatsapp.generatingLink') : 'WhatsApp'}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={sendingPreviewEmail}
-              onClick={() => void enviarPreviewPorEmail()}
-            >
-              {sendingPreviewEmail ? t('quoteBuilder.preview.sending') : t('quoteBuilder.preview.email')}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                const id = previewCotizacion?.id
-                setPreviewCotizacion(null)
-                setCreatedInvoice(null)
-                if (id) router.push(`/dashboard/cotizador?id=${id}`)
-              }}
-            >
-              {t('common.edit')}
-            </Button>
-
-            {previewCotizacion?.id ? (
-              <>
-                {String(previewCotizacion?.estado) !== 'APROBADA' ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    disabled={approvingForBilling}
-                    onClick={() => void aprobarParaEnviar()}
-                  >
-                    {approvingForBilling ? t('quoteBuilder.preview.approving') : t('quotes.actions.approveToSend')}
-                  </Button>
-                ) : null}
+          <div className="grid gap-4 overflow-hidden lg:grid-cols-[minmax(260px,320px)_minmax(0,1fr)]">
+            {/* Columna izquierda: acciones + trazabilidad */}
+            <div className="order-2 max-h-[68vh] space-y-3 overflow-y-auto pr-1 lg:order-1">
+              <div className="space-y-2 rounded-lg border p-3">
+                <div className="text-sm font-semibold">Acciones</div>
 
                 <Button
                   type="button"
-                  variant="outline"
-                  title={!electronicBillingEnabled ? t('quoteBuilder.preview.billingDisabled') : undefined}
-                  disabled={!electronicBillingEnabled || String(previewCotizacion?.estado) !== 'APROBADA' || creatingInvoiceFromCotizacion}
-                  onClick={() => void crearFacturaDesdeCotizacion()}
+                  className="w-full justify-center gap-2"
+                  disabled={sharingPreviewWhatsapp}
+                  onClick={() => void compartirPreviewPorWhatsApp()}
                 >
-                  {creatingInvoiceFromCotizacion
-                    ? t('quoteBuilder.preview.creatingInvoice')
-                    : t('quoteBuilder.preview.createInvoiceDraft')}
+                  <MessageCircle className="h-4 w-4" />
+                  {sharingPreviewWhatsapp ? t('quotes.whatsapp.generatingLink') : 'Enviar por WhatsApp'}
                 </Button>
 
                 <Button
                   type="button"
                   variant="outline"
-                  title={!electronicBillingEnabled ? t('quoteBuilder.preview.billingDisabled') : undefined}
-                  disabled={!electronicBillingEnabled || !createdInvoice?.id || remittingElectronic}
-                  onClick={() => void remitirAFacturaElectronica()}
+                  className="w-full justify-center gap-2"
+                  disabled={sendingPreviewEmail}
+                  onClick={() => void enviarPreviewPorEmail()}
                 >
-                  {remittingElectronic ? t('quoteBuilder.preview.remitting') : t('quoteBuilder.preview.remitElectronic')}
+                  <Mail className="h-4 w-4" />
+                  {sendingPreviewEmail ? t('quoteBuilder.preview.sending') : t('quoteBuilder.preview.email')}
                 </Button>
 
-                {createdInvoice?.numero ? (
+                <div className="space-y-1.5 border-t pt-2">
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="ghost"
+                    className="w-full justify-start gap-2"
                     onClick={() => {
-                      setPreviewCotizacion(null)
-                      router.push('/dashboard/pos')
+                      const id = previewCotizacion?.id
+                      closePreview()
+                      if (id) router.push(`/dashboard/cotizador?id=${id}`)
                     }}
                   >
-                    {t('quoteBuilder.preview.goToInvoices')}
+                    <Pencil className="h-4 w-4" />
+                    {t('common.edit')}
                   </Button>
-                ) : null}
-              </>
-            ) : null}
 
-            <Button type="button" onClick={() => setPreviewCotizacion(null)}>
-              {t('common.close')}
-            </Button>
-          </div>
+                  {previewCotizacion?.id ? (
+                    <>
+                      {String(previewCotizacion?.estado) !== 'APROBADA' ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="w-full justify-start gap-2"
+                          disabled={approvingForBilling}
+                          onClick={() => void aprobarParaEnviar()}
+                        >
+                          <CheckCircle className="h-4 w-4" />
+                          {approvingForBilling ? t('quoteBuilder.preview.approving') : t('quotes.actions.approveToSend')}
+                        </Button>
+                      ) : null}
 
-          {previewCotizacion ? (
-            <div className="h-[70vh] w-full overflow-hidden rounded border">
-              {isMobileViewport ? (
-                <MobilePdfFallback
-                  title={`Cotización ${previewCotizacion.numero}`}
-                  description="En móvil la vista previa embebida del PDF puede fallar. Aquí puedes abrirlo con el visor disponible, descargarlo o compartirlo."
-                  pdfUrl={`/api/cotizaciones/${previewCotizacion.id}/pdf`}
-                  downloadName={`Cotizacion-${previewCotizacion.numero}.pdf`}
-                />
-              ) : (
-                <PDFViewer width="100%" height="100%">
-                  <CotizacionPDF
-                    cotizacion={previewCotizacion}
-                    template={previewTemplate || undefined}
-                  />
-                </PDFViewer>
-              )}
-            </div>
-          ) : null}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="w-full justify-start gap-2"
+                        title={!electronicBillingEnabled ? t('quoteBuilder.preview.billingDisabled') : undefined}
+                        disabled={!electronicBillingEnabled || String(previewCotizacion?.estado) !== 'APROBADA' || creatingInvoiceFromCotizacion}
+                        onClick={() => void crearFacturaDesdeCotizacion()}
+                      >
+                        <FileText className="h-4 w-4" />
+                        {creatingInvoiceFromCotizacion
+                          ? t('quoteBuilder.preview.creatingInvoice')
+                          : t('quoteBuilder.preview.createInvoiceDraft')}
+                      </Button>
 
-          {previewCotizacion?.id ? (
-            <div className="space-y-2 rounded border p-3 text-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <div className="font-medium">Trazabilidad</div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setTraceOpen(true)}
-                    disabled={!auditEvents.length}
-                  >
-                    Ver trazabilidad
-                  </Button>
-                </div>
-                <div className="text-muted-foreground">
-                  Ediciones: {auditEvents.filter((e) => e.action === 'UPDATED').length}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="w-full justify-start gap-2"
+                        title={!electronicBillingEnabled ? t('quoteBuilder.preview.billingDisabled') : undefined}
+                        disabled={!electronicBillingEnabled || !createdInvoice?.id || remittingElectronic}
+                        onClick={() => void remitirAFacturaElectronica()}
+                      >
+                        <Send className="h-4 w-4" />
+                        {remittingElectronic ? t('quoteBuilder.preview.remitting') : t('quoteBuilder.preview.remitElectronic')}
+                      </Button>
+
+                      {createdInvoice?.numero ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="w-full justify-start gap-2"
+                          onClick={() => {
+                            closePreview()
+                            router.push('/dashboard/pos')
+                          }}
+                        >
+                          {t('quoteBuilder.preview.goToInvoices')}
+                        </Button>
+                      ) : null}
+                    </>
+                  ) : null}
                 </div>
               </div>
 
-              {auditEvents.length ? (
-                <div className="max-h-40 overflow-auto">
-                  <div className="space-y-1">
-                    {auditEvents.map((e) => {
-                      const fecha = new Date(e.createdAt).toLocaleString(locale)
-                      const performed = e.performedBy?.name || e.performedBy?.email || '-'
-                      const requested = e.requestedBy?.name || e.requestedBy?.email || null
-                      const who = requested && requested !== performed
-                        ? `Solicitó: ${requested} • Ejecutó: ${performed}`
-                        : `Por: ${performed}`
+              {previewCotizacion?.id ? (
+                <div className="rounded-lg border">
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm font-medium"
+                    onClick={() => setPreviewTraceExpanded((current) => !current)}
+                    aria-expanded={previewTraceExpanded}
+                  >
+                    <span className="flex items-center gap-2">
+                      {previewTraceExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                      Trazabilidad
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {auditEvents.length} {auditEvents.length === 1 ? 'evento' : 'eventos'}
+                    </span>
+                  </button>
 
-                      const effectLabel =
-                        e.effect === 'DEBIT'
-                          ? ' (Nota débito)'
-                          : e.effect === 'CREDIT'
-                            ? ' (Nota crédito)'
-                            : ''
+                  {previewTraceExpanded ? (
+                    <div className="border-t p-2 text-sm">
+                      <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                        <span className="text-muted-foreground">
+                          Ediciones: {auditEvents.filter((e) => e.action === 'UPDATED').length}
+                        </span>
+                        <Button size="sm" variant="outline" onClick={() => setTraceOpen(true)} disabled={!auditEvents.length}>
+                          Ver detalle
+                        </Button>
+                      </div>
+                      <PreviewTraceabilityList events={auditEvents} locale={locale} />
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
 
-                      const actionLabel =
-                        e.action === 'CREATED'
-                          ? 'Creada'
-                          : e.action === 'APPROVED'
-                            ? 'Aprobada'
-                            : `Editada${effectLabel}`
+            {/* Columna derecha: previsualización del PDF */}
+            <div className="order-1 min-w-0 lg:order-2">
 
-                      return (
-                        <div key={e.id} className="flex flex-col gap-0.5 rounded px-2 py-1 hover:bg-muted/50">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="font-medium">{actionLabel}</div>
-                            <div className="text-muted-foreground">{fecha}</div>
-                          </div>
-                          <div className="text-muted-foreground">{who}</div>
-                          {Array.isArray(e.autoSummary) && e.autoSummary.length ? (
-                            <div className="text-muted-foreground">
-                              {e.autoSummary.slice(0, 2).map((line, idx) => (
-                                <div key={idx}>{line}</div>
-                              ))}
-                            </div>
-                          ) : null}
-                        </div>
-                      )
-                    })}
-                  </div>
+              {previewCotizacion ? (
+                <div className="h-[68vh] w-full overflow-hidden rounded border">
+                  {isMobileViewport ? (
+                    <MobilePdfFallback
+                      title={`Cotización ${previewCotizacion.numero}`}
+                      description="En móvil la vista previa embebida del PDF puede fallar. Aquí puedes abrirlo con el visor disponible, descargarlo o compartirlo."
+                      pdfUrl={`/api/cotizaciones/${previewCotizacion.id}/pdf`}
+                      downloadName={`Cotizacion-${previewCotizacion.numero}.pdf`}
+                    />
+                  ) : (
+                    <PDFViewer width="100%" height="100%">
+                      <CotizacionPDF
+                        cotizacion={previewCotizacion}
+                        template={previewTemplate || undefined}
+                      />
+                    </PDFViewer>
+                  )}
                 </div>
               ) : (
-                <div className="text-muted-foreground">Sin registros</div>
+                <div className="flex h-[68vh] items-center justify-center rounded border text-sm text-muted-foreground">
+                  {t('quotes.preview.loading')}
+                </div>
               )}
             </div>
-          ) : null}
+          </div>
 
-          <DialogFooter />
+          <DialogFooter className="justify-end">
+            <Button type="button" variant="outline" onClick={closePreview}>
+              {t('common.close')}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

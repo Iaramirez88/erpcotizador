@@ -156,22 +156,12 @@ export default function ProveedoresPage() {
         ]}
         title={<span data-tour="proveedores-title">{t('suppliers.title')}</span>}
         description={t('suppliers.subtitle')}
-        actions={
-          <>
-            {canManageSuppliers ? <Button onClick={() => setCreateOpen(true)} data-tour="proveedores-new">
+        titleActions={
+          canManageSuppliers ? (
+            <Button onClick={() => setCreateOpen(true)} data-tour="proveedores-new">
               Nuevo proveedor
-            </Button> : null}
-            {canManageSuppliers ? <ImportDialog
-              module="proveedores"
-              title={t('suppliers.actions.import')}
-              onSuccess={async () => {
-                await load()
-              }}
-            /> : null}
-            {canManageSuppliers ? <Button variant="outline" onClick={exportExcel}>
-              {t('suppliers.actions.exportExcel')}
-            </Button> : null}
-          </>
+            </Button>
+          ) : null
         }
         stats={[
           { label: 'Proveedores', value: items.length, hint: 'Registros visibles', tone: 'neutral' },
@@ -248,10 +238,24 @@ export default function ProveedoresPage() {
               <CardTitle>{t('suppliers.list.title')}</CardTitle>
               <CardDescription>{t('suppliers.list.description')}</CardDescription>
             </div>
-            <div className="flex w-full max-w-2xl items-center justify-end gap-3">
-              <div className="w-full max-w-md">
+            <div className="flex w-full max-w-2xl flex-wrap items-center justify-end gap-2">
+              <div className="w-full max-w-md flex-1 sm:min-w-[220px]">
                 <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('suppliers.list.searchPlaceholder')} />
               </div>
+              {canManageSuppliers ? (
+                <ImportDialog
+                  module="proveedores"
+                  title={t('suppliers.actions.import')}
+                  onSuccess={async () => {
+                    await load()
+                  }}
+                />
+              ) : null}
+              {canManageSuppliers ? (
+                <Button variant="outline" onClick={exportExcel}>
+                  {t('suppliers.actions.exportExcel')}
+                </Button>
+              ) : null}
               <DataViewToggle mode={dataViewMode} onChange={setDataViewMode} />
             </div>
           </div>

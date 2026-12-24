@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ChevronDown, ChevronRight, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { RUN_STATUS_BADGE, STEP_STATUS_BADGE } from '@/lib/workflows/catalog-ui'
 
 type WorkflowRunItem = {
   id: string
-  status: 'RUNNING' | 'SUCCEEDED' | 'FAILED'
+  status: string
   triggerKind: string
   startedAt: string
   finishedAt: string | null
@@ -34,12 +35,6 @@ type WorkflowRunDetail = WorkflowRunItem & {
 }
 
 type JsonResponse<T> = { success?: boolean; data?: T; error?: string }
-
-const STATUS_BADGE: Record<string, string> = {
-  RUNNING: 'bg-amber-100 text-amber-800',
-  SUCCEEDED: 'bg-emerald-100 text-emerald-800',
-  FAILED: 'bg-rose-100 text-rose-800',
-}
 
 function formatDate(value: string) {
   const date = new Date(value)
@@ -129,7 +124,7 @@ export function WorkflowRunsClient({ workflowId }: { workflowId: string }) {
                   onClick={() => void toggleDetail(run.id)}
                 >
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] ${STATUS_BADGE[run.status] ?? 'bg-slate-100 text-slate-700'}`}>{run.status}</span>
+                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] ${RUN_STATUS_BADGE[run.status] ?? 'bg-slate-100 text-slate-700'}`}>{run.status}</span>
                     <span className="text-sm font-medium text-slate-700">{run.triggerKind}</span>
                     <span className="text-xs text-slate-500">{formatDate(run.startedAt)}</span>
                     <span className="text-xs text-slate-500">· {run._count.steps} pasos</span>
@@ -155,7 +150,7 @@ export function WorkflowRunsClient({ workflowId }: { workflowId: string }) {
                             <div key={step.id} className="rounded-xl border border-slate-200 px-3 py-2">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-sm font-semibold text-slate-800">{index + 1}. {step.nodeKind}</span>
-                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${step.status === 'FAILED' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>{step.status}</span>
+                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${STEP_STATUS_BADGE[step.status] ?? 'bg-slate-100 text-slate-600'}`}>{step.status}</span>
                               </div>
                               <p className="mt-1 text-xs text-slate-500">{step.durationMs} ms</p>
                               {step.errorMessage ? <p className="mt-1 text-xs text-rose-600">{step.errorMessage}</p> : null}

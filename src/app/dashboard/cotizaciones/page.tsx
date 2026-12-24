@@ -22,13 +22,16 @@ import {
   XCircle,
   ClipboardCheck,
   Eye,
-  History
+  History,
+  ChevronDown,
+  ChevronRight
 } from 'lucide-react';
 import Link from 'next/link';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -48,6 +51,69 @@ import { ErpPageHero } from '@/components/dashboard/erp-page-chrome';
 import { DataViewToggle } from '@/components/dashboard/data-view-toggle';
 import { MobilePdfFallback, useIsMobileViewport } from '@/components/pdf/mobile-pdf-fallback';
 import { useDataViewMode } from '@/hooks/use-data-view-mode';
+
+function parseLitografiaMetaFromObservaciones(
+  raw: unknown,
+): { costoProduccion: number; precioVenta: number } | null {
+  if (typeof raw !== 'string') return null;
+  const idx = raw.indexOf('LITOGRAFIA_META:');
+  if (idx < 0) return null;
+  const json = raw.slice(idx + 'LITOGRAFIA_META:'.length).trim();
+  if (!json) return null;
+  try {
+    const parsed = JSON.parse(json) as unknown;
+    if (!parsed || typeof parsed !== 'object') return null;
+    const rec = parsed as Record<string, unknown>;
+    const version = Number(rec.version);
+    if (![1, 2].includes(version)) return null;
+    const costoProduccion =
+      typeof rec.costoProduccion === 'number' ? rec.costoProduccion : Number(rec.costoProduccion);
+    const precioVenta =
+      typeof rec.precioVenta === 'number' ? rec.precioVenta : Number(rec.precioVenta);
+    if (!Number.isFinite(costoProduccion) || !Number.isFinite(precioVenta)) return null;
+    return { costoProduccion, precioVenta };
+  } catch {
+    return null;
+  }
+}
+
+function computeGananciaFromItems(itemsRaw: unknown): { ganancia: number | null; margenPct: number | null } {
+  const items = Array.isArray(itemsRaw) ? (itemsRaw as Array<Record<string, unknown>>) : [];
+  if (!items.length) return { ganancia: null, margenPct: null };
+
+  let venta = 0;
+  let costo = 0;
+
+  for (const it of items) {
+    const meta = parseLitografiaMetaFromObservaciones(it.observaciones);
+    if (meta) {
+      venta += meta.precioVenta;
+      costo += meta.costoProduccion;
+      continue;
+    }
+
+    const subtotal = typeof it.subtotal === 'number' ? it.subtotal : Number(it.subtotal);
+    venta += Number.isFinite(subtotal) ? subtotal : 0;
+
+    const qty = typeof it.cantidad === 'number' ? it.cantidad : Number(it.cantidad);
+    const q = Number.isFinite(qty) ? qty : 0;
+
+    const cm = typeof it.costoMaterial === 'number' ? it.costoMaterial : Number(it.costoMaterial);
+    const ci = typeof it.costoImpresion === 'number' ? it.costoImpresion : Number(it.costoImpresion);
+    const ca = typeof it.costoAcabados === 'number' ? it.costoAcabados : Number(it.costoAcabados);
+    const cins = typeof it.costoInstalacion === 'number' ? it.costoInstalacion : Number(it.costoInstalacion);
+
+    costo += (Number.isFinite(cm) ? cm : 0) * q;
+    costo += (Number.isFinite(ci) ? ci : 0) * q;
+    costo += Number.isFinite(ca) ? ca : 0;
+    costo += Number.isFinite(cins) ? cins : 0;
+  }
+
+  if (venta <= 0) return { ganancia: null, margenPct: null };
+  const ganancia = venta - costo;
+  const margenPct = (ganancia / venta) * 100;
+  return { ganancia, margenPct };
+}
 
 function PdfPreviewLoading() {
   const { t } = useI18n();
@@ -171,6 +237,7 @@ export default function CotizacionesPage() {
     (CotizacionPdfData & { id: string; estado?: string }) | null
   >(null);
   const [previewTemplate, setPreviewTemplate] = useState<CotizacionTemplateSettings | null>(null);
+  const [previewTraceExpanded, setPreviewTraceExpanded] = useState(false);
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
 
   const [diffOpen, setDiffOpen] = useState(false);
@@ -236,32 +303,30 @@ export default function CotizacionesPage() {
         }
       })();
       
-      // El API retorna { success, data }
-      if (
-        res.ok &&
-        response &&
-        typeof response === 'object' &&
-        'success' in response &&
-        (response as any).success === true &&
-        'data' in response &&
-        Array.isArray((response as any).data)
-      ) {
-        const okResponse = response as any;
-        setCotizaciones(okResponse.data);
-        const meta = okResponse.meta as
-          | { page?: number; pageSize?: number | 'all'; total?: number; totalPages?: number }
-          | undefined;
-        const nextTotalPages = typeof meta?.totalPages === 'number' && meta.totalPages > 0 ? meta.totalPages : 1;
-        const nextTotal = typeof meta?.total === 'number' && meta.total >= 0 ? meta.total : okResponse.data.length;
+      // El API retorna { success, data, meta }
+      const parsedResponse = response && typeof response === 'object'
+        ? (response as Record<string, unknown>)
+        : null;
+      const parsedData = parsedResponse?.data;
+      const parsedMeta = parsedResponse?.meta as
+        | { page?: number; pageSize?: number | 'all'; total?: number; totalPages?: number }
+        | undefined;
+
+      if (res.ok && parsedResponse?.success === true && Array.isArray(parsedData)) {
+        const nextCotizaciones = parsedData as Cotizacion[];
+        setCotizaciones(nextCotizaciones);
+        const nextTotalPages =
+          typeof parsedMeta?.totalPages === 'number' && parsedMeta.totalPages > 0 ? parsedMeta.totalPages : 1;
+        const nextTotal =
+          typeof parsedMeta?.total === 'number' && parsedMeta.total >= 0
+            ? parsedMeta.total
+            : nextCotizaciones.length;
 
         setTotalPages(effectivePageSize === 'all' ? 1 : nextTotalPages);
         setTotal(nextTotal);
         setPage(effectivePageSize === 'all' ? 1 : pageToLoad);
       } else {
-        const apiError =
-          response && typeof response === 'object' && 'error' in response && typeof (response as any).error === 'string'
-            ? (response as any).error
-            : null;
+        const apiError = typeof parsedResponse?.error === 'string' ? parsedResponse.error : null;
         console.error('La respuesta no tiene el formato esperado:', {
           status: res.status,
           ok: res.ok,
@@ -449,12 +514,23 @@ export default function CotizacionesPage() {
     }
   };
 
+  const closePreview = () => {
+    setPreviewOpen(false);
+    setPreviewNumero(null);
+    setPreviewCotizacion(null);
+    setPreviewTemplate(null);
+    setPreviewTraceExpanded(false);
+    setAuditEvents([]);
+    setTraceOpen(false);
+  };
+
   const abrirPreview = async (cotizacion: Cotizacion) => {
     try {
       setPreviewNumero(cotizacion.numero);
       setPreviewOpen(true);
       setPreviewTemplate(null);
       setPreviewCotizacion(null);
+      setPreviewTraceExpanded(false);
       setAuditEvents([]);
 
       const res = await fetch(`/api/cotizaciones/${cotizacion.id}`, { cache: 'no-store' });
@@ -627,73 +703,17 @@ export default function CotizacionesPage() {
     });
   };
 
-  const parseLitografiaMetaFromObservaciones = (
-    raw: unknown
-  ): { costoProduccion: number; precioVenta: number } | null => {
-    if (typeof raw !== 'string') return null;
-    const idx = raw.indexOf('LITOGRAFIA_META:');
-    if (idx < 0) return null;
-    const json = raw.slice(idx + 'LITOGRAFIA_META:'.length).trim();
-    if (!json) return null;
-    try {
-      const parsed = JSON.parse(json) as unknown;
-      if (!parsed || typeof parsed !== 'object') return null;
-      const rec = parsed as Record<string, unknown>;
-      const version = Number(rec.version);
-      if (![1, 2].includes(version)) return null;
-      const costoProduccion =
-        typeof rec.costoProduccion === 'number' ? rec.costoProduccion : Number(rec.costoProduccion);
-      const precioVenta =
-        typeof rec.precioVenta === 'number' ? rec.precioVenta : Number(rec.precioVenta);
-      if (!Number.isFinite(costoProduccion) || !Number.isFinite(precioVenta)) return null;
-      return { costoProduccion, precioVenta };
-    } catch {
-      return null;
-    }
-  };
-
-  const computeGananciaFromItems = (itemsRaw: unknown): { ganancia: number | null; margenPct: number | null } => {
-    const items = Array.isArray(itemsRaw) ? (itemsRaw as Array<Record<string, unknown>>) : [];
-    if (!items.length) return { ganancia: null, margenPct: null };
-
-    let venta = 0;
-    let costo = 0;
-
-    for (const it of items) {
-      const meta = parseLitografiaMetaFromObservaciones(it.observaciones);
-      if (meta) {
-        venta += meta.precioVenta;
-        costo += meta.costoProduccion;
-        continue;
-      }
-
-      const subtotal = typeof it.subtotal === 'number' ? it.subtotal : Number(it.subtotal);
-      venta += Number.isFinite(subtotal) ? subtotal : 0;
-
-      const qty = typeof it.cantidad === 'number' ? it.cantidad : Number(it.cantidad);
-      const q = Number.isFinite(qty) ? qty : 0;
-
-      const cm = typeof it.costoMaterial === 'number' ? it.costoMaterial : Number(it.costoMaterial);
-      const ci = typeof it.costoImpresion === 'number' ? it.costoImpresion : Number(it.costoImpresion);
-      const ca = typeof it.costoAcabados === 'number' ? it.costoAcabados : Number(it.costoAcabados);
-      const cins = typeof it.costoInstalacion === 'number' ? it.costoInstalacion : Number(it.costoInstalacion);
-
-      costo += (Number.isFinite(cm) ? cm : 0) * q;
-      costo += (Number.isFinite(ci) ? ci : 0) * q;
-      costo += Number.isFinite(ca) ? ca : 0;
-      costo += Number.isFinite(cins) ? cins : 0;
-    }
-
-    if (venta <= 0) return { ganancia: null, margenPct: null };
-    const ganancia = venta - costo;
-    const margenPct = (ganancia / venta) * 100;
-    return { ganancia, margenPct };
-  };
-
   const previewGanancia = useMemo(() => {
     const items = (previewCotizacion as unknown as { items?: unknown } | null)?.items;
     return computeGananciaFromItems(items);
   }, [previewCotizacion]);
+
+  // Fila del listado asociada al preview: la vista previa solo trae los datos del PDF,
+  // así que las acciones (WhatsApp, email, editar…) reutilizan el registro del listado.
+  const previewRow = useMemo(
+    () => cotizaciones.find((cot) => cot.id === previewCotizacion?.id) ?? null,
+    [cotizaciones, previewCotizacion],
+  );
 
   const buildWhatsAppMessage = (cotizacion: Cotizacion, pdfUrl: string) => {
     const createdAt = new Date(cotizacion.createdAt);
@@ -981,27 +1001,23 @@ export default function CotizacionesPage() {
                     </div>
                     <RowActionsMenu label={cot.numero}>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onSelect={(e) => {
-                        e.preventDefault();
+                      <DropdownMenuItem onSelect={() => {
                         abrirPreview(cot);
                       }}>
                         Ver vista previa
                       </DropdownMenuItem>
-                      <DropdownMenuItem onSelect={(e) => {
-                        e.preventDefault();
+                      <DropdownMenuItem onSelect={() => {
                         void abrirTrazabilidad(cot);
                       }}>
                         Trazabilidad
                       </DropdownMenuItem>
-                      <DropdownMenuItem onSelect={(e) => {
-                        e.preventDefault();
+                      <DropdownMenuItem onSelect={() => {
                         void abrirBuscarAliado(cot);
                       }}>
                         Buscar aliado
                       </DropdownMenuItem>
                       {!cot.orden ? (
-                        <DropdownMenuItem onSelect={(e) => {
-                          e.preventDefault();
+                        <DropdownMenuItem onSelect={() => {
                           openCotizador(cot.id);
                         }}>
                           Editar
@@ -1147,27 +1163,23 @@ export default function CotizacionesPage() {
                     </td>
                     <td className="sticky right-0 z-10 border-l border-border bg-white py-2.5 pr-4">
                       <RowActionsMenu label={cot.numero}>
-                        <DropdownMenuItem onSelect={(e) => {
-                          e.preventDefault();
+                        <DropdownMenuItem onSelect={() => {
                           abrirPreview(cot);
                         }}>
                           <Eye className="mr-2 h-4 w-4" /> Ver vista previa
                         </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={(e) => {
-                          e.preventDefault();
+                        <DropdownMenuItem onSelect={() => {
                           void abrirTrazabilidad(cot);
                         }}>
                           <History className="mr-2 h-4 w-4" /> Trazabilidad
                         </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={(e) => {
-                          e.preventDefault();
+                        <DropdownMenuItem onSelect={() => {
                           void abrirBuscarAliado(cot);
                         }}>
                           <Search className="mr-2 h-4 w-4" /> Buscar aliado
                         </DropdownMenuItem>
                         {!cot.orden ? (
-                          <DropdownMenuItem onSelect={(e) => {
-                            e.preventDefault();
+                          <DropdownMenuItem onSelect={() => {
                             openCotizador(cot.id);
                           }}>
                             <Pencil className="mr-2 h-4 w-4" /> Editar
@@ -1282,16 +1294,14 @@ export default function CotizacionesPage() {
       <Dialog
         open={previewOpen}
         onOpenChange={(open) => {
-          setPreviewOpen(open);
-          if (open) return;
-          setPreviewNumero(null);
-          setPreviewCotizacion(null);
-          setPreviewTemplate(null);
-          setAuditEvents([]);
-          setTraceOpen(false);
+          if (!open) {
+            closePreview();
+            return;
+          }
+          setPreviewOpen(true);
         }}
       >
-        <DialogContent className="max-w-4xl max-h-[90vh]">
+        <DialogContent className="w-full max-w-6xl max-h-[92vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle>
               {t('quotes.preview.title', {
@@ -1299,153 +1309,283 @@ export default function CotizacionesPage() {
               })}
             </DialogTitle>
           </DialogHeader>
-          
-          <div className="h-[600px] w-full overflow-hidden rounded border">
-            {previewCotizacion ? (
-              isMobileViewport ? (
-                <MobilePdfFallback
-                  title={`Cotización ${previewCotizacion.numero}`}
-                  description="En móvil usamos apertura externa o descarga del PDF para evitar fallos del visor embebido."
-                  pdfUrl={`/api/cotizaciones/${previewCotizacion.id}/pdf`}
-                  downloadName={`Cotizacion-${previewCotizacion.numero}.pdf`}
-                />
-              ) : (
-                <PDFViewer width="100%" height="100%">
-                  <CotizacionPDF
-                    cotizacion={previewCotizacion}
-                    template={previewTemplate || undefined}
-                  />
-                </PDFViewer>
-              )
-            ) : (
-              <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                {t('quotes.preview.loading')}
-              </div>
-            )}
-          </div>
 
-          {previewCotizacion?.id ? (
-            <div className="mt-3 space-y-2 rounded border p-3 text-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <div className="font-medium">Trazabilidad</div>
+          <div className="grid gap-4 overflow-hidden lg:grid-cols-[minmax(260px,320px)_minmax(0,1fr)]">
+            {/* Columna izquierda: acciones + trazabilidad */}
+            <div className="order-2 max-h-[68vh] space-y-3 overflow-y-auto pr-1 lg:order-1">
+              {previewCotizacion?.id ? (
+                <div className="space-y-2 rounded-lg border p-3">
+                  <div className="text-sm font-semibold">Acciones</div>
+
                   <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setTraceOpen(true)}
-                    disabled={!auditEvents.length}
+                    type="button"
+                    className="w-full justify-center gap-2"
+                    disabled={!previewRow || compartiendo === previewRow.id}
+                    onClick={() => previewRow && void compartirPorWhatsApp(previewRow)}
                   >
-                    Ver trazabilidad
+                    <MessageCircle className="h-4 w-4" />
+                    Compartir por WhatsApp
                   </Button>
-                </div>
 
-                <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-muted-foreground">
-                  <div>
-                    Total: <span className="text-foreground font-medium">{formatCurrency(previewCotizacion.total)}</span>
-                    {typeof previewGanancia.ganancia === 'number' && Number.isFinite(previewGanancia.ganancia) ? (
-                      <>
-                        {' '}• Ganancia:{' '}
-                        <span className="text-foreground font-medium">{formatCurrency(previewGanancia.ganancia)}</span>
-                        {typeof previewGanancia.margenPct === 'number' && Number.isFinite(previewGanancia.margenPct)
-                          ? ` (${previewGanancia.margenPct.toFixed(1)}%)`
-                          : ''}
-                      </>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full justify-center gap-2"
+                    disabled={!previewRow || enviando === previewRow.id}
+                    onClick={() => previewRow && void enviarPorEmail(previewRow)}
+                  >
+                    <Mail className="h-4 w-4" />
+                    Enviar por email
+                  </Button>
+
+                  <div className="space-y-1.5 border-t pt-2">
+                    {previewRow && !previewRow.orden ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="w-full justify-start gap-2"
+                        onClick={() => {
+                          const id = previewCotizacion.id;
+                          closePreview();
+                          openCotizador(id);
+                        }}
+                      >
+                        <Pencil className="h-4 w-4" />
+                        Editar
+                      </Button>
                     ) : null}
+
+                    {previewCotizacion.estado !== 'APROBADA' && previewCotizacion.estado !== 'CONVERTIDA' ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="w-full justify-start gap-2"
+                        disabled={aprobando === previewCotizacion.id}
+                        onClick={() => void aprobarCotizacion(previewCotizacion.id, previewCotizacion.numero)}
+                      >
+                        <CheckCircle className="h-4 w-4" />
+                        Aprobar para facturar
+                      </Button>
+                    ) : null}
+
+                    {previewCotizacion.estado === 'APROBADA' && !electronicBillingEnabled ? (
+                      <div className="px-2 text-xs text-muted-foreground">
+                        {t('quoteBuilder.preview.billingDisabled')}
+                      </div>
+                    ) : null}
+
+                    {previewCotizacion.estado === 'APROBADA' && electronicBillingEnabled ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="w-full justify-start gap-2"
+                        disabled={facturando === previewCotizacion.id}
+                        onClick={() => void facturarCotizacion(previewCotizacion.id, previewCotizacion.numero)}
+                      >
+                        <FileText className="h-4 w-4" />
+                        Crear factura
+                      </Button>
+                    ) : null}
+
+                    {previewCotizacion.estado === 'APROBADA' && previewRow && !previewRow.orden ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="w-full justify-start gap-2"
+                        onClick={() => void crearOrden(previewCotizacion.id, previewCotizacion.numero)}
+                      >
+                        <ClipboardCheck className="h-4 w-4" />
+                        Crear orden
+                      </Button>
+                    ) : null}
+
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="w-full justify-start gap-2"
+                      onClick={() => void descargarPDF(previewCotizacion.id, previewCotizacion.numero)}
+                    >
+                      <Download className="h-4 w-4" />
+                      Descargar PDF
+                    </Button>
                   </div>
 
-                  <div>
-                    Ediciones: {auditEvents.filter((e) => e.action === 'UPDATED').length}
-                    {typeof (previewCotizacion as unknown as { postApprovalEditCount?: unknown }).postApprovalEditCount === 'number'
-                      ? ` • Post-aprob.: ${(previewCotizacion as unknown as { postApprovalEditCount: number }).postApprovalEditCount}`
-                      : ''}
-                  </div>
+                  <div className="space-y-2 border-t pt-2 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-muted-foreground">Total</span>
+                      <span className="font-medium text-foreground">{formatCurrency(previewCotizacion.total)}</span>
+                    </div>
 
-                  <div className="flex items-center gap-2">
-                    <span>Venta realizada</span>
-                    <Switch
-                      checked={Boolean((previewCotizacion as unknown as { ventaRealizadaAt?: unknown }).ventaRealizadaAt)}
-                      onCheckedChange={(checked) => setVentaRealizada(checked)}
-                      disabled={ventaRealizadaBusy || String((previewCotizacion as unknown as { estado?: unknown }).estado) !== 'APROBADA'}
-                    />
+                    {typeof previewGanancia.ganancia === 'number' && Number.isFinite(previewGanancia.ganancia) ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-muted-foreground">Ganancia</span>
+                        <span className="font-medium text-foreground">
+                          {formatCurrency(previewGanancia.ganancia)}
+                          {typeof previewGanancia.margenPct === 'number' && Number.isFinite(previewGanancia.margenPct)
+                            ? ` (${previewGanancia.margenPct.toFixed(1)}%)`
+                            : ''}
+                        </span>
+                      </div>
+                    ) : null}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-muted-foreground">Ediciones</span>
+                      <span className="font-medium text-foreground">
+                        {auditEvents.filter((e) => e.action === 'UPDATED').length}
+                        {typeof (previewCotizacion as unknown as { postApprovalEditCount?: unknown }).postApprovalEditCount === 'number'
+                          ? ` • Post-aprob.: ${(previewCotizacion as unknown as { postApprovalEditCount: number }).postApprovalEditCount}`
+                          : ''}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-muted-foreground">Venta realizada</span>
+                      <Switch
+                        checked={Boolean((previewCotizacion as unknown as { ventaRealizadaAt?: unknown }).ventaRealizadaAt)}
+                        onCheckedChange={(checked) => setVentaRealizada(checked)}
+                        disabled={ventaRealizadaBusy || String((previewCotizacion as unknown as { estado?: unknown }).estado) !== 'APROBADA'}
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
+              ) : null}
 
-              {auditEvents.length ? (
-                <div className="max-h-40 overflow-auto">
-                  <div className="space-y-1">
-                    {auditEvents.map((e) => {
-                      const fecha = new Date(e.createdAt).toLocaleString(locale);
-                      const performed = e.performedBy?.name || e.performedBy?.email || '-';
-                      const requested = e.requestedBy?.name || e.requestedBy?.email || null;
-                      const who = requested && requested !== performed
-                        ? `Solicitó: ${requested} • Ejecutó: ${performed}`
-                        : `Por: ${performed}`;
+              {previewCotizacion?.id ? (
+                <div className="rounded-lg border">
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm font-medium"
+                    onClick={() => setPreviewTraceExpanded((current) => !current)}
+                    aria-expanded={previewTraceExpanded}
+                  >
+                    <span className="flex items-center gap-2">
+                      {previewTraceExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                      Trazabilidad
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {auditEvents.length} {auditEvents.length === 1 ? 'evento' : 'eventos'}
+                    </span>
+                  </button>
 
-                      const effectLabel =
-                        e.effect === 'DEBIT'
-                          ? ' (Nota débito)'
-                          : e.effect === 'CREDIT'
-                            ? ' (Nota crédito)'
-                            : '';
+                  {previewTraceExpanded ? (
+                    <div className="border-t p-2 text-sm">
+                      <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                        <span className="text-muted-foreground">
+                          Ediciones: {auditEvents.filter((e) => e.action === 'UPDATED').length}
+                        </span>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setTraceTarget({ id: previewCotizacion.id, numero: previewCotizacion.numero });
+                            setTraceOpen(true);
+                          }}
+                          disabled={!auditEvents.length}
+                        >
+                          Ver detalle
+                        </Button>
+                      </div>
 
-                      const channel = (e.after && typeof e.after === 'object')
-                        ? String((e.after as Record<string, unknown>).channel || '')
-                        : '';
+                      {auditEvents.length ? (
+                        <div className="max-h-64 space-y-1 overflow-auto">
+                          {auditEvents.map((e) => {
+                            const fecha = new Date(e.createdAt).toLocaleString(locale);
+                            const performed = e.performedBy?.name || e.performedBy?.email || '-';
+                            const requested = e.requestedBy?.name || e.requestedBy?.email || null;
+                            const who = requested && requested !== performed
+                              ? `Solicitó: ${requested} • Ejecutó: ${performed}`
+                              : `Por: ${performed}`;
 
-                      const actionLabel =
-                        e.action === 'CREATED'
-                          ? 'Creada'
-                          : e.action === 'APPROVED'
-                            ? 'Aprobada'
-                            : e.action === 'SENT'
-                              ? (channel ? `Enviada (${channel})` : 'Enviada')
-                              : e.action === 'SALE_REALIZED_SET'
-                                ? 'Venta realizada (marcada)'
-                                : e.action === 'SALE_REALIZED_UNSET'
-                                  ? 'Venta realizada (desmarcada)'
+                            const effectLabel =
+                              e.effect === 'DEBIT'
+                                ? ' (Nota débito)'
+                                : e.effect === 'CREDIT'
+                                  ? ' (Nota crédito)'
+                                  : '';
+
+                            const actionLabel =
+                              e.action === 'CREATED'
+                                ? 'Creada'
+                                : e.action === 'APPROVED'
+                                  ? 'Aprobada'
                                   : `Editada${effectLabel}`;
 
-                      const canDiff = e.action === 'UPDATED' && Boolean(e.before) && Boolean(e.after);
+                            const canDiff = e.action === 'UPDATED' && Boolean(e.before) && Boolean(e.after);
 
-                      return (
-                        <div key={e.id} className="flex flex-col gap-0.5 rounded px-2 py-1 hover:bg-muted/50">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="font-medium">{actionLabel}</div>
-                            <div className="flex items-center gap-2">
-                              {canDiff ? (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => {
-                                    setDiffEvent(e);
-                                    setDiffOpen(true);
-                                  }}
-                                >
-                                  Ver cambios
-                                </Button>
-                              ) : null}
-                              <div className="text-muted-foreground">{fecha}</div>
-                            </div>
-                          </div>
-                          <div className="text-muted-foreground">{who}</div>
-                          {Array.isArray(e.autoSummary) && e.autoSummary.length ? (
-                            <div className="text-muted-foreground">
-                              {e.autoSummary.slice(0, 2).map((line, idx) => (
-                                <div key={idx}>{line}</div>
-                              ))}
-                            </div>
-                          ) : null}
+                            return (
+                              <div key={e.id} className="flex flex-col gap-0.5 rounded px-2 py-1 hover:bg-muted/50">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <div className="font-medium">{actionLabel}</div>
+                                  <div className="flex items-center gap-2">
+                                    {canDiff ? (
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => {
+                                          setDiffEvent(e);
+                                          setDiffOpen(true);
+                                        }}
+                                      >
+                                        Ver cambios
+                                      </Button>
+                                    ) : null}
+                                    <div className="text-muted-foreground">{fecha}</div>
+                                  </div>
+                                </div>
+                                <div className="text-muted-foreground">{who}</div>
+                                {Array.isArray(e.autoSummary) && e.autoSummary.length ? (
+                                  <div className="text-muted-foreground">
+                                    {e.autoSummary.slice(0, 2).map((line, idx) => (
+                                      <div key={idx}>{line}</div>
+                                    ))}
+                                  </div>
+                                ) : null}
+                              </div>
+                            );
+                          })}
                         </div>
-                      );
-                    })}
-                  </div>
+                      ) : (
+                        <div className="px-1 text-muted-foreground">Sin registros</div>
+                      )}
+                    </div>
+                  ) : null}
                 </div>
-              ) : (
-                <div className="text-muted-foreground">Sin registros</div>
-              )}
+              ) : null}
             </div>
-          ) : null}
+
+            {/* Columna derecha: previsualización del PDF */}
+            <div className="order-1 min-w-0 lg:order-2">
+              <div className="h-[68vh] w-full overflow-hidden rounded border">
+                {previewCotizacion ? (
+                  isMobileViewport ? (
+                    <MobilePdfFallback
+                      title={`Cotización ${previewCotizacion.numero}`}
+                      description="En móvil usamos apertura externa o descarga del PDF para evitar fallos del visor embebido."
+                      pdfUrl={`/api/cotizaciones/${previewCotizacion.id}/pdf`}
+                      downloadName={`Cotizacion-${previewCotizacion.numero}.pdf`}
+                    />
+                  ) : (
+                    <PDFViewer width="100%" height="100%">
+                      <CotizacionPDF
+                        cotizacion={previewCotizacion}
+                        template={previewTemplate || undefined}
+                      />
+                    </PDFViewer>
+                  )
+                ) : (
+                  <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                    {t('quotes.preview.loading')}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="justify-end">
+            <Button type="button" variant="outline" onClick={closePreview}>
+              {t('common.close')}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -1766,6 +1906,7 @@ export default function CotizacionesPage() {
                 embedded
                 cotizacionId={cotizadorEditId}
                 onSaved={handleCotizadorSaved}
+                onPreviewClose={closeCotizador}
               />
             ) : null}
           </div>

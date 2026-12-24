@@ -248,18 +248,29 @@ export async function upsertLeadFromInbound(args: {
   source: CrmLeadSource
   origin?: LeadOriginFields | null
   eventAt?: Date
+  /**
+   * Señales de deduplicación (F6, `dedupeMode` de los workflows):
+   * - `auto` (default): documento → email → teléfono → heurística nombre+empresa.
+   * - `email_phone`: solo email/teléfono (ignora documento y nombre).
+   * - `none`: siempre crea un lead nuevo (`always_create`).
+   */
+  dedupeMode?: 'auto' | 'email_phone' | 'none'
 }): Promise<UpsertLeadFromInboundResult> {
   const eventAt = args.eventAt ?? new Date()
-  const existing = await findMatchingLead({
-    client: args.client,
-    empresaId: args.empresaId,
-    nombre: args.nombre,
-    empresaNombre: args.empresaNombre,
-    email: args.email,
-    phone: args.phone,
-    document: args.document,
-    eventAt,
-  })
+  const dedupeMode = args.dedupeMode ?? 'auto'
+  const existing =
+    dedupeMode === 'none'
+      ? { lead: null, dedupe: null }
+      : await findMatchingLead({
+          client: args.client,
+          empresaId: args.empresaId,
+          nombre: dedupeMode === 'email_phone' ? null : args.nombre,
+          empresaNombre: dedupeMode === 'email_phone' ? null : args.empresaNombre,
+          email: args.email,
+          phone: args.phone,
+          document: dedupeMode === 'email_phone' ? null : args.document,
+          eventAt,
+        })
 
   const nombre = identityText(args.nombre)
     || identityText(args.phone)

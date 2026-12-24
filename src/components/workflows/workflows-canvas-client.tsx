@@ -1,8 +1,10 @@
 "use client"
 
 import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import {
   Copy,
+  History,
   LayoutTemplate,
   ListTree,
   PanelRightClose,
@@ -343,6 +345,11 @@ export function WorkflowsCanvasClient() {
               </Button>
               <Button size="sm" className="h-9 rounded-xl" onClick={() => void handleSave()} disabled={busy}>
                 <Save className="mr-1.5 h-3.5 w-3.5" /> Guardar
+              </Button>
+              <Button size="sm" variant="outline" className="h-9 rounded-xl" asChild>
+                <Link href={`/dashboard/crm/workflows/${selectedId}`}>
+                  <History className="mr-1.5 h-3.5 w-3.5" /> Historial
+                </Link>
               </Button>
               <Button size="sm" variant="outline" className="h-9 rounded-xl text-rose-700 hover:text-rose-800" onClick={() => void handleDelete()} disabled={busy}>
                 <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Eliminar

@@ -859,29 +859,24 @@ export default function OrdenesPage() {
       <ErpPageHero
         title={<span data-tour="ordenes-title">{t('orders.title')}</span>}
         description={t('orders.subtitle')}
-        actions={
+        titleActions={
           <>
-            <ImportDialog module="ordenes" title={t('orders.actions.import')} />
-            <Button variant="outline" onClick={exportExcel}>
-              <Download className="mr-2 h-4 w-4" />
-              {t('orders.actions.exportExcel')}
-            </Button>
             <Button variant="outline" onClick={() => setManualOrderOpen(true)} data-tour="ordenes-new">
               <SquarePlus className="mr-2 h-4 w-4" />
               Nueva orden
             </Button>
-            <Link href="/dashboard/cotizaciones">
-              <Button>
+            <Button asChild>
+              <Link href="/dashboard/cotizaciones">
                 <Plus className="mr-2 h-4 w-4" />
                 {t('orders.actions.fromQuote')}
-              </Button>
-            </Link>
-            <Link href="/dashboard/pos">
-              <Button variant="outline">
+              </Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href="/dashboard/pos">
                 <ShoppingCart className="mr-2 h-4 w-4" />
                 Desde venta
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </>
         }
         stats={[
@@ -912,14 +907,21 @@ export default function OrdenesPage() {
             ))}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
-              <Input
-                placeholder={t('orders.filters.searchPlaceholder')}
-                className="pl-10"
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-              />
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <Search className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
+                <Input
+                  placeholder={t('orders.filters.searchPlaceholder')}
+                  className="pl-10"
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                />
+              </div>
+              <ImportDialog module="ordenes" title={t('orders.actions.import')} />
+              <Button variant="outline" onClick={exportExcel}>
+                <Download className="mr-2 h-4 w-4" />
+                {t('orders.actions.exportExcel')}
+              </Button>
             </div>
             <select
               className="px-3 py-2 border rounded-md"

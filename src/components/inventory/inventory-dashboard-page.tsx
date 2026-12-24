@@ -664,19 +664,12 @@ export function InventoryDashboardPage({ view }: { view: InventoryDashboardView 
         ]}
         title={<span data-tour="inventario-title">{inventoryHero.title}</span>}
         description={inventoryHero.description}
-        actions={
-          <>
-            {!isMovementsView && canManageInventory ? <Button variant="outline" onClick={exportExcel} disabled={isLoading}>
-              <Download className="mr-2 h-4 w-4" />
-              {t('inventory.actions.exportExcel')}
-            </Button> : null}
-            {!isMovementsView && canManageInventory ? <Button variant="outline" onClick={() => openLowStockOrder(lowStockMaterials)} disabled={isLoading || lowStockMaterials.length === 0}>
-              {t('inventory.actions.lowStockOrder')}
-            </Button> : null}
-            {canManageInventory ? <Button onClick={openModal} disabled={isLoading} data-tour="inventario-movimiento">
+        titleActions={
+          canManageInventory ? (
+            <Button onClick={openModal} disabled={isLoading} data-tour="inventario-movimiento">
               {t('inventory.actions.registerMovement')}
-            </Button> : null}
-          </>
+            </Button>
+          ) : null
         }
         stats={isMovementsView
           ? [
@@ -703,21 +696,37 @@ export function InventoryDashboardPage({ view }: { view: InventoryDashboardView 
       {!isMovementsView ? (
         <Card>
           <CardHeader>
-            <CardTitle>{t('inventory.stock.title')}</CardTitle>
-            <CardDescription>{t('inventory.stock.description')}</CardDescription>
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="min-w-0">
+                <CardTitle>{t('inventory.stock.title')}</CardTitle>
+                <CardDescription>{t('inventory.stock.description')}</CardDescription>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  data-tour="inventario-search"
+                  className="w-full sm:w-64"
+                  placeholder={t('inventory.stock.searchPlaceholder')}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <Button type="button" variant="secondary" onClick={() => void load()} disabled={isLoading}>
+                  {t('inventory.actions.refresh')}
+                </Button>
+                {canManageInventory ? (
+                  <Button variant="outline" onClick={exportExcel} disabled={isLoading}>
+                    <Download className="mr-2 h-4 w-4" />
+                    {t('inventory.actions.exportExcel')}
+                  </Button>
+                ) : null}
+                {canManageInventory ? (
+                  <Button variant="outline" onClick={() => openLowStockOrder(lowStockMaterials)} disabled={isLoading || lowStockMaterials.length === 0}>
+                    {t('inventory.actions.lowStockOrder')}
+                  </Button>
+                ) : null}
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="mb-4 flex gap-2">
-              <Input
-                data-tour="inventario-search"
-                placeholder={t('inventory.stock.searchPlaceholder')}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              <Button type="button" variant="secondary" onClick={() => void load()} disabled={isLoading}>
-                {t('inventory.actions.refresh')}
-              </Button>
-            </div>
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
               <div>
@@ -858,28 +867,32 @@ export function InventoryDashboardPage({ view }: { view: InventoryDashboardView 
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle>{t('inventory.movements.title')}</CardTitle>
-            <CardDescription>{t('inventory.movements.description')}</CardDescription>
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="min-w-0">
+                <CardTitle>{t('inventory.movements.title')}</CardTitle>
+                <CardDescription>{t('inventory.movements.description')}</CardDescription>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="text-sm text-gray-700">{t('inventory.filters.filterBySite')}</div>
+                <select
+                  className="rounded-md border border-gray-200 px-3 py-2 text-sm"
+                  value={warehouseFilterId}
+                  onChange={(e) => setWarehouseFilterId(e.target.value)}
+                >
+                  <option value="">{t('inventory.filters.allSites')}</option>
+                  {bodegas.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {formatBodegaLabel(b)}
+                    </option>
+                  ))}
+                </select>
+                <Button type="button" variant="secondary" onClick={() => void load()} disabled={isLoading}>
+                  {t('inventory.actions.refresh')}
+                </Button>
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
-              <div className="text-sm text-gray-700">{t('inventory.filters.filterBySite')}</div>
-              <select
-                className="max-w-sm rounded-md border border-gray-200 px-3 py-2 text-sm"
-                value={warehouseFilterId}
-                onChange={(e) => setWarehouseFilterId(e.target.value)}
-              >
-                <option value="">{t('inventory.filters.allSites')}</option>
-                {bodegas.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {formatBodegaLabel(b)}
-                  </option>
-                ))}
-              </select>
-              <Button type="button" variant="secondary" onClick={() => void load()} disabled={isLoading}>
-                {t('inventory.actions.refresh')}
-              </Button>
-            </div>
 
             {movements.length === 0 ? (
               <div className="text-sm text-gray-600">{t('inventory.movements.empty')}</div>

@@ -48,6 +48,7 @@ export type LegacyModuleMapping = {
 
 export const RBAC_V2_CAPABILITY_CATALOG: RbacV2CapabilityDefinition[] = [
   { domain: 'CORE', subdomain: 'DASHBOARD', actions: ['READ'], recommendedScopes: ['EMPRESA', 'SEDE'] },
+  { domain: 'CORE', subdomain: 'NOTIFICATIONS', actions: ['READ', 'CREATE'], recommendedScopes: ['EMPRESA', 'SEDE'] },
   { domain: 'CORE', subdomain: 'PRODUCT_MAP', actions: ['READ'], recommendedScopes: ['EMPRESA', 'SEDE'] },
   { domain: 'CORE', subdomain: 'TEMPLATES', actions: ['READ'], recommendedScopes: ['EMPRESA', 'SEDE'] },
   { domain: 'CORE', subdomain: 'ROP', actions: ['READ', 'CREATE', 'UPDATE', 'EXECUTE'], recommendedScopes: ['EMPRESA', 'SEDE'] },
@@ -58,7 +59,7 @@ export const RBAC_V2_CAPABILITY_CATALOG: RbacV2CapabilityDefinition[] = [
   { domain: 'CORE', subdomain: 'WEB_SERVICES', actions: ['READ', 'CREATE', 'UPDATE', 'CONFIGURE'], recommendedScopes: ['EMPRESA'] },
 
   { domain: 'CAPTACION', subdomain: 'INBOX', actions: ['READ', 'UPDATE', 'ASSIGN'], recommendedScopes: ['ASSIGNED', 'TEAM', 'SEDE', 'EMPRESA'] },
-  { domain: 'CAPTACION', subdomain: 'CHANNELS', actions: ['READ', 'CREATE', 'UPDATE', 'DELETE', 'CONFIGURE'], recommendedScopes: ['SEDE', 'EMPRESA'] },
+  { domain: 'CAPTACION', subdomain: 'CHANNELS', actions: ['READ', 'CREATE', 'UPDATE', 'DELETE', 'CONFIGURE', 'EXECUTE'], recommendedScopes: ['SEDE', 'EMPRESA'] },
   { domain: 'CAPTACION', subdomain: 'LEADS', actions: ['READ', 'CREATE', 'UPDATE', 'DELETE', 'ASSIGN', 'EXPORT'], recommendedScopes: ['OWN', 'ASSIGNED', 'TEAM', 'SEDE', 'EMPRESA'] },
   { domain: 'CAPTACION', subdomain: 'OPPORTUNITIES', actions: ['READ', 'CREATE', 'UPDATE', 'DELETE', 'ASSIGN', 'EXPORT', 'CONFIGURE'], recommendedScopes: ['OWN', 'ASSIGNED', 'TEAM', 'SEDE', 'EMPRESA'] },
   { domain: 'CAPTACION', subdomain: 'CONTACTS', actions: ['READ', 'CREATE', 'UPDATE'], recommendedScopes: ['OWN', 'ASSIGNED', 'TEAM', 'SEDE', 'EMPRESA'] },
@@ -129,7 +130,7 @@ export const LEGACY_MODULE_TO_RBAC_V2: LegacyModuleMapping[] = [
   { moduleKey: 'ESCANEOS', targets: [{ domain: 'OPERACIONES', subdomains: ['DOCUMENT_CAPTURE'] }] },
   { moduleKey: 'CONTABILIDAD', targets: [{ domain: 'FINANZAS', subdomains: ['ACCOUNTING', 'PAYROLL'] }] },
   { moduleKey: 'REPORTES', targets: [{ domain: 'ANALITICA', subdomains: ['REPORTS', 'INTELLIGENCE', 'AUDITS'] }] },
-  { moduleKey: 'NOTIFICACIONES', targets: [{ domain: 'CORE', subdomains: ['DASHBOARD'] }] },
+  { moduleKey: 'NOTIFICACIONES', targets: [{ domain: 'CORE', subdomains: ['DASHBOARD', 'NOTIFICATIONS'] }] },
 ]
 
 export function buildRbacV2CapabilityId(args: {

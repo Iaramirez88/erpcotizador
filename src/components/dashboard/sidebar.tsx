@@ -16,7 +16,7 @@ import Header from "@/components/dashboard/header"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useI18n } from "@/components/providers/i18n-provider"
 import { useTheme } from "@/components/providers/theme-provider"
-import { buildDashboardNavDefinitions, getDashboardSectionOrder, isOnboardingScopedDashboardHref, isSidebarHiddenNavHref, moduleForDashboardHref, sectionForDashboardHref, dashboardSectionLabel } from "@/lib/dashboard-navigation"
+import { buildDashboardNavDefinitions, getDashboardSectionOrder, isNavHrefActiveForPath, isOnboardingScopedDashboardHref, isSidebarHiddenNavHref, moduleForDashboardHref, sectionForDashboardHref, dashboardSectionLabel } from "@/lib/dashboard-navigation"
 import { nominaHref } from '@/lib/nomina-routes'
 
 interface SidebarProps {
@@ -954,7 +954,11 @@ export default function Sidebar({ user }: SidebarProps) {
 
     if (href === '/dashboard') return pathname === '/dashboard'
     if (currentPath === href) return true
-    return currentPath.startsWith(href + '/')
+
+    // Evita que una ruta padre quede activa cuando existe una entrada más específica
+    // (p. ej. `/dashboard/inventario` no debe activarse en `.../movimientos` o `.../traslados`).
+    const knownHrefs = sections.flatMap((section) => section.items.map((item) => item.href))
+    return isNavHrefActiveForPath(currentPath, href, knownHrefs)
   }
 
   function beginRouteLoadingIfNeeded(href: string) {

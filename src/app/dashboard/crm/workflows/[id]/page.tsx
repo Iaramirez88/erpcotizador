@@ -6,7 +6,17 @@ import { auth } from '@/lib/auth'
 import { canAccessCapability } from '@/lib/api-rbac'
 import { prisma } from '@/lib/prisma'
 import { resolveUserIdFromSession } from '@/lib/session-user'
-import { parseWorkflowDefinitionJson, parseWorkflowTriggerJson } from '@/lib/workflows'
+import {
+  parseWorkflowDefinitionJson,
+  parseWorkflowTriggerJson,
+  type WorkflowDefinition,
+  type WorkflowTriggerConfig,
+} from '@/lib/workflows'
+import { assertWorkflowScopeAccess, toWorkflowScopeAccess } from '@/lib/workflows/authz'
+import {
+  maskWorkflowDefinitionSecrets,
+  maskWorkflowTriggerSecrets,
+} from '@/lib/workflows/secrets'
 
 export default async function WorkflowEditorPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await auth()
@@ -27,6 +37,21 @@ export default async function WorkflowEditorPage({ params }: { params: Promise<{
   const workflow = await prisma.workflow.findFirst({ where: { id, empresaId: access.empresaId } })
   if (!workflow) notFound()
 
+  // D1: el editor solo se abre si el usuario tiene alcance sobre la sede del workflow.
+  try {
+    await assertWorkflowScopeAccess({ workflow, access: toWorkflowScopeAccess(access), action: 'READ' })
+  } catch {
+    redirect('/dashboard/crm/workflows')
+  }
+
+  // F0: los secretos se enmascaran antes de llegar al cliente.
+  const maskedTrigger = maskWorkflowTriggerSecrets(
+    parseWorkflowTriggerJson(workflow.triggerJson),
+  ) as unknown as WorkflowTriggerConfig
+  const maskedDefinition = maskWorkflowDefinitionSecrets(
+    parseWorkflowDefinitionJson(workflow.definitionJson),
+  ) as unknown as WorkflowDefinition
+
   return (
     <div className="space-y-5">
       <WorkflowEditorClient
@@ -36,11 +61,12 @@ export default async function WorkflowEditorPage({ params }: { params: Promise<{
           description: workflow.description,
           status: workflow.status,
           webhookToken: workflow.webhookToken,
-          trigger: parseWorkflowTriggerJson(workflow.triggerJson),
-          definition: parseWorkflowDefinitionJson(workflow.definitionJson),
+          trigger: maskedTrigger,
+          definition: maskedDefinition,
         }}
       />
       <WorkflowRunsClient workflowId={workflow.id} />
     </div>
   )
 }
+

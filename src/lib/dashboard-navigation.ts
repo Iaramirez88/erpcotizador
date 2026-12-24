@@ -19,11 +19,38 @@ function getDashboardNavCatalogItem(href: string) {
   return DASHBOARD_NAV_CATALOG.find((item) => item.href === normalizedHref) ?? null
 }
 
+/**
+ * Determina si la opción de navegación `href` debe mostrarse activa para la ruta actual.
+ *
+ * Regla: una ruta padre solo queda activa si ninguna opción más específica (href más largo)
+ * coincide. Así `/dashboard/inventario` no se marca activa en `/dashboard/inventario/movimientos`
+ * ni en `/dashboard/inventario/traslados`.
+ */
+export function isNavHrefActiveForPath(pathname: string, href: string, knownHrefs: string[]): boolean {
+  const current = normalizeDashboardHref(pathname)
+  const target = normalizeDashboardHref(href)
+
+  if (current === target) return true
+  if (!current.startsWith(`${target}/`)) return false
+
+  return !knownHrefs.some((candidate) => {
+    const normalized = normalizeDashboardHref(candidate)
+    return (
+      normalized.length > target.length &&
+      (current === normalized || current.startsWith(`${normalized}/`))
+    )
+  })
+}
+
 function getLongestPrefixDashboardItem(pathname: string) {
   const normalizedPathname = normalizeDashboardHref(pathname)
   return [...DASHBOARD_NAV_CATALOG]
     .sort((a, b) => b.href.length - a.href.length)
-    .find((item) => item.href !== '/dashboard' && normalizedPathname.startsWith(item.href)) ?? null
+    .find(
+      (item) =>
+        item.href !== '/dashboard' &&
+        (normalizedPathname === item.href || normalizedPathname.startsWith(`${item.href}/`)),
+    ) ?? null
 }
 
 function getDashboardNavItemForPath(pathname: string) {

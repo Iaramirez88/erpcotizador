@@ -2844,6 +2844,46 @@ export default function PosPage() {
     return sortHistoryByCreatedAt(filtered, returnSortDir)
   }, [returns, returnSearch, returnDateFrom, returnDateTo, returnSortDir])
 
+  const moreActionsMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="outline"
+          size="icon"
+          className="h-9 w-9 rounded-full"
+          disabled={isLoading}
+          aria-label={t('pos.actions.more')}
+          title={t('pos.actions.more')}
+        >
+          <MoreVertical className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuItem asChild>
+          <Link href="/dashboard/pos/plantilla">{t('pos.actions.template')}</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={(e) => {
+            e.preventDefault()
+            exportExcel()
+          }}
+          disabled={isLoading}
+        >
+          {t('pos.actions.exportExcel')}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={(e) => {
+            e.preventDefault()
+            openReturn()
+          }}
+          disabled={isLoading}
+        >
+          {t('pos.actions.newReturn')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
   return (
     <div className="space-y-6">
       <ErpPageHero
@@ -2851,49 +2891,10 @@ export default function PosPage() {
         title={<span data-tour="pos-title">{t('pos.title')}</span>}
         description={t('pos.subtitle')}
         titleActions={activeTab !== 'dian' ? (
-          <>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-9 w-9 rounded-full"
-                  disabled={isLoading}
-                  aria-label={t('pos.actions.more')}
-                  title={t('pos.actions.more')}
-                >
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem asChild>
-                  <Link href="/dashboard/pos/plantilla">{t('pos.actions.template')}</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={(e) => {
-                    e.preventDefault()
-                    exportExcel()
-                  }}
-                  disabled={isLoading}
-                >
-                  {t('pos.actions.exportExcel')}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={(e) => {
-                    e.preventDefault()
-                    openReturn()
-                  }}
-                  disabled={isLoading}
-                >
-                  {t('pos.actions.newReturn')}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Button onClick={openCreate} disabled={isLoading} data-tour="pos-new">
-              <Plus className="mr-2 h-4 w-4" />
-              {t('pos.actions.newInvoice')}
-            </Button>
-          </>
+          <Button onClick={openCreate} disabled={isLoading} data-tour="pos-new">
+            <Plus className="mr-2 h-4 w-4" />
+            {t('pos.actions.newInvoice')}
+          </Button>
         ) : undefined}
         actions={activeTab === 'dian' ? (
           <Button variant="secondary" onClick={() => void loadDianDocs()} disabled={dianLoading}>
@@ -2979,6 +2980,7 @@ export default function PosPage() {
                         {t('pos.actions.refresh')}
                       </Button>
                       <DataViewToggle mode={dataViewMode} onChange={setDataViewMode} className="h-9 p-0.5" />
+                      {moreActionsMenu}
                     </>
                   }
                 />
@@ -4799,6 +4801,7 @@ export default function PosPage() {
                         {t('pos.actions.refresh')}
                       </Button>
                       <DataViewToggle mode={returnsViewMode} onChange={setReturnsViewMode} className="h-9 p-0.5" />
+                      {moreActionsMenu}
                     </>
                   }
                 />

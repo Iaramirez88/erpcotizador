@@ -7,12 +7,13 @@ import { Button } from '@/components/ui/button'
 import { ImportDialog } from '@/components/import/import-dialog'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { FileSpreadsheet, MoreVertical, Upload } from 'lucide-react'
 import { RowActionsMenu } from '@/components/ui/row-actions-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { DataViewToggle } from '@/components/dashboard/data-view-toggle'
 import { ErpPageHero } from '@/components/dashboard/erp-page-chrome'
 import { CatalogModuleTabs } from '@/components/inventory/catalog-module-tabs'
@@ -242,6 +243,7 @@ export default function ComprasPage() {
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [formOpen, setFormOpen] = useState(false)
+  const [isImportOpen, setIsImportOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [compras, setCompras] = useState<Compra[]>([])
   const [activeMode, setActiveMode] = useState<PurchaseWorkbenchMode>('purchase')
@@ -764,22 +766,17 @@ export default function ComprasPage() {
         ]}
         title={<span data-tour="compras-title">{currentPurchaseSection.title}</span>}
         description={currentPurchaseSection.description}
-        actions={
-          <>
-            {canManagePurchases ? <ImportDialog module="compras" title={t('purchases.actions.import')} /> : null}
-            {canManagePurchases ? <Button onClick={() => openForm(currentPurchaseSection.primaryActionMode)} data-tour="compras-new">
-              {currentPurchaseSection.primaryActionLabel}
-            </Button> : null}
-            {canManagePurchases ? <Button variant="outline" onClick={() => openForm(currentPurchaseSection.secondaryActionMode)}>
-              {currentPurchaseSection.secondaryActionLabel}
-            </Button> : null}
-            {canManagePurchases ? <Button variant="outline" asChild>
-              <Link href="/dashboard/compras/plantilla">{t('purchases.actions.template')}</Link>
-            </Button> : null}
-            {canManagePurchases ? <Button variant="outline" onClick={exportExcel}>
-              {t('purchases.actions.exportExcel')}
-            </Button> : null}
-          </>
+        titleActions={
+          canManagePurchases ? (
+            <>
+              <Button variant="outline" onClick={() => openForm(currentPurchaseSection.secondaryActionMode)}>
+                {currentPurchaseSection.secondaryActionLabel}
+              </Button>
+              <Button onClick={() => openForm(currentPurchaseSection.primaryActionMode)} data-tour="compras-new">
+                {currentPurchaseSection.primaryActionLabel}
+              </Button>
+            </>
+          ) : null
         }
         stats={[
           { label: 'Recepciones', value: recordedPurchasesCount, hint: 'Registros ya formalizados', tone: 'neutral' },
@@ -790,6 +787,18 @@ export default function ComprasPage() {
 
       <CatalogModuleTabs group="purchases" />
 
+      {canManagePurchases ? (
+        <ImportDialog
+          module="compras"
+          title={t('purchases.actions.import')}
+          open={isImportOpen}
+          onOpenChange={setIsImportOpen}
+          onSuccess={async () => {
+            await load()
+          }}
+        />
+      ) : null}
+
       <Tabs
         value={activeMode}
         onValueChange={(value) => {
@@ -799,11 +808,6 @@ export default function ComprasPage() {
         }}
         className="space-y-6"
       >
-        <TabsList className="grid w-full max-w-xl grid-cols-2 rounded-2xl bg-slate-100 p-1">
-          <TabsTrigger value="purchase" className="rounded-xl">{t('purchases.modes.purchase')}</TabsTrigger>
-          <TabsTrigger value="order" className="rounded-xl">{t('purchases.modes.order')}</TabsTrigger>
-        </TabsList>
-
         {canManagePurchases ? <Dialog
           open={formOpen}
           onOpenChange={(open) => {
@@ -1140,11 +1144,43 @@ export default function ComprasPage() {
                 <CardTitle>{activeMode === 'order' ? t('purchases.list.ordersTitle') : t('purchases.list.title')}</CardTitle>
                 <CardDescription>{activeMode === 'order' ? t('purchases.list.ordersDescription') : t('purchases.list.description')}</CardDescription>
               </div>
-              <div className="flex w-full max-w-2xl items-center justify-end gap-3">
-                <div className="w-full max-w-md">
+              <div className="flex w-full max-w-2xl flex-wrap items-center justify-end gap-2">
+                <div className="w-full max-w-md flex-1 sm:min-w-[220px]">
                   <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('purchases.list.searchPlaceholder')} />
                 </div>
                 <DataViewToggle mode={dataViewMode} onChange={setDataViewMode} />
+                {canManagePurchases ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="h-9 w-9 rounded-full"
+                        aria-label="Más acciones de compras"
+                        title="Más acciones"
+                      >
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-60">
+                      <DropdownMenuItem className="gap-2" asChild>
+                        <Link href="/dashboard/compras/plantilla">
+                          <FileSpreadsheet className="h-4 w-4" />
+                          {t('purchases.actions.template')}
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="gap-2" onSelect={() => exportExcel()}>
+                        <FileSpreadsheet className="h-4 w-4" />
+                        {t('purchases.actions.exportExcel')}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="gap-2" onSelect={() => setIsImportOpen(true)}>
+                        <Upload className="h-4 w-4" />
+                        {t('purchases.actions.import')}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : null}
               </div>
             </div>
           </CardHeader>

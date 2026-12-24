@@ -202,12 +202,6 @@ export default function TrasladosPage() {
     return m
   }, [materials])
 
-  const warehouseById = useMemo(() => {
-    const w = new Map<string, Warehouse>()
-    for (const it of warehouses) w.set(it.id, it)
-    return w
-  }, [warehouses])
-
   function statusLabel(status: Traslado['status'] | string): string {
     if (status === 'COMPLETADO') return t('inventoryTransfers.status.completed')
     if (status === 'PENDIENTE') return t('inventoryTransfers.status.pending')
@@ -225,7 +219,7 @@ export default function TrasladosPage() {
         ]}
         title={t('inventoryTransfers.title')}
         description={t('inventoryTransfers.subtitle')}
-        actions={<Button onClick={openNew}>{t('inventoryTransfers.actions.new')}</Button>}
+        titleActions={<Button onClick={openNew}>{t('inventoryTransfers.actions.new')}</Button>}
       />
 
       <CatalogModuleTabs group="inventory" />

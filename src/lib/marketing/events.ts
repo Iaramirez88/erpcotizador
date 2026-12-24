@@ -1,6 +1,7 @@
 import { Prisma, type MarketingCampaignEventType, type PrismaClient } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { executeWorkflowRun } from '@/lib/workflows'
+import { dispatchWorkflowRun } from '@/lib/workflows/dispatcher'
+import { assertEmpresaPuedeEjecutar, resolveRunSede, type WorkflowActor } from '@/lib/workflows/authz'
 
 /**
  * Eventos de campaña con deduplicación y disparo de workflows por evento.
@@ -72,7 +73,7 @@ export async function dispatchCampaignWorkflowTriggers(args: {
   try {
     const workflows = await prisma.workflow.findMany({
       where: { empresaId: args.empresaId, status: 'ACTIVE' },
-      select: { id: true, empresaId: true, createdById: true, triggerJson: true, definitionJson: true },
+      select: { id: true, empresaId: true, createdById: true, triggerJson: true, definitionJson: true, sedeId: true },
     })
 
     const matching = workflows.filter((workflow) => {
@@ -82,11 +83,27 @@ export async function dispatchCampaignWorkflowTriggers(args: {
       return typeof trigger.eventName === 'string' && trigger.eventName === eventName
     })
 
+    if (!matching.length) return
+
+    // F0: gating de módulo/plan por empresa antes de ejecutar (una vez por evento).
+    try {
+      await assertEmpresaPuedeEjecutar({ empresaId: args.empresaId })
+    } catch {
+      return
+    }
+
+    const actor: WorkflowActor = { kind: 'SYSTEM' }
+
     for (const workflow of matching) {
-      await executeWorkflowRun({
+      const sede = resolveRunSede({ workflowSedeId: workflow.sedeId ?? null, actor })
+      await dispatchWorkflowRun({
         workflow,
         triggerKind: 'EVENT',
         triggerPayload: { eventName, ...(args.payload ?? {}) },
+        actor,
+        sedeId: sede.sedeId,
+        sedeSource: sede.source,
+        triggerMethod: 'EVENT',
       }).catch((error) => {
         const message = error instanceof Error ? error.message : 'Error inesperado'
         console.warn('[marketing-events] Fallo disparando workflow por evento.', { eventName, workflowId: workflow.id, error: message })

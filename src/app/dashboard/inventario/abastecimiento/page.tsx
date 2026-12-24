@@ -466,7 +466,7 @@ export default function AbastecimientoInventarioPage() {
         ]}
         title="Solicitudes de compra"
         description="Centraliza solicitudes internas entre sedes, con prioridad, seguimiento y cumplimiento desde la bodega abastecedora."
-        actions={canManageInventory ? <Button onClick={openNewDialog}>Nueva solicitud</Button> : null}
+        titleActions={canManageInventory ? <Button onClick={openNewDialog}>Nueva solicitud</Button> : null}
       />
 
       <CatalogModuleTabs group="purchases" />

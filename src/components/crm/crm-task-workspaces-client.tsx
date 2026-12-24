@@ -4523,7 +4523,7 @@ export function CrmTaskWorkspacesClient() {
                         return (
                         <Card
                           key={status}
-                          className={`w-[280px] shrink-0 overflow-hidden rounded-[24px] border-slate-200 bg-white shadow-[0_18px_40px_-34px_rgba(15,23,42,0.35)] transition-all xl:min-w-0 xl:flex-1 ${
+                          className={`w-[280px] shrink-0 rounded-[24px] border-slate-200 bg-white shadow-[0_18px_40px_-34px_rgba(15,23,42,0.35)] transition-all xl:min-w-0 xl:flex-1 ${
                             isDropTarget
                               ? "ring-2 ring-sky-400 shadow-[0_24px_50px_-30px_rgba(14,165,233,0.35)]"
                               : ""
@@ -4545,7 +4545,7 @@ export function CrmTaskWorkspacesClient() {
                           }}
                         >
                           <CardHeader
-                            className="border-b border-white/20 px-3 pb-3 pt-3 text-white"
+                            className="sticky top-0 z-10 rounded-t-[24px] border-b border-white/20 px-3 pb-3 pt-3 text-white"
                             style={{ backgroundColor: statusColor }}
                           >
                             <div className="flex items-start justify-between gap-3">

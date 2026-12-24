@@ -55,8 +55,8 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
       variables: { apiUrl: 'https://api.example.com/datos' },
       nodes: [
         { id: 'n-trigger', kind: 'TRIGGER', label: 'Recibir webhook', config: {} },
-        { id: 'n-lookup', kind: 'HTTP_REQUEST', label: 'Consultar API', config: { url: '{{apiUrl}}', method: 'GET' } },
-        { id: 'n-condition', kind: 'CONDITION', label: 'Validar respuesta', config: { text: 'status == 200' } },
+        { id: 'n-lookup', kind: 'HTTP_REQUEST', label: 'Consultar API', config: { url: '{{apiUrl}}', method: 'GET', responseVariable: 'lookup' } },
+        { id: 'n-condition', kind: 'CONDITION', label: 'Validar respuesta', config: { field: '{{lookupStatus}}', operator: 'eq', value: '200' } },
       ],
       edges: [
         { id: 'e-1', from: 'n-trigger', to: 'n-lookup', label: null },

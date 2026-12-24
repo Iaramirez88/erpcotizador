@@ -892,6 +892,8 @@ model Empresa {
   workflows            Workflow[]
   workflowRuns         WorkflowRun[]
   workflowRunSteps     WorkflowRunStep[]
+  workflowWebhookRequests WorkflowWebhookRequest[]
+  workflowVersions     WorkflowVersion[]
   crmMarketingConnections CrmMarketingConnection[]
   crmAdCampaignDailyMetrics CrmAdCampaignDailyMetric[]
   crmAdEntityDailyMetrics CrmAdEntityDailyMetric[]
@@ -2009,6 +2011,8 @@ model Sede {
   crmContacts       CrmContact[]
   crmActivities     CrmActivity[]
   crmTasks          CrmTask[]
+  workflows         Workflow[]    @relation("WorkflowSede")
+  workflowRuns      WorkflowRun[] @relation("WorkflowRunSede")
   crmTaskWorkspaces CrmTaskWorkspace[]
   crmTaskWorkspaceLinks CrmTaskWorkspaceSede[] @relation("CrmTaskWorkspaceSedeLink")
   crmChannelConnections CrmChannelConnection[]
@@ -3090,8 +3094,15 @@ enum CrmSequenceStepKind {
 
 enum WorkflowStatus {
   DRAFT
+  TESTING
   ACTIVE
   PAUSED
+  ARCHIVED
+}
+
+enum WorkflowVersionStatus {
+  DRAFT
+  PUBLISHED
   ARCHIVED
 }
 
@@ -3106,6 +3117,14 @@ enum WorkflowRunStatus {
   RUNNING
   SUCCEEDED
   FAILED
+  WAITING
+  CANCELED
+}
+
+/// Actor de ejecución (P1): USER = sesión (MANUAL); SYSTEM = webhook/cron/evento.
+enum WorkflowActorKind {
+  USER
+  SYSTEM
 }
 
 enum WorkflowNodeKind {
@@ -4663,15 +4682,61 @@ model Workflow {
   /// Token público para el webhook entrante.
   webhookToken String @unique @default(cuid())
 
-  createdById String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  lastRunAt   DateTime?
+  /// Token de pruebas (P6/F7): se genera al pasar a TESTING; ejecuta el borrador.
+  webhookTestToken String? @unique
 
-  runs WorkflowRun[]
+  /// Versión publicada que ejecuta el webhook de producción (F7).
+  publishedVersionId String?
+  publishedVersion   WorkflowVersion? @relation("WorkflowPublishedVersion", fields: [publishedVersionId], references: [id], onDelete: SetNull)
+
+  /// Sede del workflow (D1): null = workflow de toda la empresa (exige alcance EMPRESA).
+  sedeId String?
+  sede   Sede?   @relation("WorkflowSede", fields: [sedeId], references: [id], onDelete: SetNull)
+
+  createdById String
+  /// Publicador (P1): separado del creador. Se llena al pasar a ACTIVE.
+  publishedById String?
+  publishedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  lastRunAt     DateTime?
+
+  runs           WorkflowRun[]
+  webhookRequests WorkflowWebhookRequest[]
+  versions       WorkflowVersion[]
 
   @@index([empresaId, status])
+  @@index([empresaId, sedeId, status])
   @@map("workflows")
+}
+
+/// Snapshot publicable de un workflow (F7). `@@unique([workflowId, version])`.
+model WorkflowVersion {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  workflowId String
+  workflow   Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  version Int
+
+  status WorkflowVersionStatus @default(PUBLISHED)
+
+  definitionJson Json
+  triggerJson    Json
+  changelog      String? @db.Text
+
+  createdById String
+  createdAt   DateTime @default(now())
+  publishedAt DateTime?
+
+  publishedIn Workflow[] @relation("WorkflowPublishedVersion")
+
+  @@unique([workflowId, version])
+  @@index([empresaId, workflowId])
+  @@map("workflow_versions")
 }
 
 model WorkflowRun {
@@ -4686,6 +4751,35 @@ model WorkflowRun {
   status      WorkflowRunStatus  @default(RUNNING)
   triggerKind WorkflowTriggerKind
 
+  /// Actor del run (P1): USER = sesión (MANUAL); SYSTEM = webhook/cron/evento.
+  actorKind   WorkflowActorKind?
+  actorUserId String?
+
+  /// Sede efectiva del run (D1) y su origen.
+  sedeId     String?
+  sede       Sede?   @relation("WorkflowRunSede", fields: [sedeId], references: [id], onDelete: SetNull)
+  sedeSource String?
+  triggerMethod String?
+
+  /// Versión que ejecuta el run (F7); idempotencia de webhook (`Idempotency-Key`/`x-event-id`).
+  workflowVersionId String?
+  idempotencyKey    String?
+
+  /// Runtime asíncrono (F4): espera persistente y reanudación.
+  resumeAt        DateTime?
+  resumeNodeId    String?
+  resumeStateJson Json?
+  contextJson     Json?
+
+  /// Reintentos y propiedad de ejecución (P4): lease + heartbeat.
+  attempt        Int      @default(0)
+  leaseOwner     String?
+  leaseExpiresAt DateTime?
+  heartbeatAt    DateTime?
+
+  canceledAt   DateTime?
+  canceledById String?
+
   triggerPayloadJson Json @default("{}")
   outputJson         Json?
   errorMessage       String? @db.Text
@@ -4697,6 +4791,9 @@ model WorkflowRun {
 
   @@index([empresaId, startedAt])
   @@index([workflowId, startedAt])
+  @@index([empresaId, sedeId, startedAt])
+  @@index([empresaId, status, resumeAt])
+  @@unique([empresaId, idempotencyKey])
   @@map("workflow_runs")
 }
 
@@ -4713,6 +4810,8 @@ model WorkflowRunStep {
   nodeKind WorkflowNodeKind
   status   String @default("SUCCEEDED")
 
+  attempt Int @default(0)
+
   inputJson    Json?
   outputJson   Json?
   errorMessage String? @db.Text
@@ -4724,6 +4823,45 @@ model WorkflowRunStep {
   @@index([runId])
   @@index([empresaId, startedAt])
   @@map("workflow_run_steps")
+}
+
+/// Log de solicitudes al webhook público (F0). Se escribe antes de ejecutar,
+/// incluidos los rechazos. Retención 7 días (P2, purga en F7). Nunca guarda el
+/// token en claro (solo `tokenHash`) ni cabeceras sensibles sin redactar.
+model WorkflowWebhookRequest {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  workflowId String?
+  workflow   Workflow? @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+
+  tokenHash String
+  method    String
+
+  headersRedactedJson Json @default("{}")
+  queryJson           Json @default("{}")
+  bodyJson            Json?
+  bodySize            Int  @default(0)
+
+  ip        String?
+  userAgent String? @db.Text
+
+  authMode   String
+  authOk     Boolean
+  httpStatus Int
+
+  runId        String?
+  errorMessage String? @db.Text
+
+  receivedAt DateTime @default(now())
+  durationMs Int      @default(0)
+
+  @@index([empresaId, receivedAt])
+  @@index([workflowId, receivedAt])
+  @@index([tokenHash, receivedAt])
+  @@map("workflow_webhook_requests")
 }
 
 model InternalChatThread {
