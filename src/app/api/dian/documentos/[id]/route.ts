@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma'
 import { requireApiAccess } from '@/lib/api-rbac'
 import { ModuleKey } from '@prisma/client'
 
+import { sanitizeDianError } from '@/lib/dian/logger'
+
 export const runtime = 'nodejs'
 
 export async function GET(_request: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -52,7 +54,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
 
     return NextResponse.json({ ok: true, data: doc })
   } catch (error) {
-    console.error('Error al obtener documento DIAN:', error)
+    console.error('Error al obtener documento DIAN:', sanitizeDianError(error))
     return NextResponse.json({ ok: false, error: 'Error al obtener documento DIAN' }, { status: 500 })
   }
 }

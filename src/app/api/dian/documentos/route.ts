@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma'
 import { requireApiAccess } from '@/lib/api-rbac'
 import { DianDocumentDirection, DianDocumentType, DianEventType, ModuleKey } from '@prisma/client'
 
+import { sanitizeDianError } from '@/lib/dian/logger'
+
 export const runtime = 'nodejs'
 
 function asString(value: unknown): string {
@@ -65,7 +67,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ ok: true, data: docs })
   } catch (error) {
-    console.error('Error al listar documentos DIAN:', error)
+    console.error('Error al listar documentos DIAN:', sanitizeDianError(error))
     return NextResponse.json({ ok: false, error: 'Error al listar documentos DIAN' }, { status: 500 })
   }
 }
@@ -192,7 +194,7 @@ export async function POST(request: Request) {
       }
     }
 
-    console.error('Error al crear documento DIAN:', error)
+    console.error('Error al crear documento DIAN:', sanitizeDianError(error))
     return NextResponse.json({ ok: false, error: 'Error al crear documento DIAN' }, { status: 500 })
   }
 }

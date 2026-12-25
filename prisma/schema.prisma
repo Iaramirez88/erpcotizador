@@ -28,12 +28,12 @@ model User {
   telefono      String?
   cargo         String?
   sedeDefaultId String?
-  sedeDefault   Sede?     @relation("UserSedeDefault", fields: [sedeDefaultId], references: [id], onDelete: SetNull)
+  sedeDefault   Sede?   @relation("UserSedeDefault", fields: [sedeDefaultId], references: [id], onDelete: SetNull)
 
-  lastLoginAt   DateTime?
+  lastLoginAt DateTime?
 
   // Cuenta suspendida temporalmente por el propio usuario (sin borrar datos).
-  suspendedAt   DateTime?
+  suspendedAt DateTime?
 
   // Seguridad de login: bloqueo por intentos fallidos (anti brute-force por cuenta).
   failedLoginAttempts Int       @default(0)
@@ -54,7 +54,7 @@ model User {
 
   // Versiones de plantilla por empresa creadas por este usuario
   empresaCotizacionTemplateVersionsCreated EmpresaCotizacionTemplateVersion[] @relation("EmpresaCotizacionTemplateVersionCreatedBy")
-  
+
   // Plantilla PDF de remisión (configurable por usuario)
   remisionTemplate RemisionTemplate?
 
@@ -69,51 +69,51 @@ model User {
   sessions Session[]
 
   // Relaciones del negocio
-  cotizaciones Cotizacion[] @relation("CotizacionVendedor")
-  cotizacionesAsignadas Cotizacion[] @relation("CotizacionAssignedTo")
-  ordenes      OrdenTrabajo[] @relation("OrdenVendedor")
-  ordenesAsignadas OrdenTrabajo[] @relation("OrdenAssignedTo")
-  workOrderQualityReviews OrdenTrabajo[] @relation("WorkOrderQualityReviewedBy")
-  workOrderEvents WorkOrderEvent[] @relation("WorkOrderEventCreatedBy")
-  crmLeadsOwned CrmLead[] @relation("CrmLeadOwner")
-  crmLeadsCreated CrmLead[] @relation("CrmLeadCreatedBy")
-  crmLeadsAssignedBy CrmLead[] @relation("CrmLeadAssignedBy")
-  crmOpportunitiesAssigned CrmOpportunity[] @relation("CrmOpportunityAssignedTo")
-  crmOpportunitiesCreated CrmOpportunity[] @relation("CrmOpportunityCreatedBy")
-  crmActivitiesCreated CrmActivity[] @relation("CrmActivityCreatedBy")
-  crmContactsCreated CrmContact[] @relation("CrmContactCreatedBy")
-  crmContactsOwned CrmContact[] @relation("CrmContactOwner")
-  crmTasksAssigned CrmTask[] @relation("CrmTaskAssignedTo")
-  crmTasksCreated CrmTask[] @relation("CrmTaskCreatedBy")
-  crmTaskWorkspacesCreated CrmTaskWorkspace[] @relation("CrmTaskWorkspaceCreatedBy")
-  crmTaskWorkspacesOwned CrmTaskWorkspace[] @relation("CrmTaskWorkspaceOwner")
-  crmTaskWorkspaceProjectsCreated CrmTaskWorkspaceProject[] @relation("CrmTaskWorkspaceProjectCreatedBy")
-  crmTaskWorkspaceMemberships CrmTaskWorkspaceMember[] @relation("CrmTaskWorkspaceMemberUser")
-  crmTaskAssignments CrmTaskAssignment[] @relation("CrmTaskAssignmentUser")
-  crmTaskHistoriesActed CrmTaskHistory[] @relation("CrmTaskHistoryActor")
-  crmGanttPlansCreated CrmGanttPlan[] @relation("CrmGanttPlanCreatedBy")
-  crmAgendaCalendarsCreated CrmAgendaCalendar[] @relation("CrmAgendaCalendarCreatedBy")
-  crmAgendaCalendarsOwned CrmAgendaCalendar[] @relation("CrmAgendaCalendarOwner")
-  crmAgendaCalendarMemberships CrmAgendaCalendarMember[]
-  crmGanttPlanMemberships CrmGanttPlanMember[]
-  crmGanttItemAssignments CrmGanttItemAssignment[]
-  crmGanttComments CrmGanttItemComment[]
-  crmGanttItemReads CrmGanttItemRead[]
-  crmChannelConnectionsCreated CrmChannelConnection[] @relation("CrmChannelConnectionCreatedBy")
+  cotizaciones                      Cotizacion[]                @relation("CotizacionVendedor")
+  cotizacionesAsignadas             Cotizacion[]                @relation("CotizacionAssignedTo")
+  ordenes                           OrdenTrabajo[]              @relation("OrdenVendedor")
+  ordenesAsignadas                  OrdenTrabajo[]              @relation("OrdenAssignedTo")
+  workOrderQualityReviews           OrdenTrabajo[]              @relation("WorkOrderQualityReviewedBy")
+  workOrderEvents                   WorkOrderEvent[]            @relation("WorkOrderEventCreatedBy")
+  crmLeadsOwned                     CrmLead[]                   @relation("CrmLeadOwner")
+  crmLeadsCreated                   CrmLead[]                   @relation("CrmLeadCreatedBy")
+  crmLeadsAssignedBy                CrmLead[]                   @relation("CrmLeadAssignedBy")
+  crmOpportunitiesAssigned          CrmOpportunity[]            @relation("CrmOpportunityAssignedTo")
+  crmOpportunitiesCreated           CrmOpportunity[]            @relation("CrmOpportunityCreatedBy")
+  crmActivitiesCreated              CrmActivity[]               @relation("CrmActivityCreatedBy")
+  crmContactsCreated                CrmContact[]                @relation("CrmContactCreatedBy")
+  crmContactsOwned                  CrmContact[]                @relation("CrmContactOwner")
+  crmTasksAssigned                  CrmTask[]                   @relation("CrmTaskAssignedTo")
+  crmTasksCreated                   CrmTask[]                   @relation("CrmTaskCreatedBy")
+  crmTaskWorkspacesCreated          CrmTaskWorkspace[]          @relation("CrmTaskWorkspaceCreatedBy")
+  crmTaskWorkspacesOwned            CrmTaskWorkspace[]          @relation("CrmTaskWorkspaceOwner")
+  crmTaskWorkspaceProjectsCreated   CrmTaskWorkspaceProject[]   @relation("CrmTaskWorkspaceProjectCreatedBy")
+  crmTaskWorkspaceMemberships       CrmTaskWorkspaceMember[]    @relation("CrmTaskWorkspaceMemberUser")
+  crmTaskAssignments                CrmTaskAssignment[]         @relation("CrmTaskAssignmentUser")
+  crmTaskHistoriesActed             CrmTaskHistory[]            @relation("CrmTaskHistoryActor")
+  crmGanttPlansCreated              CrmGanttPlan[]              @relation("CrmGanttPlanCreatedBy")
+  crmAgendaCalendarsCreated         CrmAgendaCalendar[]         @relation("CrmAgendaCalendarCreatedBy")
+  crmAgendaCalendarsOwned           CrmAgendaCalendar[]         @relation("CrmAgendaCalendarOwner")
+  crmAgendaCalendarMemberships      CrmAgendaCalendarMember[]
+  crmGanttPlanMemberships           CrmGanttPlanMember[]
+  crmGanttItemAssignments           CrmGanttItemAssignment[]
+  crmGanttComments                  CrmGanttItemComment[]
+  crmGanttItemReads                 CrmGanttItemRead[]
+  crmChannelConnectionsCreated      CrmChannelConnection[]      @relation("CrmChannelConnectionCreatedBy")
   crmChannelSettingsVersionsCreated CrmChannelSettingsVersion[] @relation("CrmChannelSettingsVersionCreatedBy")
-  crmMarketingConnectionsCreated CrmMarketingConnection[] @relation("CrmMarketingConnectionCreatedBy")
-  crmContentBriefsCreated CrmContentBrief[] @relation("CrmContentBriefCreatedBy")
-  crmConversationsAssigned CrmConversation[] @relation("CrmConversationAssignedTo")
-  crmMessagesSent CrmMessage[] @relation("CrmMessageSentBy")
-  marketingCampaignsCreated MarketingCampaign[] @relation("MarketingCampaignCreatedBy")
-  marketingSuppressionsCreated MarketingSuppression[] @relation("MarketingSuppressionCreatedBy")
-  internalChatParticipants InternalChatParticipant[]
-  internalChatMessagesSent InternalChatMessage[] @relation("InternalChatMessageSentBy")
-  internalChatsCreated InternalChatThread[] @relation("InternalChatThreadCreatedBy")
-  helpTicketsRequested HelpTicket[] @relation("HelpTicketRequester")
-  helpTicketsAssigned HelpTicket[] @relation("HelpTicketAssignedTo")
-  helpTicketMessages HelpTicketMessage[] @relation("HelpTicketMessageAuthor")
-  helpTicketActivities HelpTicketActivity[] @relation("HelpTicketActivityActor")
+  crmMarketingConnectionsCreated    CrmMarketingConnection[]    @relation("CrmMarketingConnectionCreatedBy")
+  crmContentBriefsCreated           CrmContentBrief[]           @relation("CrmContentBriefCreatedBy")
+  crmConversationsAssigned          CrmConversation[]           @relation("CrmConversationAssignedTo")
+  crmMessagesSent                   CrmMessage[]                @relation("CrmMessageSentBy")
+  marketingCampaignsCreated         MarketingCampaign[]         @relation("MarketingCampaignCreatedBy")
+  marketingSuppressionsCreated      MarketingSuppression[]      @relation("MarketingSuppressionCreatedBy")
+  internalChatParticipants          InternalChatParticipant[]
+  internalChatMessagesSent          InternalChatMessage[]       @relation("InternalChatMessageSentBy")
+  internalChatsCreated              InternalChatThread[]        @relation("InternalChatThreadCreatedBy")
+  helpTicketsRequested              HelpTicket[]                @relation("HelpTicketRequester")
+  helpTicketsAssigned               HelpTicket[]                @relation("HelpTicketAssignedTo")
+  helpTicketMessages                HelpTicketMessage[]         @relation("HelpTicketMessageAuthor")
+  helpTicketActivities              HelpTicketActivity[]        @relation("HelpTicketActivityActor")
 
   // Auditoría de cotizaciones
   cotizacionAuditEventsPerformed CotizacionAuditEvent[] @relation("CotizacionAuditPerformedBy")
@@ -138,21 +138,21 @@ model User {
   accountRetentionNotices AccountRetentionNotice[] @relation("AccountRetentionNotices")
 
   // RBAC por sede / equipos
-  sedeMemberships SedeMembership[]
-  teamMemberships TeamMember[]
-  moduleAccess    UserModuleAccess[]
-  globalAccess    UserGlobalAccess?
-  capabilityGrants UserCapabilityGrant[] @relation("UserCapabilityGrantSubject")
-  capabilityGrantsAuthored UserCapabilityGrant[] @relation("UserCapabilityGrantGrantedBy")
-  permissionProfilesCreated PermissionProfile[] @relation("PermissionProfileCreatedBy")
-  permissionProfileAssignments PermissionProfileAssignment[] @relation("PermissionProfileAssignmentUser")
+  sedeMemberships                     SedeMembership[]
+  teamMemberships                     TeamMember[]
+  moduleAccess                        UserModuleAccess[]
+  globalAccess                        UserGlobalAccess?
+  capabilityGrants                    UserCapabilityGrant[]         @relation("UserCapabilityGrantSubject")
+  capabilityGrantsAuthored            UserCapabilityGrant[]         @relation("UserCapabilityGrantGrantedBy")
+  permissionProfilesCreated           PermissionProfile[]           @relation("PermissionProfileCreatedBy")
+  permissionProfileAssignments        PermissionProfileAssignment[] @relation("PermissionProfileAssignmentUser")
   permissionProfileAssignmentsApplied PermissionProfileAssignment[] @relation("PermissionProfileAssignmentAppliedBy")
-  backupAccessGrants BackupAccessGrant[] @relation("BackupAccessGrantUser")
-  empresaBackupsCreated EmpresaBackup[] @relation("EmpresaBackupCreatedBy")
-  empresaBackupsImported EmpresaBackup[] @relation("EmpresaBackupImportedBy")
+  backupAccessGrants                  BackupAccessGrant[]           @relation("BackupAccessGrantUser")
+  empresaBackupsCreated               EmpresaBackup[]               @relation("EmpresaBackupCreatedBy")
+  empresaBackupsImported              EmpresaBackup[]               @relation("EmpresaBackupImportedBy")
 
   // Notificaciones
-  notifications Notification[]
+  notifications        Notification[]
   webPushSubscriptions WebPushSubscription[]
 
   litografiaPaperRequestsCreated  LitografiaPaperRequest[] @relation("LitografiaPaperRequestCreatedBy")
@@ -166,73 +166,75 @@ model User {
   helpVideos HelpVideo[]
 
   // Servicios web privados
-  websiteServicesCreated WebsiteService[] @relation("WebsiteServiceCreatedBy")
-  websiteServicesUpdated WebsiteService[] @relation("WebsiteServiceUpdatedBy")
-  websiteServiceModuleAccesses WebsiteServiceModuleAccess[]
-  websiteProjectsCreated WebsiteProject[] @relation("WebsiteProjectCreatedBy")
-  websiteProjectsUpdated WebsiteProject[] @relation("WebsiteProjectUpdatedBy")
-  websiteProjectPageVersionsCreated WebsiteProjectPageVersion[] @relation("WebsiteProjectPageVersionCreatedBy")
+  websiteServicesCreated            WebsiteService[]             @relation("WebsiteServiceCreatedBy")
+  websiteServicesUpdated            WebsiteService[]             @relation("WebsiteServiceUpdatedBy")
+  websiteServiceModuleAccesses      WebsiteServiceModuleAccess[]
+  websiteProjectsCreated            WebsiteProject[]             @relation("WebsiteProjectCreatedBy")
+  websiteProjectsUpdated            WebsiteProject[]             @relation("WebsiteProjectUpdatedBy")
+  websiteProjectPageVersionsCreated WebsiteProjectPageVersion[]  @relation("WebsiteProjectPageVersionCreatedBy")
 
   // Inventario
   inventoryMovements InventoryMovement[]
 
   // POS (facturación interna)
-  posInvoicesCreated PosInvoice[] @relation("PosInvoiceCreatedBy")
+  posInvoicesCreated             PosInvoice[]           @relation("PosInvoiceCreatedBy")
   posInvoiceAuditEventsPerformed PosInvoiceAuditEvent[] @relation("PosInvoiceAuditPerformedBy")
-  posReturnsCreated  PosReturn[]  @relation("PosReturnCreatedBy")
+  posReturnsCreated              PosReturn[]            @relation("PosReturnCreatedBy")
 
   // DIAN (documentos electrónicos)
-  dianDocumentsCreated DianElectronicDocument[] @relation("DianDocCreatedBy")
+  dianDocumentsCreated           DianElectronicDocument[] @relation("DianDocCreatedBy")
+  dianProviderConnectionsCreated DianProviderConnection[] @relation("DianConnectionCreatedBy")
+  dianConfigAuditEventsPerformed DianConfigAuditEvent[]   @relation("DianConfigAuditPerformedBy")
 
   // Remisiones
-  remisionesCreadas Remision[] @relation("RemisionCreatedBy")
+  remisionesCreadas   Remision[] @relation("RemisionCreatedBy")
   remisionesAsignadas Remision[] @relation("RemisionAssignedTo")
-  
+
   // Traslados de inventario
-  transfersCreated   InventoryTransfer[] @relation("TransferCreated")
-  transfersCompleted InventoryTransfer[] @relation("TransferCompleted")
-  inventorySupplyRequestsCreated InventorySupplyRequest[] @relation("InventorySupplyRequestCreatedBy")
+  transfersCreated                 InventoryTransfer[]      @relation("TransferCreated")
+  transfersCompleted               InventoryTransfer[]      @relation("TransferCompleted")
+  inventorySupplyRequestsCreated   InventorySupplyRequest[] @relation("InventorySupplyRequestCreatedBy")
   inventorySupplyRequestsFulfilled InventorySupplyRequest[] @relation("InventorySupplyRequestFulfilledBy")
 
   // Contabilidad
-  accountingJournalEntriesCreated AccountingJournalEntry[] @relation("AccountingJournalEntryCreatedBy")
-  accountingPeriodsCreated       AccountingPeriod[]       @relation("AccountingPeriodCreatedBy")
-  accountingVouchersCreated      AccountingVoucher[]      @relation("AccountingVoucherCreatedBy")
-  accountingVouchersApproved     AccountingVoucher[]      @relation("AccountingVoucherApprovedBy")
-  treasuryReconciliationsClosed  TreasuryBankReconciliation[] @relation("TreasuryReconciliationClosedBy")
+  accountingJournalEntriesCreated AccountingJournalEntry[]     @relation("AccountingJournalEntryCreatedBy")
+  accountingPeriodsCreated        AccountingPeriod[]           @relation("AccountingPeriodCreatedBy")
+  accountingVouchersCreated       AccountingVoucher[]          @relation("AccountingVoucherCreatedBy")
+  accountingVouchersApproved      AccountingVoucher[]          @relation("AccountingVoucherApprovedBy")
+  treasuryReconciliationsClosed   TreasuryBankReconciliation[] @relation("TreasuryReconciliationClosedBy")
 
   // Nómina
-  payrollEmployeeProfile   PayrollEmployee?   @relation("PayrollEmployeeUser")
-  payrollNoveltiesCreated  PayrollNovelty[]   @relation("PayrollNoveltyCreatedBy")
-  payrollNoveltiesApproved PayrollNovelty[]   @relation("PayrollNoveltyApprovedBy")
-  payrollSettlementsCreated PayrollSettlement[] @relation("PayrollSettlementCreatedBy")
-  payrollAttendanceEntriesCreated PayrollAttendanceEntry[] @relation("PayrollAttendanceCreatedBy")
-  payrollAttendanceEntriesApproved PayrollAttendanceEntry[] @relation("PayrollAttendanceApprovedBy")
-  payrollBenefitRequestsCreated PayrollBenefitRequest[] @relation("PayrollBenefitCreatedBy")
-  payrollBenefitRequestsApproved PayrollBenefitRequest[] @relation("PayrollBenefitApprovedBy")
-  payrollDocumentsSigned PayrollEmployeeDocument[] @relation("PayrollDocumentSignedBy")
-  payrollOnboardingJourneysOwned PayrollOnboardingJourney[] @relation("PayrollOnboardingOwner")
-  payrollServiceCasesAssigned PayrollEmployeeServiceCase[] @relation("PayrollServiceAssignedTo")
-  payrollServiceCasesResolved PayrollEmployeeServiceCase[] @relation("PayrollServiceResolvedBy")
-  payrollWhistleblowerCasesAssigned PayrollWhistleblowerCase[] @relation("PayrollWhistleAssignedTo")
-  payrollWhistleblowerCasesResolved PayrollWhistleblowerCase[] @relation("PayrollWhistleResolvedBy")
+  payrollEmployeeProfile            PayrollEmployee?              @relation("PayrollEmployeeUser")
+  payrollNoveltiesCreated           PayrollNovelty[]              @relation("PayrollNoveltyCreatedBy")
+  payrollNoveltiesApproved          PayrollNovelty[]              @relation("PayrollNoveltyApprovedBy")
+  payrollSettlementsCreated         PayrollSettlement[]           @relation("PayrollSettlementCreatedBy")
+  payrollAttendanceEntriesCreated   PayrollAttendanceEntry[]      @relation("PayrollAttendanceCreatedBy")
+  payrollAttendanceEntriesApproved  PayrollAttendanceEntry[]      @relation("PayrollAttendanceApprovedBy")
+  payrollBenefitRequestsCreated     PayrollBenefitRequest[]       @relation("PayrollBenefitCreatedBy")
+  payrollBenefitRequestsApproved    PayrollBenefitRequest[]       @relation("PayrollBenefitApprovedBy")
+  payrollDocumentsSigned            PayrollEmployeeDocument[]     @relation("PayrollDocumentSignedBy")
+  payrollOnboardingJourneysOwned    PayrollOnboardingJourney[]    @relation("PayrollOnboardingOwner")
+  payrollServiceCasesAssigned       PayrollEmployeeServiceCase[]  @relation("PayrollServiceAssignedTo")
+  payrollServiceCasesResolved       PayrollEmployeeServiceCase[]  @relation("PayrollServiceResolvedBy")
+  payrollWhistleblowerCasesAssigned PayrollWhistleblowerCase[]    @relation("PayrollWhistleAssignedTo")
+  payrollWhistleblowerCasesResolved PayrollWhistleblowerCase[]    @relation("PayrollWhistleResolvedBy")
   payrollRecruitmentCandidatesOwned PayrollRecruitmentCandidate[] @relation("PayrollRecruitmentOwner")
-  payrollSurveyCampaignsOwned PayrollSurveyCampaign[] @relation("PayrollSurveyOwner")
-  payrollPerformanceReviewsOwned PayrollPerformanceReview[] @relation("PayrollPerformanceOwner")
-  payrollTrainingAssignmentsOwned PayrollTrainingAssignment[] @relation("PayrollTrainingOwner")
-  payrollAccessProfiles PayrollAccessProfile[]
-  payrollWorkflowTemplatesOwned PayrollWorkflowTemplate[] @relation("PayrollWorkflowOwner")
-  payrollPeopleReportsOwned PayrollPeopleReport[] @relation("PayrollPeopleReportOwner")
+  payrollSurveyCampaignsOwned       PayrollSurveyCampaign[]       @relation("PayrollSurveyOwner")
+  payrollPerformanceReviewsOwned    PayrollPerformanceReview[]    @relation("PayrollPerformanceOwner")
+  payrollTrainingAssignmentsOwned   PayrollTrainingAssignment[]   @relation("PayrollTrainingOwner")
+  payrollAccessProfiles             PayrollAccessProfile[]
+  payrollWorkflowTemplatesOwned     PayrollWorkflowTemplate[]     @relation("PayrollWorkflowOwner")
+  payrollPeopleReportsOwned         PayrollPeopleReport[]         @relation("PayrollPeopleReportOwner")
 
   // Productos personalizados (solicitudes)
   customProductRequestsCreated  CustomProductRequest[] @relation("CustomProductRequestCreatedBy")
   customProductRequestsApproved CustomProductRequest[] @relation("CustomProductRequestApprovedBy")
 
   // Odontología
-  odontologyAppointmentsAssigned OdontologyAppointment[] @relation("OdontologyAppointmentAssignedDentist")
-  odontologyAppointmentsCreated OdontologyAppointment[] @relation("OdontologyAppointmentCreatedBy")
+  odontologyAppointmentsAssigned   OdontologyAppointment[]    @relation("OdontologyAppointmentAssignedDentist")
+  odontologyAppointmentsCreated    OdontologyAppointment[]    @relation("OdontologyAppointmentCreatedBy")
   odontologyClinicalRecordsCreated OdontologyClinicalRecord[] @relation("OdontologyClinicalRecordCreatedBy")
-  odontologyTreatmentPlansCreated OdontologyTreatmentPlan[] @relation("OdontologyTreatmentPlanCreatedBy")
+  odontologyTreatmentPlansCreated  OdontologyTreatmentPlan[]  @relation("OdontologyTreatmentPlanCreatedBy")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -272,7 +274,7 @@ model PasswordResetToken {
 }
 
 model RegistrationInvite {
-  id       String @id @default(cuid())
+  id        String  @id @default(cuid())
   empresaId String
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
@@ -294,7 +296,7 @@ model CotizacionTemplate {
   userId String @unique
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  settings Json @default("{}")
+  settings        Json @default("{}")
   defaultSettings Json @default("{}")
 
   createdAt DateTime @default(now())
@@ -308,7 +310,7 @@ model CotizacionTemplateVersion {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  settings Json @default("{}")
+  settings        Json @default("{}")
   defaultSettings Json @default("{}")
 
   createdAt DateTime @default(now())
@@ -318,11 +320,11 @@ model CotizacionTemplateVersion {
 }
 
 model EmpresaCotizacionTemplate {
-  id       String @id @default(cuid())
-  empresaId String @unique
+  id        String  @id @default(cuid())
+  empresaId String  @unique
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
-  settings Json @default("{}")
+  settings        Json @default("{}")
   defaultSettings Json @default("{}")
 
   createdAt DateTime @default(now())
@@ -332,14 +334,14 @@ model EmpresaCotizacionTemplate {
 }
 
 model EmpresaCotizacionTemplateVersion {
-  id        String @id @default(cuid())
-  empresaId  String
-  empresa    Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  id        String  @id @default(cuid())
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   createdByUserId String?
   createdByUser   User?   @relation("EmpresaCotizacionTemplateVersionCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
 
-  settings Json @default("{}")
+  settings        Json @default("{}")
   defaultSettings Json @default("{}")
 
   createdAt DateTime @default(now())
@@ -750,6 +752,15 @@ enum DianDocumentType {
   CREDIT_NOTE
   DEBIT_NOTE
   ELECTRONIC_INSTRUMENT
+  SUPPORT_DOCUMENT
+  ADJUSTMENT_NOTE
+}
+
+enum DianTransmissionStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  ERROR_COMMUNICATION
 }
 
 enum DianDocumentStatus {
@@ -776,26 +787,26 @@ enum DianEventType {
 // ============================================
 
 model Empresa {
-  id        String  @id @default(cuid())
+  id              String  @id @default(cuid())
   // Código corto, visible y único para identificar el espacio de trabajo.
   // No es un token de acceso; se usa para referenciar/simplificar.
-  workspaceCode String? @unique
+  workspaceCode   String? @unique
   // Usuario dueño de facturación/planes. Solo este usuario debe ver la vista de Plan.
   // Se guarda como id (string) para evitar ambigüedad de múltiples relaciones User↔Empresa.
   planOwnerUserId String?
-  nombre    String
-  nit       String  @unique
-  direccion String?
-  telefono  String?
-  whatsapp  String?
-  email     String?
-  logo      String?
+  nombre          String
+  nit             String  @unique
+  direccion       String?
+  telefono        String?
+  whatsapp        String?
+  email           String?
+  logo            String?
 
-  businessType String?
-  onboardingStatus String @default("COMPLETED")
+  businessType          String?
+  onboardingStatus      String    @default("COMPLETED")
   onboardingCompletedAt DateTime?
-  onboardingData Json @default("{}")
-  dashboardConfig Json @default("{}")
+  onboardingData        Json      @default("{}")
+  dashboardConfig       Json      @default("{}")
 
   dianSettings Json @default("{}")
 
@@ -829,19 +840,19 @@ model Empresa {
   stripeCurrentPeriodEnd   DateTime?
   stripeCancelAtPeriodEnd  Boolean   @default(false)
 
-  billingInvoices BillingInvoice[]
-  savedPaymentMethods SavedPaymentMethod[]
-  moduleOverrides EmpresaModuleOverride[]
-  capacityOverrides EmpresaCapacityOverride[]
-  domainEntitlements DomainEntitlement[]
-  capabilityEntitlements CapabilityEntitlement[]
-  capabilityGrants UserCapabilityGrant[]
-  permissionProfiles PermissionProfile[]
+  billingInvoices              BillingInvoice[]
+  savedPaymentMethods          SavedPaymentMethod[]
+  moduleOverrides              EmpresaModuleOverride[]
+  capacityOverrides            EmpresaCapacityOverride[]
+  domainEntitlements           DomainEntitlement[]
+  capabilityEntitlements       CapabilityEntitlement[]
+  capabilityGrants             UserCapabilityGrant[]
+  permissionProfiles           PermissionProfile[]
   permissionProfileAssignments PermissionProfileAssignment[]
-  backupAccessGrants BackupAccessGrant[]
-  backups EmpresaBackup[]
+  backupAccessGrants           BackupAccessGrant[]
+  backups                      EmpresaBackup[]
 
-  inventoryMovements InventoryMovement[]
+  inventoryMovements      InventoryMovement[]
   inventorySupplyRequests InventorySupplyRequest[]
 
   // Bodegas / stock / POS
@@ -850,72 +861,74 @@ model Empresa {
   posReturns  PosReturn[]
 
   // DIAN (documentos electrónicos)
-  dianDocuments DianElectronicDocument[]
+  dianDocuments           DianElectronicDocument[]
+  dianProviderConnections DianProviderConnection[]
+  dianConfigAuditEvents   DianConfigAuditEvent[]
 
-  usuarios       User[]
-  helpTickets HelpTicket[]
-  helpTicketMessages HelpTicketMessage[]
+  usuarios             User[]
+  helpTickets          HelpTicket[]
+  helpTicketMessages   HelpTicketMessage[]
   helpTicketActivities HelpTicketActivity[]
 
   // Plantilla PDF de cotización compartida por empresa
-  cotizacionTemplate EmpresaCotizacionTemplate?
-  cotizacionTemplateVersions EmpresaCotizacionTemplateVersion[]
-  globalAccesses UserGlobalAccess[]
-  clientes       Cliente[]
-  crmLeads       CrmLead[]
-  crmOpportunities CrmOpportunity[]
-  crmStageSettings CrmStageSetting[]
-  crmContacts      CrmContact[]
-  crmActivities  CrmActivity[]
-  crmTasks       CrmTask[]
-  crmTaskWorkspaces CrmTaskWorkspace[]
-  crmTaskWorkspaceProjects CrmTaskWorkspaceProject[]
-  crmTaskAssignments CrmTaskAssignment[]
-  crmTaskHistories CrmTaskHistory[]
-  crmAgendaCalendars CrmAgendaCalendar[]
-  crmAgendaCalendarMembers CrmAgendaCalendarMember[]
-  crmGanttPlans CrmGanttPlan[]
-  crmGanttPlanMembers CrmGanttPlanMember[]
-  crmChannelConnections CrmChannelConnection[]
-  crmConversations     CrmConversation[]
-  crmMessages          CrmMessage[]
-  crmLeadCaptures      CrmLeadCapture[]
-  crmScoringSettings   CrmScoringSettings?
-  crmScoringRules      CrmScoringRule[]
-  crmLeadScoreEvents   CrmLeadScoreEvent[]
-  crmAssignmentRules   CrmAssignmentRule[]
-  crmContactConsents   CrmContactConsent[]
-  crmPipelines         CrmPipeline[]
-  crmSequences         CrmSequence[]
-  crmSequenceEnrollments CrmSequenceEnrollment[]
-  crmSequenceSends     CrmSequenceSend[]
-  workflows            Workflow[]
-  workflowRuns         WorkflowRun[]
-  workflowRunSteps     WorkflowRunStep[]
-  workflowWebhookRequests WorkflowWebhookRequest[]
-  workflowVersions     WorkflowVersion[]
-  crmMarketingConnections CrmMarketingConnection[]
-  crmAdCampaignDailyMetrics CrmAdCampaignDailyMetric[]
-  crmAdEntityDailyMetrics CrmAdEntityDailyMetric[]
-  crmSeoKeywords CrmSeoKeyword[]
-  crmSeoKeywordPositions CrmSeoKeywordPosition[]
-  crmSeoSerpTasks CrmSeoSerpTask[]
-  websiteSeoAudits WebsiteSeoAudit[]
-  crmContentBriefs CrmContentBrief[]
-  marketingCampaigns           MarketingCampaign[]
-  marketingCampaignRecipients  MarketingCampaignRecipient[]
-  marketingMessageTemplates    MarketingMessageTemplate[]
-  marketingSuppressions        MarketingSuppression[]
-  marketingCampaignEvents      MarketingCampaignEvent[]
-  internalChatThreads  InternalChatThread[]
-  internalChatMessages InternalChatMessage[]
-  productTypeOptions ProductTypeOption[]
-  productCategoryOptions ProductCategoryOption[]
+  cotizacionTemplate            EmpresaCotizacionTemplate?
+  cotizacionTemplateVersions    EmpresaCotizacionTemplateVersion[]
+  globalAccesses                UserGlobalAccess[]
+  clientes                      Cliente[]
+  crmLeads                      CrmLead[]
+  crmOpportunities              CrmOpportunity[]
+  crmStageSettings              CrmStageSetting[]
+  crmContacts                   CrmContact[]
+  crmActivities                 CrmActivity[]
+  crmTasks                      CrmTask[]
+  crmTaskWorkspaces             CrmTaskWorkspace[]
+  crmTaskWorkspaceProjects      CrmTaskWorkspaceProject[]
+  crmTaskAssignments            CrmTaskAssignment[]
+  crmTaskHistories              CrmTaskHistory[]
+  crmAgendaCalendars            CrmAgendaCalendar[]
+  crmAgendaCalendarMembers      CrmAgendaCalendarMember[]
+  crmGanttPlans                 CrmGanttPlan[]
+  crmGanttPlanMembers           CrmGanttPlanMember[]
+  crmChannelConnections         CrmChannelConnection[]
+  crmConversations              CrmConversation[]
+  crmMessages                   CrmMessage[]
+  crmLeadCaptures               CrmLeadCapture[]
+  crmScoringSettings            CrmScoringSettings?
+  crmScoringRules               CrmScoringRule[]
+  crmLeadScoreEvents            CrmLeadScoreEvent[]
+  crmAssignmentRules            CrmAssignmentRule[]
+  crmContactConsents            CrmContactConsent[]
+  crmPipelines                  CrmPipeline[]
+  crmSequences                  CrmSequence[]
+  crmSequenceEnrollments        CrmSequenceEnrollment[]
+  crmSequenceSends              CrmSequenceSend[]
+  workflows                     Workflow[]
+  workflowRuns                  WorkflowRun[]
+  workflowRunSteps              WorkflowRunStep[]
+  workflowWebhookRequests       WorkflowWebhookRequest[]
+  workflowVersions              WorkflowVersion[]
+  crmMarketingConnections       CrmMarketingConnection[]
+  crmAdCampaignDailyMetrics     CrmAdCampaignDailyMetric[]
+  crmAdEntityDailyMetrics       CrmAdEntityDailyMetric[]
+  crmSeoKeywords                CrmSeoKeyword[]
+  crmSeoKeywordPositions        CrmSeoKeywordPosition[]
+  crmSeoSerpTasks               CrmSeoSerpTask[]
+  websiteSeoAudits              WebsiteSeoAudit[]
+  crmContentBriefs              CrmContentBrief[]
+  marketingCampaigns            MarketingCampaign[]
+  marketingCampaignRecipients   MarketingCampaignRecipient[]
+  marketingMessageTemplates     MarketingMessageTemplate[]
+  marketingSuppressions         MarketingSuppression[]
+  marketingCampaignEvents       MarketingCampaignEvent[]
+  internalChatThreads           InternalChatThread[]
+  internalChatMessages          InternalChatMessage[]
+  productTypeOptions            ProductTypeOption[]
+  productCategoryOptions        ProductCategoryOption[]
   productCustomFieldDefinitions ProductCustomFieldDefinition[]
-  materiales     Material[]
-  terminados     Terminado[]
-  customProductRequests CustomProductRequest[]
-  maquinas       Maquina[]
+  materiales                    Material[]
+  terminados                    Terminado[]
+  customProductRequests         CustomProductRequest[]
+  maquinas                      Maquina[]
 
   remisiones Remision[]
 
@@ -923,16 +936,16 @@ model Empresa {
   compras     Compra[]
   compraPagos CompraPago[]
 
-  sedes         Sede[]
-  notifications Notification[]
-  workspaceAccessRequests WorkspaceAccessRequest[]
-  billingReminderLogs BillingReminderLog[]
-  websiteServices WebsiteService[]
-  websiteServiceModuleAccesses WebsiteServiceModuleAccess[]
-  websiteServiceReminderSetting WebsiteServiceReminderSetting?
-  websiteServiceReminderLogs WebsiteServiceReminderLog[]
+  sedes                          Sede[]
+  notifications                  Notification[]
+  workspaceAccessRequests        WorkspaceAccessRequest[]
+  billingReminderLogs            BillingReminderLog[]
+  websiteServices                WebsiteService[]
+  websiteServiceModuleAccesses   WebsiteServiceModuleAccess[]
+  websiteServiceReminderSetting  WebsiteServiceReminderSetting?
+  websiteServiceReminderLogs     WebsiteServiceReminderLog[]
   websiteServiceMessageTemplates WebsiteServiceMessageTemplate[]
-  websiteProjects WebsiteProject[]
+  websiteProjects                WebsiteProject[]
 
   // Tarifario global de Litografía (misma configuración para todas las sedes)
   litografiaPrintProfiles LitografiaPrintProfile[]
@@ -947,50 +960,50 @@ model Empresa {
   configDropdowns ConfigDropdown[]
 
   // Odontología
-  odontologyAppointments OdontologyAppointment[]
-  odontologyPatientProfiles OdontologyPatientProfile[]
-  odontologyClinicalRecords OdontologyClinicalRecord[]
-  odontologyTreatmentPlans OdontologyTreatmentPlan[]
+  odontologyAppointments       OdontologyAppointment[]
+  odontologyPatientProfiles    OdontologyPatientProfile[]
+  odontologyClinicalRecords    OdontologyClinicalRecord[]
+  odontologyTreatmentPlans     OdontologyTreatmentPlan[]
   odontologyTreatmentPlanItems OdontologyTreatmentPlanItem[]
-  
+
   inventoryTransfers InventoryTransfer[]
 
   // Contabilidad (configurable por empresa)
-  accountingAccounts       AccountingAccount[]
-  accountingCostCenters    AccountingCostCenter[]
-  accountingRules          AccountingRule[]
-  accountingPeriods        AccountingPeriod[]
-  accountingVouchers       AccountingVoucher[]
-  accountingJournalEntries AccountingJournalEntry[]
-  decisionEngineSnapshots  DecisionEngineSnapshot[]
-  treasuryBankAccounts     TreasuryBankAccount[]
-  treasuryBankMovements    TreasuryBankMovement[]
+  accountingAccounts          AccountingAccount[]
+  accountingCostCenters       AccountingCostCenter[]
+  accountingRules             AccountingRule[]
+  accountingPeriods           AccountingPeriod[]
+  accountingVouchers          AccountingVoucher[]
+  accountingJournalEntries    AccountingJournalEntry[]
+  decisionEngineSnapshots     DecisionEngineSnapshot[]
+  treasuryBankAccounts        TreasuryBankAccount[]
+  treasuryBankMovements       TreasuryBankMovement[]
   treasuryBankReconciliations TreasuryBankReconciliation[]
 
   // Nómina
-  payrollEmployees   PayrollEmployee[]
-  payrollContracts   PayrollContract[]
-  payrollPeriods     PayrollPeriod[]
-  payrollPeriodItems PayrollPeriodItem[]
-  payrollNovelties   PayrollNovelty[]
-  payrollSettlements PayrollSettlement[]
-  payrollPayslips    PayrollPayslip[]
-  payrollAttendanceEntries PayrollAttendanceEntry[]
-  payrollBenefitRequests PayrollBenefitRequest[]
-  payrollEmployeeDocuments PayrollEmployeeDocument[]
-  payrollOnboardingJourneys PayrollOnboardingJourney[]
-  payrollEmployeeServiceCases PayrollEmployeeServiceCase[]
-  payrollWhistleblowerCases PayrollWhistleblowerCase[]
+  payrollEmployees             PayrollEmployee[]
+  payrollContracts             PayrollContract[]
+  payrollPeriods               PayrollPeriod[]
+  payrollPeriodItems           PayrollPeriodItem[]
+  payrollNovelties             PayrollNovelty[]
+  payrollSettlements           PayrollSettlement[]
+  payrollPayslips              PayrollPayslip[]
+  payrollAttendanceEntries     PayrollAttendanceEntry[]
+  payrollBenefitRequests       PayrollBenefitRequest[]
+  payrollEmployeeDocuments     PayrollEmployeeDocument[]
+  payrollOnboardingJourneys    PayrollOnboardingJourney[]
+  payrollEmployeeServiceCases  PayrollEmployeeServiceCase[]
+  payrollWhistleblowerCases    PayrollWhistleblowerCase[]
   payrollRecruitmentCandidates PayrollRecruitmentCandidate[]
-  payrollSurveyCampaigns PayrollSurveyCampaign[]
-  payrollPerformanceReviews PayrollPerformanceReview[]
-  payrollTrainingAssignments PayrollTrainingAssignment[]
-  payrollBenefitOfferings PayrollBenefitOffering[]
-  payrollOrgUnits    PayrollOrgUnit[]
-  payrollPortalHighlights PayrollPortalHighlight[]
-  payrollAccessProfiles PayrollAccessProfile[]
-  payrollWorkflowTemplates PayrollWorkflowTemplate[]
-  payrollPeopleReports PayrollPeopleReport[]
+  payrollSurveyCampaigns       PayrollSurveyCampaign[]
+  payrollPerformanceReviews    PayrollPerformanceReview[]
+  payrollTrainingAssignments   PayrollTrainingAssignment[]
+  payrollBenefitOfferings      PayrollBenefitOffering[]
+  payrollOrgUnits              PayrollOrgUnit[]
+  payrollPortalHighlights      PayrollPortalHighlight[]
+  payrollAccessProfiles        PayrollAccessProfile[]
+  payrollWorkflowTemplates     PayrollWorkflowTemplate[]
+  payrollPeopleReports         PayrollPeopleReport[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1024,7 +1037,6 @@ model EmpresaModuleOverride {
 
 /**
  * Configuración de capacidad y cobro por consumo **por recurso** para una empresa.
- *
  * El consumo de la plataforma se mide por recurso (cotizaciones, productos, sedes,
  * usuarios, …) y varios módulos pueden alimentar el mismo recurso: por eso el límite y el
  * precio por unidad extra viven aquí y no en el módulo. `limitValue` en NULL = el recurso
@@ -1033,7 +1045,9 @@ model EmpresaModuleOverride {
 model EmpresaCapacityOverride {
   id        String @id @default(cuid())
   empresaId String
-  /** PlanCapacityResource en texto para no acoplar la tabla a un enum de Prisma. */
+  /**
+   * PlanCapacityResource en texto para no acoplar la tabla a un enum de Prisma.
+   */
   resource  String
 
   limitValue           Int?
@@ -1053,11 +1067,11 @@ model EmpresaCapacityOverride {
 }
 
 model DomainEntitlement {
-  id       String  @id @default(cuid())
+  id        String  @id @default(cuid())
   empresaId String
-  domain   String
-  enabled  Boolean @default(true)
-  metadata Json    @default("{}")
+  domain    String
+  enabled   Boolean @default(true)
+  metadata  Json    @default("{}")
 
   empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
@@ -1098,8 +1112,8 @@ model BillingReminderLog {
   billingCycle   BillingCycle
   daysBefore     Int
   channel        String
-  sentAt         DateTime @default(now())
-  createdAt      DateTime @default(now())
+  sentAt         DateTime     @default(now())
+  createdAt      DateTime     @default(now())
 
   @@unique([empresaId, planValidUntil, billingCycle, daysBefore, channel])
   @@index([empresaId])
@@ -1112,7 +1126,6 @@ model BillingReminderLog {
 
 /**
  * Bitácora de avisos de retención enviados al usuario.
- *
  * `dedupeKey` hace que cada aviso se envíe una sola vez por evento (licencia vencida, trial
  * terminado, aviso previo a la eliminación), aunque el trabajo automático corra todos los días.
  */
@@ -1141,7 +1154,6 @@ enum AccountRetentionNoticeKind {
   ACCOUNT_DELETED
 }
 
-
 // ============================================
 // LITOGRAFÍA - TARIFARIO GLOBAL (POR EMPRESA)
 // ============================================
@@ -1159,9 +1171,9 @@ model LitografiaPrintProfile {
 
   // Área útil máxima que la máquina/perfil puede imprimir sobre el pliego seleccionado.
   // Se cruza con el tamaño del papel para calcular la imposición real.
-  anchoUtilCm         Float @default(70)
-  altoUtilCm          Float @default(100)
-  separacionPiezasCm  Float @default(0)
+  anchoUtilCm        Float @default(70)
+  altoUtilCm         Float @default(100)
+  separacionPiezasCm Float @default(0)
 
   activo Boolean @default(true)
 
@@ -1216,15 +1228,15 @@ model LitografiaPaperRequest {
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   createdByUserId String
-  createdByUser   User @relation("LitografiaPaperRequestCreatedBy", fields: [createdByUserId], references: [id], onDelete: Cascade)
+  createdByUser   User   @relation("LitografiaPaperRequestCreatedBy", fields: [createdByUserId], references: [id], onDelete: Cascade)
 
   sedeId String
 
   approvedByUserId String?
-  approvedByUser   User? @relation("LitografiaPaperRequestApprovedBy", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+  approvedByUser   User?   @relation("LitografiaPaperRequestApprovedBy", fields: [approvedByUserId], references: [id], onDelete: SetNull)
 
   status       LitografiaPaperRequestStatus @default(PENDING)
-  decisionNote String? @db.Text
+  decisionNote String?                      @db.Text
 
   nombre String
   tipo   String?
@@ -1388,7 +1400,7 @@ model ConfigDropdown {
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   // Key estable para referenciar el dropdown (ej: "transporte", "tiraje_tiers", "mis_opciones")
-  key   String
+  key    String
   nombre String
 
   descripcion String?
@@ -1417,7 +1429,7 @@ model ConfigDropdownItem {
   // Metadata opcional por opción (ej: { total: 20000 } o { min: 1, max: 500 })
   meta Json @default("{}")
 
-  sortOrder Int @default(0)
+  sortOrder Int     @default(0)
   activo    Boolean @default(true)
 
   createdAt DateTime @default(now())
@@ -1470,10 +1482,10 @@ model InventoryMovement {
 }
 
 model InventoryWarehouse {
-  id        String  @id @default(cuid())
-  nombre    String
-  codigo    String?
-  isDefault Boolean @default(false)
+  id          String  @id @default(cuid())
+  nombre      String
+  codigo      String?
+  isDefault   Boolean @default(false)
   isSupplyHub Boolean @default(false)
 
   empresaId String
@@ -1490,10 +1502,10 @@ model InventoryWarehouse {
   posReturns  PosReturn[]
 
   remisiones Remision[]
-  
-  transfersFrom InventoryTransfer[] @relation("TransfersFrom")
-  transfersTo   InventoryTransfer[] @relation("TransfersTo")
-  supplyRequestsAsSource InventorySupplyRequest[] @relation("SupplyRequestSource")
+
+  transfersFrom             InventoryTransfer[]      @relation("TransfersFrom")
+  transfersTo               InventoryTransfer[]      @relation("TransfersTo")
+  supplyRequestsAsSource    InventorySupplyRequest[] @relation("SupplyRequestSource")
   supplyRequestsAsRequester InventorySupplyRequest[] @relation("SupplyRequestRequester")
 
   createdAt DateTime @default(now())
@@ -1550,7 +1562,7 @@ model InventoryTransfer {
   createdBy   User?   @relation("TransferCreated", fields: [createdById], references: [id], onDelete: SetNull)
 
   completedById String?
-  completedBy   User?    @relation("TransferCompleted", fields: [completedById], references: [id], onDelete: SetNull)
+  completedBy   User?     @relation("TransferCompleted", fields: [completedById], references: [id], onDelete: SetNull)
   completedAt   DateTime?
 
   createdAt DateTime @default(now())
@@ -1581,7 +1593,7 @@ model InventorySupplyRequest {
   supplyWarehouse   InventoryWarehouse @relation("SupplyRequestSource", fields: [supplyWarehouseId], references: [id], onDelete: Restrict)
 
   requestingSedeId String?
-  requestingSede   Sede? @relation(fields: [requestingSedeId], references: [id], onDelete: SetNull)
+  requestingSede   Sede?   @relation(fields: [requestingSedeId], references: [id], onDelete: SetNull)
 
   status   InventorySupplyRequestStatus   @default(PENDIENTE)
   priority InventorySupplyRequestPriority @default(MEDIA)
@@ -1589,10 +1601,10 @@ model InventorySupplyRequest {
   taskId   String?
 
   requestedById String?
-  requestedBy   User? @relation("InventorySupplyRequestCreatedBy", fields: [requestedById], references: [id], onDelete: SetNull)
+  requestedBy   User?   @relation("InventorySupplyRequestCreatedBy", fields: [requestedById], references: [id], onDelete: SetNull)
 
   fulfilledById String?
-  fulfilledBy   User? @relation("InventorySupplyRequestFulfilledBy", fields: [fulfilledById], references: [id], onDelete: SetNull)
+  fulfilledBy   User?     @relation("InventorySupplyRequestFulfilledBy", fields: [fulfilledById], references: [id], onDelete: SetNull)
   fulfilledAt   DateTime?
 
   items InventorySupplyRequestItem[]
@@ -1676,18 +1688,18 @@ model PosInvoice {
   clienteNombre    String
   clienteDocumento String?
 
-  ivaPct   Float @default(0)
-  subtotal Float @default(0)
+  ivaPct           Float @default(0)
+  subtotal         Float @default(0)
   discountAmount   Float @default(0)
   otherTaxesAmount Float @default(0)
-  iva      Float @default(0)
-  total    Float @default(0)
+  iva              Float @default(0)
+  total            Float @default(0)
 
   note String? @db.Text
 
-  items    PosInvoiceItem[]
-  payments PosPayment[]
-  returns  PosReturn[]
+  items       PosInvoiceItem[]
+  payments    PosPayment[]
+  returns     PosReturn[]
   auditEvents PosInvoiceAuditEvent[]
 
   // DIAN (documentos electrónicos)
@@ -1722,12 +1734,12 @@ model PosInvoiceAuditEvent {
   invoice   PosInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
 
   action PosInvoiceAuditAction
-  note   String? @db.Text
+  note   String?               @db.Text
   before Json?
   after  Json?
 
   performedById String?
-  performedBy   User? @relation("PosInvoiceAuditPerformedBy", fields: [performedById], references: [id], onDelete: SetNull)
+  performedBy   User?   @relation("PosInvoiceAuditPerformedBy", fields: [performedById], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
 
@@ -1744,11 +1756,11 @@ model PosInvoiceItem {
   materialId String?
   material   Material? @relation(fields: [materialId], references: [id], onDelete: SetNull)
 
-  descripcion String
-  quantity    Float  @default(1)
+  descripcion  String
+  quantity     Float   @default(1)
   unidadMedida String?
-  unitPrice   Float  @default(0)
-  total       Float  @default(0)
+  unitPrice    Float   @default(0)
+  total        Float   @default(0)
 
   createdAt DateTime @default(now())
 
@@ -1846,16 +1858,16 @@ model PosReturnItem {
 }
 
 model DianElectronicDocument {
-  id        String @id @default(cuid())
+  id        String                @id @default(cuid())
   direction DianDocumentDirection @default(OUTBOUND)
   type      DianDocumentType
-  status    DianDocumentStatus @default(GENERATED)
+  status    DianDocumentStatus    @default(GENERATED)
 
   empresaId String
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   sedeId String
-  sede   Sede @relation(fields: [sedeId], references: [id], onDelete: Cascade)
+  sede   Sede   @relation(fields: [sedeId], references: [id], onDelete: Cascade)
 
   // Opcional: documento interno origen
   posInvoiceId String?
@@ -1871,7 +1883,14 @@ model DianElectronicDocument {
   provider    String?
   providerRef String?
 
-  payload Json @default("{}")
+  // Conexión de proveedor utilizada (opcional), estado normalizado e idempotencia
+  providerConnectionId String?
+  providerConnection   DianProviderConnection? @relation(fields: [providerConnectionId], references: [id], onDelete: SetNull)
+
+  transmissionStatus DianTransmissionStatus @default(PENDING)
+  idempotencyKey     String?
+
+  payload Json    @default("{}")
   xml     String? @db.Text
 
   lastError String? @db.Text
@@ -1882,35 +1901,90 @@ model DianElectronicDocument {
   receivedAt    DateTime?
 
   createdById String?
-  createdBy   User? @relation("DianDocCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy   User?   @relation("DianDocCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   events DianElectronicEvent[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@unique([empresaId, idempotencyKey])
   @@index([empresaId, createdAt])
   @@index([sedeId, createdAt])
   @@index([direction, status, createdAt])
   @@index([posInvoiceId])
   @@index([posReturnId])
+  @@index([providerConnectionId])
+  @@index([empresaId, transmissionStatus])
   @@map("dian_electronic_documents")
 }
 
 model DianElectronicEvent {
-  id         String @id @default(cuid())
+  id         String                 @id @default(cuid())
   documentId String
   document   DianElectronicDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
 
   type    DianEventType
-  message String? @db.Text
-  meta    Json @default("{}")
+  message String?       @db.Text
+  meta    Json          @default("{}")
 
   createdAt DateTime @default(now())
 
   @@index([documentId, createdAt])
   @@index([type, createdAt])
   @@map("dian_electronic_events")
+}
+
+model DianProviderConnection {
+  id        String  @id @default(cuid())
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  provider    String
+  environment String  @default("SANDBOX")
+  label       String?
+
+  // Campos no sensibles (URLs base, softwareId, tercero, usuario, ...)
+  config               Json    @default("{}")
+  // Credenciales cifradas (AES-256-GCM): password, token, PIN, TestSetId, certificados
+  credentialsEncrypted String? @db.Text
+
+  isActive     Boolean   @default(false)
+  status       String    @default("NOT_CONFIGURED")
+  lastTestedAt DateTime?
+  lastError    String?   @db.Text
+
+  createdById String?
+  createdBy   User?   @relation("DianConnectionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  documents DianElectronicDocument[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([empresaId, provider])
+  @@index([empresaId])
+  @@map("dian_provider_connections")
+}
+
+model DianConfigAuditEvent {
+  id        String  @id @default(cuid())
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  actorId String?
+  actor   User?   @relation("DianConfigAuditPerformedBy", fields: [actorId], references: [id], onDelete: SetNull)
+
+  action   String
+  target   String
+  targetId String?
+  changes  Json    @default("{}")
+
+  createdAt DateTime @default(now())
+
+  @@index([empresaId, createdAt])
+  @@index([target, targetId])
+  @@map("dian_config_audit_events")
 }
 
 model BillingInvoice {
@@ -1924,10 +1998,10 @@ model BillingInvoice {
   planTier     PlanTier
   billingCycle BillingCycle
 
-  currency    String @default("COP")
-  amountCOP   Int
-  discountPct Int    @default(0)
-  quotedModulesJson Json @default("[]")
+  currency          String @default("COP")
+  amountCOP         Int
+  discountPct       Int    @default(0)
+  quotedModulesJson Json   @default("[]")
 
   externalReference String @unique
 
@@ -1990,52 +2064,52 @@ model Sede {
   empresaId String
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
-  memberships   SedeMembership[]
-  defaultUsers  User[] @relation("UserSedeDefault")
-  teams         Team[]
-  moduleAccess  UserModuleAccess[]
-  permissionProfiles PermissionProfile[]
+  memberships                  SedeMembership[]
+  defaultUsers                 User[]                        @relation("UserSedeDefault")
+  teams                        Team[]
+  moduleAccess                 UserModuleAccess[]
+  permissionProfiles           PermissionProfile[]
   permissionProfileAssignments PermissionProfileAssignment[]
-  notifications Notification[]
-  payrollEmployees PayrollEmployee[]
-  payrollContracts PayrollContract[]
-  payrollPeriods   PayrollPeriod[]
-  payrollOrgUnits  PayrollOrgUnit[]
-  decisionEngineSnapshots DecisionEngineSnapshot[]
+  notifications                Notification[]
+  payrollEmployees             PayrollEmployee[]
+  payrollContracts             PayrollContract[]
+  payrollPeriods               PayrollPeriod[]
+  payrollOrgUnits              PayrollOrgUnit[]
+  decisionEngineSnapshots      DecisionEngineSnapshot[]
 
-  cotizaciones      Cotizacion[]                @relation("SedeCotizaciones")
-  ordenes           OrdenTrabajo[]              @relation("SedeOrdenes")
-  clientes          Cliente[]
-  crmLeads          CrmLead[]
-  crmOpportunities  CrmOpportunity[]
-  crmContacts       CrmContact[]
-  crmActivities     CrmActivity[]
-  crmTasks          CrmTask[]
-  workflows         Workflow[]    @relation("WorkflowSede")
-  workflowRuns      WorkflowRun[] @relation("WorkflowRunSede")
-  crmTaskWorkspaces CrmTaskWorkspace[]
-  crmTaskWorkspaceLinks CrmTaskWorkspaceSede[] @relation("CrmTaskWorkspaceSedeLink")
+  cotizaciones          Cotizacion[]                @relation("SedeCotizaciones")
+  ordenes               OrdenTrabajo[]              @relation("SedeOrdenes")
+  clientes              Cliente[]
+  crmLeads              CrmLead[]
+  crmOpportunities      CrmOpportunity[]
+  crmContacts           CrmContact[]
+  crmActivities         CrmActivity[]
+  crmTasks              CrmTask[]
+  workflows             Workflow[]                  @relation("WorkflowSede")
+  workflowRuns          WorkflowRun[]               @relation("WorkflowRunSede")
+  crmTaskWorkspaces     CrmTaskWorkspace[]
+  crmTaskWorkspaceLinks CrmTaskWorkspaceSede[]      @relation("CrmTaskWorkspaceSedeLink")
   crmChannelConnections CrmChannelConnection[]
-  crmConversations     CrmConversation[]
-  crmMessages          CrmMessage[]
-  crmLeadCaptures      CrmLeadCapture[]
-  marketingCampaigns   MarketingCampaign[]
-  compras           Compra[]                    @relation("SedeCompras")
-  compraPagos       CompraPago[]                @relation("SedeCompraPagos")
-  documentScans     DocumentScan[]              @relation("SedeScans")
-  scanFieldFeedback DocumentScanFieldFeedback[]
+  crmConversations      CrmConversation[]
+  crmMessages           CrmMessage[]
+  crmLeadCaptures       CrmLeadCapture[]
+  marketingCampaigns    MarketingCampaign[]
+  compras               Compra[]                    @relation("SedeCompras")
+  compraPagos           CompraPago[]                @relation("SedeCompraPagos")
+  documentScans         DocumentScan[]              @relation("SedeScans")
+  scanFieldFeedback     DocumentScanFieldFeedback[]
 
   // Inventario / bodegas / POS
-  inventoryMovements InventoryMovement[]
-  warehouses         InventoryWarehouse[]
+  inventoryMovements      InventoryMovement[]
+  warehouses              InventoryWarehouse[]
   inventorySupplyRequests InventorySupplyRequest[]
-  helpTickets HelpTicket[]
-  helpTicketSequences HelpTicketSequence[]
-  posSequence        PosSequence?
-  cotizacionSequence CotizacionSequence?
-  remisionSequence   RemisionSequence?
-  posInvoices        PosInvoice[]
-  posReturns         PosReturn[]
+  helpTickets             HelpTicket[]
+  helpTicketSequences     HelpTicketSequence[]
+  posSequence             PosSequence?
+  cotizacionSequence      CotizacionSequence?
+  remisionSequence        RemisionSequence?
+  posInvoices             PosInvoice[]
+  posReturns              PosReturn[]
 
   // DIAN (documentos electrónicos)
   dianDocuments DianElectronicDocument[]
@@ -2084,7 +2158,7 @@ model Remision {
   createdBy   User?   @relation("RemisionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   assignedToUserId String?
-  assignedTo       User?   @relation("RemisionAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  assignedTo       User?     @relation("RemisionAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
   assignedAt       DateTime?
 
   items RemisionItem[]
@@ -2116,8 +2190,8 @@ model DotacionPedido {
   title     String?
   batchNote String? @db.Text
 
-  status DotacionPedidoStatus @default(BORRADOR)
-  metadata Json @default("{}")
+  status   DotacionPedidoStatus @default(BORRADOR)
+  metadata Json                 @default("{}")
 
   createdById String?
   updatedById String?
@@ -2154,14 +2228,14 @@ model DotacionPedidoItem {
   quantity Float   @default(1)
   note     String? @db.Text
 
-  selected Boolean @default(true)
+  selected Boolean                  @default(true)
   status   DotacionPedidoItemStatus @default(PENDIENTE)
 
   deliveredAt    DateTime?
   remisionId     String?
   remisionNumero String?
 
-  sortOrder Int @default(0)
+  sortOrder Int  @default(0)
   metadata  Json @default("{}")
 
   createdAt DateTime @default(now())
@@ -2183,12 +2257,12 @@ model RestauranteTurno {
 
   title String?
 
-  status RestauranteTurnoStatus @default(ABIERTO)
-  boardData   Json   @default("{}")
-  summaryData Json   @default("{}")
-  closingNotes String? @db.Text
+  status       RestauranteTurnoStatus @default(ABIERTO)
+  boardData    Json                   @default("{}")
+  summaryData  Json                   @default("{}")
+  closingNotes String?                @db.Text
 
-  openedAt DateTime @default(now())
+  openedAt DateTime  @default(now())
   closedAt DateTime?
 
   createdById String?
@@ -2306,19 +2380,19 @@ model UserGlobalAccess {
 }
 
 model UserCapabilityGrant {
-  id          String          @id @default(cuid())
-  userId       String
-  empresaId    String
-  domain       String
-  subdomain    String
-  action       String
-  scopeType    RbacScopeType
-  scopeValue   String?
-  allowed      Boolean         @default(true)
-  source       RbacGrantSource @default(DIRECT)
+  id              String          @id @default(cuid())
+  userId          String
+  empresaId       String
+  domain          String
+  subdomain       String
+  action          String
+  scopeType       RbacScopeType
+  scopeValue      String?
+  allowed         Boolean         @default(true)
+  source          RbacGrantSource @default(DIRECT)
   grantedByUserId String?
-  notes       String?         @db.Text
-  metadata    Json            @default("{}")
+  notes           String?         @db.Text
+  metadata        Json            @default("{}")
 
   user          User    @relation("UserCapabilityGrantSubject", fields: [userId], references: [id], onDelete: Cascade)
   empresa       Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
@@ -2346,10 +2420,10 @@ model PermissionProfile {
   capabilityLevels  Json        @default("{}")
   metadata          Json        @default("{}")
 
-  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
-  sede      Sede    @relation(fields: [sedeId], references: [id], onDelete: Cascade)
-  createdByUser User? @relation("PermissionProfileCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
-  assignments PermissionProfileAssignment[]
+  empresa       Empresa                       @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  sede          Sede                          @relation(fields: [sedeId], references: [id], onDelete: Cascade)
+  createdByUser User?                         @relation("PermissionProfileCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  assignments   PermissionProfileAssignment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -2360,11 +2434,11 @@ model PermissionProfile {
 }
 
 model PermissionProfileAssignment {
-  id             String @id @default(cuid())
-  profileId      String
-  empresaId      String
-  sedeId         String
-  userId         String
+  id              String  @id @default(cuid())
+  profileId       String
+  empresaId       String
+  sedeId          String
+  userId          String
   appliedByUserId String?
 
   profile       PermissionProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
@@ -2388,38 +2462,38 @@ model WebsiteService {
   empresaId String
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
-  nombre String
+  nombre      String
   descripcion String? @db.Text
 
   websiteUrl String?
   domainName String?
   hostedAt   String?
 
-  startedAt       DateTime?
-  domainExpiresAt DateTime?
+  startedAt        DateTime?
+  domainExpiresAt  DateTime?
   hostingExpiresAt DateTime?
 
-  soldAmount Float @default(0)
-  isPaid     Boolean @default(false)
+  soldAmount  Float   @default(0)
+  isPaid      Boolean @default(false)
   isCancelled Boolean @default(false)
 
-  loginUsername String?
+  loginUsername          String?
   loginPasswordEncrypted String?
 
   contactName  String?
   contactPhone String?
   contactEmail String?
 
-  notes String? @db.Text
-  customFieldsJson Json @default("[]")
+  notes            String? @db.Text
+  customFieldsJson Json    @default("[]")
 
   createdByUserId String?
-  createdByUser   User? @relation("WebsiteServiceCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdByUser   User?   @relation("WebsiteServiceCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
 
   updatedByUserId String?
-  updatedByUser   User? @relation("WebsiteServiceUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  updatedByUser   User?   @relation("WebsiteServiceUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
 
-  reminderLogs WebsiteServiceReminderLog[]
+  reminderLogs    WebsiteServiceReminderLog[]
   websiteProjects WebsiteProject[]
 
   createdAt DateTime @default(now())
@@ -2441,27 +2515,27 @@ model WebsiteProject {
   websiteServiceId String?
   websiteService   WebsiteService? @relation(fields: [websiteServiceId], references: [id], onDelete: SetNull)
 
-  nombre String
-  slug   String
-  subdomain String? @unique
+  nombre        String
+  slug          String
+  subdomain     String? @unique
   primaryDomain String?
-  status String @default("DRAFT")
-  trackingOnly Boolean @default(false)
-  isMainSite Boolean @default(false)
-  templateKey String?
-  themeJson Json @default("{}")
-  seoJson Json @default("{}")
+  status        String  @default("DRAFT")
+  trackingOnly  Boolean @default(false)
+  isMainSite    Boolean @default(false)
+  templateKey   String?
+  themeJson     Json    @default("{}")
+  seoJson       Json    @default("{}")
 
   createdByUserId String?
-  createdByUser   User? @relation("WebsiteProjectCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdByUser   User?   @relation("WebsiteProjectCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
 
   updatedByUserId String?
-  updatedByUser   User? @relation("WebsiteProjectUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  updatedByUser   User?   @relation("WebsiteProjectUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
 
-  pages WebsiteProjectPage[]
-  domains WebsiteProjectDomain[]
-  seoKeywords CrmSeoKeyword[]
-  seoAudits WebsiteSeoAudit[]
+  pages         WebsiteProjectPage[]
+  domains       WebsiteProjectDomain[]
+  seoKeywords   CrmSeoKeyword[]
+  seoAudits     WebsiteSeoAudit[]
   contentBriefs CrmContentBrief[]
 
   createdAt DateTime @default(now())
@@ -2479,18 +2553,18 @@ model WebsiteProjectDomain {
   websiteProjectId String
   websiteProject   WebsiteProject @relation(fields: [websiteProjectId], references: [id], onDelete: Cascade)
 
-  hostname              String @unique
-  status                String @default("PENDING_VERIFICATION")
-  verificationToken     String @unique
+  hostname              String    @unique
+  status                String    @default("PENDING_VERIFICATION")
+  verificationToken     String    @unique
   verificationExpiresAt DateTime
-  verifiedAt             DateTime?
-  dnsStatus              String @default("PENDING")
-  sslStatus              String @default("PENDING")
-  isPrimary              Boolean @default(false)
-  lastCheckedAt          DateTime?
-  failureReason          String? @db.Text
-  disconnectedAt         DateTime?
-  quarantineUntil        DateTime?
+  verifiedAt            DateTime?
+  dnsStatus             String    @default("PENDING")
+  sslStatus             String    @default("PENDING")
+  isPrimary             Boolean   @default(false)
+  lastCheckedAt         DateTime?
+  failureReason         String?   @db.Text
+  disconnectedAt        DateTime?
+  quarantineUntil       DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -2507,13 +2581,13 @@ model WebsiteProjectPage {
   websiteProjectId String
   websiteProject   WebsiteProject @relation(fields: [websiteProjectId], references: [id], onDelete: Cascade)
 
-  nombre String
-  slug   String
-  isHome Boolean @default(false)
-  seoTitle String?
+  nombre         String
+  slug           String
+  isHome         Boolean @default(false)
+  seoTitle       String?
   seoDescription String? @db.Text
-  status String @default("DRAFT")
-  draftData Json @default("{}")
+  status         String  @default("DRAFT")
+  draftData      Json    @default("{}")
 
   versions WebsiteProjectPageVersion[]
 
@@ -2532,13 +2606,13 @@ model WebsiteProjectPageVersion {
   websiteProjectPageId String
   websiteProjectPage   WebsiteProjectPage @relation(fields: [websiteProjectPageId], references: [id], onDelete: Cascade)
 
-  versionNumber Int
-  editorJson Json @default("{}")
+  versionNumber        Int
+  editorJson           Json    @default("{}")
   renderedSnapshotJson Json?
-  isPublished Boolean @default(false)
+  isPublished          Boolean @default(false)
 
   createdByUserId String?
-  createdByUser   User? @relation("WebsiteProjectPageVersionCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdByUser   User?   @relation("WebsiteProjectPageVersionCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
 
@@ -2550,15 +2624,15 @@ model WebsiteProjectPageVersion {
 model WebsiteServiceReminderSetting {
   id String @id @default(cuid())
 
-  empresaId String @unique
+  empresaId String  @unique
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
-  daysBefore Int @default(30)
-  emailSubjectTemplate String @db.Text
-  emailBodyTemplate String @db.Text
-  whatsappTemplate String @db.Text
-  isEmailEnabled Boolean @default(true)
-  isWhatsAppEnabled Boolean @default(true)
+  daysBefore           Int     @default(30)
+  emailSubjectTemplate String  @db.Text
+  emailBodyTemplate    String  @db.Text
+  whatsappTemplate     String  @db.Text
+  isEmailEnabled       Boolean @default(true)
+  isWhatsAppEnabled    Boolean @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -2575,12 +2649,12 @@ model WebsiteServiceReminderLog {
   websiteServiceId String
   websiteService   WebsiteService @relation(fields: [websiteServiceId], references: [id], onDelete: Cascade)
 
-  dueKind String
-  dueAt   DateTime
+  dueKind    String
+  dueAt      DateTime
   daysBefore Int
-  channel String
-  sentAt DateTime @default(now())
-  createdAt DateTime @default(now())
+  channel    String
+  sentAt     DateTime @default(now())
+  createdAt  DateTime @default(now())
 
   @@unique([websiteServiceId, dueKind, dueAt, daysBefore, channel])
   @@index([empresaId])
@@ -2594,18 +2668,18 @@ model WebsiteServiceMessageTemplate {
   empresaId String
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
-  nombre String
-  descripcion String? @db.Text
-  serviceKind String @default("WEBSITE_SERVICE")
-  triggerKind String @default("EXPIRATION_REMINDER")
-  daysBefore Int @default(30)
-  emailSubjectTemplate String @db.Text
-  emailBodyTemplate String @db.Text
-  whatsappTemplate String @db.Text
-  isEmailEnabled Boolean @default(true)
-  isWhatsAppEnabled Boolean @default(true)
-  isActive Boolean @default(true)
-  isDefault Boolean @default(false)
+  nombre               String
+  descripcion          String? @db.Text
+  serviceKind          String  @default("WEBSITE_SERVICE")
+  triggerKind          String  @default("EXPIRATION_REMINDER")
+  daysBefore           Int     @default(30)
+  emailSubjectTemplate String  @db.Text
+  emailBodyTemplate    String  @db.Text
+  whatsappTemplate     String  @db.Text
+  isEmailEnabled       Boolean @default(true)
+  isWhatsAppEnabled    Boolean @default(true)
+  isActive             Boolean @default(true)
+  isDefault            Boolean @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -2622,7 +2696,7 @@ model WebsiteServiceModuleAccess {
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   userId String
-  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -2640,7 +2714,7 @@ model BackupAccessGrant {
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   userId String
-  user   User @relation("BackupAccessGrantUser", fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation("BackupAccessGrantUser", fields: [userId], references: [id], onDelete: Cascade)
 
   allowImport Boolean @default(false)
   notes       String? @db.Text
@@ -2661,20 +2735,20 @@ model EmpresaBackup {
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   createdByUserId String?
-  createdByUser   User? @relation("EmpresaBackupCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdByUser   User?   @relation("EmpresaBackupCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
 
   importedByUserId String?
-  importedByUser   User? @relation("EmpresaBackupImportedBy", fields: [importedByUserId], references: [id], onDelete: SetNull)
+  importedByUser   User?   @relation("EmpresaBackupImportedBy", fields: [importedByUserId], references: [id], onDelete: SetNull)
 
-  triggerSource EmpresaBackupTriggerSource @default(MANUAL)
-  format        EmpresaBackupFormat
-  fileName      String
-  storagePath   String
-  mimeType      String
-  bytes         Int @default(0)
-  rowsCount     Int @default(0)
-  checksum      String?
-  manifestVersion Int @default(1)
+  triggerSource   EmpresaBackupTriggerSource @default(MANUAL)
+  format          EmpresaBackupFormat
+  fileName        String
+  storagePath     String
+  mimeType        String
+  bytes           Int                        @default(0)
+  rowsCount       Int                        @default(0)
+  checksum        String?
+  manifestVersion Int                        @default(1)
 
   modulesJson Json @default("[]")
   filtersJson Json @default("{}")
@@ -2727,20 +2801,20 @@ model FreeTrialSetting {
 }
 
 model PlanCatalogSetting {
-  id              String   @id @default(cuid())
-  planTier        PlanTier @unique
-  nombre          String
-  descripcion     String
+  id               String   @id @default(cuid())
+  planTier         PlanTier @unique
+  nombre           String
+  descripcion      String
   precioMensualCOP Int
-  tagline         String
-  forWho          String
-  incluyeJson     Json
-  alcanceJson     Json
-  storageLimitGb  Int?
-  active          Boolean  @default(true)
-  displayOrder    Int      @default(0)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  tagline          String
+  forWho           String
+  incluyeJson      Json
+  alcanceJson      Json
+  storageLimitGb   Int?
+  active           Boolean  @default(true)
+  displayOrder     Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   @@index([active, displayOrder])
   @@map("plan_catalog_settings")
@@ -2772,10 +2846,10 @@ model PlanLimitSetting {
 // ============================================
 
 model Notification {
-  id    String           @id @default(cuid())
-  type  NotificationType @default(INFO)
-  title String
-  body  String?
+  id          String           @id @default(cuid())
+  type        NotificationType @default(INFO)
+  title       String
+  body        String?
   actionUrl   String?
   actionLabel String?
 
@@ -2788,10 +2862,10 @@ model Notification {
   userId String?
   user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  readAt    DateTime?
+  readAt     DateTime?
   archivedAt DateTime?
   publishAt  DateTime  @default(now())
-  createdAt DateTime  @default(now())
+  createdAt  DateTime  @default(now())
 
   @@index([userId])
   @@index([userId, archivedAt, publishAt])
@@ -2806,13 +2880,13 @@ model WebPushSubscription {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  endpoint       String   @unique
+  endpoint       String    @unique
   p256dh         String
   auth           String
   expirationTime DateTime?
   userAgent      String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   @@index([userId])
   @@map("web_push_subscriptions")
@@ -2825,7 +2899,7 @@ model WorkspaceAccessRequest {
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   requesterUserId String
-  requesterUser   User @relation("WorkspaceAccessRequestRequester", fields: [requesterUserId], references: [id], onDelete: Cascade)
+  requesterUser   User   @relation("WorkspaceAccessRequestRequester", fields: [requesterUserId], references: [id], onDelete: Cascade)
 
   // Código WS-... usado al solicitar (auditoría / soporte)
   workspaceCode String?
@@ -2834,7 +2908,7 @@ model WorkspaceAccessRequest {
 
   decidedAt       DateTime?
   decidedByUserId String?
-  decidedByUser   User? @relation("WorkspaceAccessRequestDecidedBy", fields: [decidedByUserId], references: [id], onDelete: SetNull)
+  decidedByUser   User?     @relation("WorkspaceAccessRequestDecidedBy", fields: [decidedByUserId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -3204,9 +3278,9 @@ model CrmLead {
   createdById String
   createdBy   User   @relation("CrmLeadCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
 
-  convertedAt DateTime?
+  convertedAt        DateTime?
   convertedClienteId String?
-  convertedCliente   Cliente? @relation("CrmLeadConvertedCliente", fields: [convertedClienteId], references: [id], onDelete: SetNull)
+  convertedCliente   Cliente?  @relation("CrmLeadConvertedCliente", fields: [convertedClienteId], references: [id], onDelete: SetNull)
 
   // Pipeline de oportunidades (embudo) personalizable por tablero.
   pipelineId String?
@@ -3217,13 +3291,13 @@ model CrmLead {
 
   lastActivityAt DateTime?
 
-  opportunities CrmOpportunity[]
-  contacts      CrmContact[] @relation("CrmContactLeadLegacy")
-  activities    CrmActivity[]
-  tasks         CrmTask[]
-  conversations CrmConversation[]
-  captures      CrmLeadCapture[]
-  scoreEvents   CrmLeadScoreEvent[]
+  opportunities       CrmOpportunity[]
+  contacts            CrmContact[]            @relation("CrmContactLeadLegacy")
+  activities          CrmActivity[]
+  tasks               CrmTask[]
+  conversations       CrmConversation[]
+  captures            CrmLeadCapture[]
+  scoreEvents         CrmLeadScoreEvent[]
   sequenceEnrollments CrmSequenceEnrollment[]
 
   createdAt DateTime @default(now())
@@ -3256,7 +3330,7 @@ model CrmStageSetting {
   key       CrmOpportunityStage
   label     String
   color     String?
-  sortOrder Int @default(0)
+  sortOrder Int                 @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -3318,15 +3392,15 @@ model CrmContact {
   createdById String
   createdBy   User   @relation("CrmContactCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
 
-  leads         CrmLead[] @relation("CrmLeadContact")
-  captures      CrmLeadCapture[]
-  conversations CrmConversation[]
-  opportunities CrmOpportunity[]
-  activities    CrmActivity[]
-  consents      CrmContactConsent[]
-  sequenceEnrollments CrmSequenceEnrollment[]
-  marketingRecipients MarketingCampaignRecipient[] @relation("MarketingRecipientContact")
-  marketingSuppressions MarketingSuppression[] @relation("MarketingSuppressionContact")
+  leads                 CrmLead[]                    @relation("CrmLeadContact")
+  captures              CrmLeadCapture[]
+  conversations         CrmConversation[]
+  opportunities         CrmOpportunity[]
+  activities            CrmActivity[]
+  consents              CrmContactConsent[]
+  sequenceEnrollments   CrmSequenceEnrollment[]
+  marketingRecipients   MarketingCampaignRecipient[] @relation("MarketingRecipientContact")
+  marketingSuppressions MarketingSuppression[]       @relation("MarketingSuppressionContact")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -3355,7 +3429,7 @@ model CrmOpportunity {
   sede   Sede?   @relation(fields: [sedeId], references: [id], onDelete: SetNull)
 
   title       String
-  description String? @db.Text
+  description String?             @db.Text
   stage       CrmOpportunityStage @default(NEW)
 
   leadId String?
@@ -3373,8 +3447,8 @@ model CrmOpportunity {
   clienteId String?
   cliente   Cliente? @relation("CrmOpportunityCliente", fields: [clienteId], references: [id], onDelete: SetNull)
 
-  expectedValue   Float @default(0)
-  probabilityPct  Int   @default(0)
+  expectedValue   Float     @default(0)
+  probabilityPct  Int       @default(0)
   expectedCloseAt DateTime?
 
   assignedToUserId String?
@@ -3383,15 +3457,15 @@ model CrmOpportunity {
   createdById String
   createdBy   User   @relation("CrmOpportunityCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
 
-  cotizacionId String? @unique
+  cotizacionId String?     @unique
   cotizacion   Cotizacion? @relation(fields: [cotizacionId], references: [id], onDelete: SetNull)
 
   wonAt      DateTime?
   lostAt     DateTime?
-  lostReason String? @db.Text
+  lostReason String?   @db.Text
 
-  activities CrmActivity[]
-  tasks      CrmTask[]
+  activities    CrmActivity[]
+  tasks         CrmTask[]
   conversations CrmConversation[]
 
   createdAt DateTime @default(now())
@@ -3418,7 +3492,7 @@ model CrmActivity {
 
   type    CrmActivityType @default(NOTE)
   summary String
-  details String? @db.Text
+  details String?         @db.Text
 
   leadId String?
   lead   CrmLead? @relation(fields: [leadId], references: [id], onDelete: SetNull)
@@ -3444,12 +3518,12 @@ model CrmActivity {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@unique([empresaId, eventKey])
   @@index([empresaId, occurredAt])
   @@index([leadId, occurredAt])
   @@index([opportunityId, occurredAt])
   @@index([clienteId, occurredAt])
   @@index([empresaId, contactId, occurredAt])
-  @@unique([empresaId, eventKey])
   @@map("crm_activities")
 }
 
@@ -3471,23 +3545,23 @@ model CrmTask {
   calendarId String?
   calendar   CrmAgendaCalendar? @relation(fields: [calendarId], references: [id], onDelete: SetNull)
 
-  title       String
-  description String? @db.Text
-  colorHex    String?
-  status      CrmTaskStatus @default(OPEN)
-  priority    CrmTaskPriority @default(NORMAL)
-  attachmentsJson Json @default("[]")
-  customFieldsJson Json @default("[]")
-  startAt     DateTime?
-  dueAt       DateTime?
-  completedAt DateTime?
-  archivedAt  DateTime?
-  isMilestone Boolean @default(false)
-  progress    Int @default(0)
+  title            String
+  description      String?         @db.Text
+  colorHex         String?
+  status           CrmTaskStatus   @default(OPEN)
+  priority         CrmTaskPriority @default(NORMAL)
+  attachmentsJson  Json            @default("[]")
+  customFieldsJson Json            @default("[]")
+  startAt          DateTime?
+  dueAt            DateTime?
+  completedAt      DateTime?
+  archivedAt       DateTime?
+  isMilestone      Boolean         @default(false)
+  progress         Int             @default(0)
 
-  parentTaskId String?
-  parentTask   CrmTask?  @relation("CrmTaskHierarchy", fields: [parentTaskId], references: [id], onDelete: SetNull)
-  subtasks     CrmTask[] @relation("CrmTaskHierarchy")
+  parentTaskId     String?
+  parentTask       CrmTask?            @relation("CrmTaskHierarchy", fields: [parentTaskId], references: [id], onDelete: SetNull)
+  subtasks         CrmTask[]           @relation("CrmTaskHierarchy")
   predecessorLinks CrmTaskDependency[] @relation("CrmTaskDependencyPredecessor")
   successorLinks   CrmTaskDependency[] @relation("CrmTaskDependencySuccessor")
   ganttItems       CrmGanttItem[]
@@ -3501,11 +3575,11 @@ model CrmTask {
   clienteId String?
   cliente   Cliente? @relation("CrmTaskCliente", fields: [clienteId], references: [id], onDelete: SetNull)
 
-  ordenTrabajoId String?      @unique
+  ordenTrabajoId String?       @unique
   ordenTrabajo   OrdenTrabajo? @relation("OrdenTrabajoTask", fields: [ordenTrabajoId], references: [id], onDelete: SetNull)
 
   assignedToUserId String?
-  assignedTo       User?   @relation("CrmTaskAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  assignedTo       User?               @relation("CrmTaskAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
   assignments      CrmTaskAssignment[]
   history          CrmTaskHistory[]
 
@@ -3562,14 +3636,14 @@ model CrmGanttPlan {
   project   CrmTaskWorkspaceProject? @relation(fields: [projectId], references: [id], onDelete: SetNull)
 
   name        String
-  description String? @db.Text
+  description String?   @db.Text
   colorHex    String?
   archivedAt  DateTime?
 
   createdById String
-  createdBy   User @relation("CrmGanttPlanCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdBy   User   @relation("CrmGanttPlanCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
 
-  items CrmGanttItem[]
+  items   CrmGanttItem[]
   members CrmGanttPlanMember[]
 
   createdAt DateTime @default(now())
@@ -3594,21 +3668,21 @@ model CrmGanttItem {
   parentItem   CrmGanttItem?  @relation("CrmGanttItemHierarchy", fields: [parentItemId], references: [id], onDelete: SetNull)
   children     CrmGanttItem[] @relation("CrmGanttItemHierarchy")
 
-  title       String
-  description String? @db.Text
-  colorHex    String?
-  status      CrmTaskStatus @default(OPEN)
-  priority    CrmTaskPriority @default(NORMAL)
-  startAt     DateTime
-  dueAt       DateTime
-  progress    Int @default(0)
-  isMilestone Boolean @default(false)
-  sortOrder   Int @default(0)
-  attachmentsJson Json @default("[]")
+  title           String
+  description     String?         @db.Text
+  colorHex        String?
+  status          CrmTaskStatus   @default(OPEN)
+  priority        CrmTaskPriority @default(NORMAL)
+  startAt         DateTime
+  dueAt           DateTime
+  progress        Int             @default(0)
+  isMilestone     Boolean         @default(false)
+  sortOrder       Int             @default(0)
+  attachmentsJson Json            @default("[]")
 
   assignments CrmGanttItemAssignment[]
-  comments CrmGanttItemComment[]
-  reads CrmGanttItemRead[]
+  comments    CrmGanttItemComment[]
+  reads       CrmGanttItemRead[]
 
   predecessorLinks CrmGanttDependency[] @relation("CrmGanttDependencyPredecessor")
   successorLinks   CrmGanttDependency[] @relation("CrmGanttDependencySuccessor")
@@ -3627,13 +3701,13 @@ model CrmGanttPlanMember {
   id String @id @default(cuid())
 
   empresaId String
-  empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   planId String
-  plan CrmGanttPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  plan   CrmGanttPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
 
   userId String
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   role String @default("COMMENTER")
 
@@ -3649,10 +3723,10 @@ model CrmGanttItemAssignment {
   id String @id @default(cuid())
 
   itemId String
-  item CrmGanttItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  item   CrmGanttItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
   userId String
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
 
@@ -3665,10 +3739,10 @@ model CrmGanttItemComment {
   id String @id @default(cuid())
 
   itemId String
-  item CrmGanttItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  item   CrmGanttItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
   authorUserId String
-  author User @relation(fields: [authorUserId], references: [id], onDelete: Cascade)
+  author       User   @relation(fields: [authorUserId], references: [id], onDelete: Cascade)
 
   message String @db.Text
 
@@ -3684,10 +3758,10 @@ model CrmGanttItemRead {
   id String @id @default(cuid())
 
   itemId String
-  item CrmGanttItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  item   CrmGanttItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
   userId String
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   lastReadAt DateTime @default(now())
 
@@ -3723,24 +3797,24 @@ model CrmTaskWorkspace {
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   sedeId String?
-  sede   Sede? @relation(fields: [sedeId], references: [id], onDelete: SetNull)
+  sede   Sede?   @relation(fields: [sedeId], references: [id], onDelete: SetNull)
 
-  scope CrmTaskWorkspaceScope
-  visibility CrmTaskWorkspaceVisibility @default(PRIVATE)
-  name  String
-  description String? @db.Text
+  scope       CrmTaskWorkspaceScope
+  visibility  CrmTaskWorkspaceVisibility @default(PRIVATE)
+  name        String
+  description String?                    @db.Text
 
   ownerUserId String?
-  ownerUser   User? @relation("CrmTaskWorkspaceOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  ownerUser   User?   @relation("CrmTaskWorkspaceOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
 
   createdById String
-  createdBy   User @relation("CrmTaskWorkspaceCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdBy   User   @relation("CrmTaskWorkspaceCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
 
-  members CrmTaskWorkspaceMember[]
-  projects CrmTaskWorkspaceProject[]
-  tasks   CrmTask[]
-  ganttPlans CrmGanttPlan[]
-  workspaceSedes CrmTaskWorkspaceSede[] @relation("CrmTaskWorkspaceSedeLink")
+  members        CrmTaskWorkspaceMember[]
+  projects       CrmTaskWorkspaceProject[]
+  tasks          CrmTask[]
+  ganttPlans     CrmGanttPlan[]
+  workspaceSedes CrmTaskWorkspaceSede[]    @relation("CrmTaskWorkspaceSedeLink")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -3759,7 +3833,7 @@ model CrmTaskWorkspaceSede {
   workspace   CrmTaskWorkspace @relation("CrmTaskWorkspaceSedeLink", fields: [workspaceId], references: [id], onDelete: Cascade)
 
   sedeId String
-  sede   Sede @relation("CrmTaskWorkspaceSedeLink", fields: [sedeId], references: [id], onDelete: Cascade)
+  sede   Sede   @relation("CrmTaskWorkspaceSedeLink", fields: [sedeId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
 
@@ -3777,13 +3851,13 @@ model CrmTaskWorkspaceProject {
   workspaceId String
   workspace   CrmTaskWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
-  name String
+  name        String
   description String? @db.Text
 
   createdById String
-  createdBy   User @relation("CrmTaskWorkspaceProjectCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdBy   User   @relation("CrmTaskWorkspaceProjectCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
 
-  tasks CrmTask[]
+  tasks      CrmTask[]
   ganttPlans CrmGanttPlan[]
 
   createdAt DateTime @default(now())
@@ -3802,7 +3876,7 @@ model CrmTaskWorkspaceMember {
   workspace   CrmTaskWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   userId String
-  user   User @relation("CrmTaskWorkspaceMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation("CrmTaskWorkspaceMemberUser", fields: [userId], references: [id], onDelete: Cascade)
 
   role CrmTaskWorkspaceMemberRole @default(VIEWER)
 
@@ -3824,7 +3898,7 @@ model CrmTaskAssignment {
   task   CrmTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   userId String
-  user   User @relation("CrmTaskAssignmentUser", fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation("CrmTaskAssignmentUser", fields: [userId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
 
@@ -3844,11 +3918,11 @@ model CrmTaskHistory {
   task   CrmTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   actorUserId String?
-  actorUser   User? @relation("CrmTaskHistoryActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  actorUser   User?   @relation("CrmTaskHistoryActor", fields: [actorUserId], references: [id], onDelete: SetNull)
 
-  type    CrmTaskHistoryType
-  message String @db.Text
-  metadata Json @default("{}")
+  type     CrmTaskHistoryType
+  message  String             @db.Text
+  metadata Json               @default("{}")
 
   createdAt DateTime @default(now())
 
@@ -3873,10 +3947,10 @@ model CrmAgendaCalendar {
   visibility  String  @default("TEAM")
 
   ownerUserId String?
-  ownerUser   User? @relation("CrmAgendaCalendarOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  ownerUser   User?   @relation("CrmAgendaCalendarOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
 
   createdById String
-  createdBy   User @relation("CrmAgendaCalendarCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdBy   User   @relation("CrmAgendaCalendarCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
 
   archivedAt DateTime?
 
@@ -3901,7 +3975,7 @@ model CrmAgendaCalendarMember {
   calendar   CrmAgendaCalendar @relation(fields: [calendarId], references: [id], onDelete: Cascade)
 
   userId String
-  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   // OWNER | EDITOR | VIEWER
   role String @default("VIEWER")
@@ -3930,7 +4004,7 @@ model CrmChannelConnection {
   externalPageId        String?
   externalPhoneNumberId String?
   verifyToken           String?
-  settingsJson          Json @default("{}")
+  settingsJson          Json    @default("{}")
 
   createdById String
   createdBy   User   @relation("CrmChannelConnectionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
@@ -3938,14 +4012,14 @@ model CrmChannelConnection {
   lastSyncAt       DateTime?
   lastWebhookAt    DateTime?
   lastErrorAt      DateTime?
-  lastErrorMessage String? @db.Text
+  lastErrorMessage String?   @db.Text
 
   conversations CrmConversation[]
   captures      CrmLeadCapture[]
 
   settingsVersions CrmChannelSettingsVersion[]
 
-  marketingCampaigns MarketingCampaign[] @relation("MarketingCampaignAccount")
+  marketingCampaigns MarketingCampaign[]        @relation("MarketingCampaignAccount")
   marketingTemplates MarketingMessageTemplate[] @relation("MarketingTemplateAccount")
 
   createdAt DateTime @default(now())
@@ -3968,7 +4042,7 @@ model CrmChannelSettingsVersion {
   changeNote    String?
 
   createdByUserId String?
-  createdByUser   User? @relation("CrmChannelSettingsVersionCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdByUser   User?   @relation("CrmChannelSettingsVersionCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
 
@@ -3991,18 +4065,18 @@ model CrmMarketingConnection {
   googleAdsCustomerId       String?
   googleAnalyticsPropertyId String?
   searchConsoleSiteUrl      String?
-  scopes                    String[] @default([])
-  accessTokenEncrypted      String? @db.Text
-  refreshTokenEncrypted     String? @db.Text
+  scopes                    String[]  @default([])
+  accessTokenEncrypted      String?   @db.Text
+  refreshTokenEncrypted     String?   @db.Text
   tokenExpiresAt            DateTime?
-  settingsJson              Json @default("{}")
+  settingsJson              Json      @default("{}")
 
   createdById String
-  createdBy   User @relation("CrmMarketingConnectionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdBy   User   @relation("CrmMarketingConnectionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
 
   lastSyncAt       DateTime?
   lastErrorAt      DateTime?
-  lastErrorMessage String? @db.Text
+  lastErrorMessage String?   @db.Text
 
   campaignMetrics CrmAdCampaignDailyMetric[]
   entityMetrics   CrmAdEntityDailyMetric[]
@@ -4024,28 +4098,28 @@ model CrmAdCampaignDailyMetric {
   connectionId String
   connection   CrmMarketingConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
 
-  metricDate  DateTime @db.Date
-  campaignId  String
-  campaignName String
+  metricDate     DateTime @db.Date
+  campaignId     String
+  campaignName   String
   campaignStatus String?
-  currencyCode String?
-  dailyBudget Float @default(0)
+  currencyCode   String?
+  dailyBudget    Float    @default(0)
 
-  impressions Int @default(0)
-  clicks      Int @default(0)
-  cost        Float @default(0)
-  conversions Float @default(0)
+  impressions     Int   @default(0)
+  clicks          Int   @default(0)
+  cost            Float @default(0)
+  conversions     Float @default(0)
   conversionValue Float @default(0)
 
-  crmLeads          Int @default(0)
-  qualifiedLeads    Int @default(0)
-  opportunities     Int @default(0)
-  quotes             Int @default(0)
-  sales              Int @default(0)
-  crmRevenue         Float @default(0)
-  crmGrossProfit     Float @default(0)
+  crmLeads       Int   @default(0)
+  qualifiedLeads Int   @default(0)
+  opportunities  Int   @default(0)
+  quotes         Int   @default(0)
+  sales          Int   @default(0)
+  crmRevenue     Float @default(0)
+  crmGrossProfit Float @default(0)
 
-  rawJson Json @default("{}")
+  rawJson   Json     @default("{}")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -4064,32 +4138,32 @@ model CrmAdEntityDailyMetric {
   connectionId String
   connection   CrmMarketingConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
 
-  metricDate DateTime @db.Date
-  entityType String
-  entityId   String
-  entityName String
+  metricDate   DateTime @db.Date
+  entityType   String
+  entityId     String
+  entityName   String
   entityStatus String?
-  campaignId String
+  campaignId   String
   campaignName String
-  adGroupId String?
-  adGroupName String?
-  keywordText String?
-  matchType String?
+  adGroupId    String?
+  adGroupName  String?
+  keywordText  String?
+  matchType    String?
   currencyCode String?
 
-  impressions Int @default(0)
-  clicks Int @default(0)
-  cost Float @default(0)
-  conversions Float @default(0)
+  impressions     Int   @default(0)
+  clicks          Int   @default(0)
+  cost            Float @default(0)
+  conversions     Float @default(0)
   conversionValue Float @default(0)
 
-  crmLeads Int @default(0)
-  qualifiedLeads Int @default(0)
-  opportunities Int @default(0)
-  sales Int @default(0)
-  crmRevenue Float @default(0)
+  crmLeads       Int   @default(0)
+  qualifiedLeads Int   @default(0)
+  opportunities  Int   @default(0)
+  sales          Int   @default(0)
+  crmRevenue     Float @default(0)
 
-  rawJson Json @default("{}")
+  rawJson   Json     @default("{}")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -4108,31 +4182,31 @@ model CrmSeoKeyword {
   websiteProjectId String?
   websiteProject   WebsiteProject? @relation(fields: [websiteProjectId], references: [id], onDelete: SetNull)
 
-  domain   String
-  keyword  String
-  country  String @default("COL")
+  domain       String
+  keyword      String
+  country      String  @default("COL")
   locationCode Int?
   locationName String?
-  language String @default("es")
-  device   String @default("DESKTOP")
-  searchIntent String @default("COMMERCIAL")
-  serviceType String?
-  active   Boolean @default(true)
+  language     String  @default("es")
+  device       String  @default("DESKTOP")
+  searchIntent String  @default("COMMERCIAL")
+  serviceType  String?
+  active       Boolean @default(true)
 
-  latestPosition Float?
+  latestPosition   Float?
   previousPosition Float?
-  latestUrl String?
-  lastCheckedAt DateTime?
+  latestUrl        String?
+  lastCheckedAt    DateTime?
 
-  latestSerpPosition Float?
+  latestSerpPosition   Float?
   previousSerpPosition Float?
-  latestSerpUrl String?
-  lastSerpCheckedAt DateTime?
+  latestSerpUrl        String?
+  lastSerpCheckedAt    DateTime?
 
-  latestSearchConsolePosition Float?
+  latestSearchConsolePosition   Float?
   previousSearchConsolePosition Float?
-  latestSearchConsoleUrl String?
-  lastSearchConsoleCheckedAt DateTime?
+  latestSearchConsoleUrl        String?
+  lastSearchConsoleCheckedAt    DateTime?
 
   positions CrmSeoKeywordPosition[]
   serpTasks CrmSeoSerpTask[]
@@ -4150,19 +4224,19 @@ model CrmSeoSerpTask {
   id String @id @default(cuid())
 
   empresaId String
-  empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   keywordId String
-  keyword CrmSeoKeyword @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+  keyword   CrmSeoKeyword @relation(fields: [keywordId], references: [id], onDelete: Cascade)
 
-  provider String
-  providerTaskId String @unique
-  status String @default("QUEUED")
-  requestedAt DateTime @default(now())
-  completedAt DateTime?
-  costUsd Float?
-  errorMessage String?
-  requestJson Json @default("{}")
+  provider       String
+  providerTaskId String    @unique
+  status         String    @default("QUEUED")
+  requestedAt    DateTime  @default(now())
+  completedAt    DateTime?
+  costUsd        Float?
+  errorMessage   String?
+  requestJson    Json      @default("{}")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -4181,14 +4255,14 @@ model CrmSeoKeywordPosition {
   keywordId String
   keyword   CrmSeoKeyword @relation(fields: [keywordId], references: [id], onDelete: Cascade)
 
-  checkedAt DateTime @default(now())
-  position  Float?
-  resultUrl String?
-  clicks Int?
+  checkedAt   DateTime @default(now())
+  position    Float?
+  resultUrl   String?
+  clicks      Int?
   impressions Int?
-  ctr Float?
-  source String @default("SEARCH_CONSOLE")
-  rawJson Json @default("{}")
+  ctr         Float?
+  source      String   @default("SEARCH_CONSOLE")
+  rawJson     Json     @default("{}")
 
   @@index([empresaId, checkedAt])
   @@index([keywordId, checkedAt])
@@ -4199,20 +4273,20 @@ model WebsiteSeoAudit {
   id String @id @default(cuid())
 
   empresaId String
-  empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   websiteProjectId String
-  websiteProject WebsiteProject @relation(fields: [websiteProjectId], references: [id], onDelete: Cascade)
+  websiteProject   WebsiteProject @relation(fields: [websiteProjectId], references: [id], onDelete: Cascade)
 
-  targetUrl String @db.Text
-  finalUrl String @db.Text
-  statusCode Int?
-  healthScore Int
-  indexable Boolean @default(false)
-  checksJson Json @default("{}")
-  recommendationsJson Json @default("[]")
-  metricsJson Json @default("{}")
-  createdAt DateTime @default(now())
+  targetUrl           String   @db.Text
+  finalUrl            String   @db.Text
+  statusCode          Int?
+  healthScore         Int
+  indexable           Boolean  @default(false)
+  checksJson          Json     @default("{}")
+  recommendationsJson Json     @default("[]")
+  metricsJson         Json     @default("{}")
+  createdAt           DateTime @default(now())
 
   @@index([empresaId, createdAt])
   @@index([websiteProjectId, createdAt])
@@ -4228,17 +4302,17 @@ model CrmContentBrief {
   websiteProjectId String?
   websiteProject   WebsiteProject? @relation(fields: [websiteProjectId], references: [id], onDelete: SetNull)
 
-  title          String
-  seedIdea       String @db.Text
-  targetKeyword  String?
-  competitorUrls String[] @default([])
-  status         String @default("IDEA")
-  contentType    String @default("BLOG_POST")
-  generatedContentJson Json @default("{}")
-  generatedText String? @db.Text
+  title                String
+  seedIdea             String   @db.Text
+  targetKeyword        String?
+  competitorUrls       String[] @default([])
+  status               String   @default("IDEA")
+  contentType          String   @default("BLOG_POST")
+  generatedContentJson Json     @default("{}")
+  generatedText        String?  @db.Text
 
   createdById String
-  createdBy   User @relation("CrmContentBriefCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdBy   User   @relation("CrmContentBriefCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -4283,9 +4357,9 @@ model CrmConversation {
   assignedToUserId String?
   assignedTo       User?   @relation("CrmConversationAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
 
-  unreadCount    Int      @default(0)
+  unreadCount    Int       @default(0)
   firstInboundAt DateTime?
-  lastMessageAt  DateTime @default(now())
+  lastMessageAt  DateTime  @default(now())
   resolvedAt     DateTime?
 
   source         String?
@@ -4323,8 +4397,8 @@ model CrmMessage {
 
   providerMessageId String?
   direction         CrmMessageDirection
-  messageType       CrmMessageType   @default(TEXT)
-  status            CrmMessageStatus @default(RECEIVED)
+  messageType       CrmMessageType      @default(TEXT)
+  status            CrmMessageStatus    @default(RECEIVED)
 
   bodyText        String? @db.Text
   payloadJson     Json    @default("{}")
@@ -4367,8 +4441,8 @@ model CrmLeadCapture {
 
   providerLeadId     String?
   captureType        CrmLeadCaptureType
-  rawPayloadJson     Json @default("{}")
-  normalizedDataJson Json @default("{}")
+  rawPayloadJson     Json               @default("{}")
+  normalizedDataJson Json               @default("{}")
 
   // Origen consultable (formulario, campaña, servicio, recurso entregado)
   formId          String?
@@ -4413,7 +4487,7 @@ model CrmLeadCapture {
 model CrmScoringSettings {
   id String @id @default(cuid())
 
-  empresaId String @unique
+  empresaId String  @unique
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   warmThreshold Int     @default(20)
@@ -4433,12 +4507,12 @@ model CrmScoringRule {
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   eventType         CrmScoreEventType
-  points            Int     @default(0)
-  active            Boolean @default(true)
-  oncePerLead       Boolean @default(true)
-  dedupeWindowHours Int     @default(0)
+  points            Int               @default(0)
+  active            Boolean           @default(true)
+  oncePerLead       Boolean           @default(true)
+  dedupeWindowHours Int               @default(0)
   maxPerLead        Int?
-  notes             String? @db.Text
+  notes             String?           @db.Text
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -4465,7 +4539,7 @@ model CrmLeadScoreEvent {
   points    Int
   dedupeKey String
 
-  metadataJson Json @default("{}")
+  metadataJson Json     @default("{}")
   occurredAt   DateTime @default(now())
 
   createdById String?
@@ -4512,12 +4586,12 @@ model CrmContactConsent {
   contact   CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
 
   channel CrmContactChannel
-  status  CrmConsentStatus @default(UNKNOWN)
+  status  CrmConsentStatus  @default(UNKNOWN)
 
-  source      String?
-  grantedAt   DateTime?
-  revokedAt   DateTime?
-  evidenceJson Json @default("{}")
+  source       String?
+  grantedAt    DateTime?
+  revokedAt    DateTime?
+  evidenceJson Json      @default("{}")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -4546,7 +4620,7 @@ model CrmPipeline {
   updatedAt   DateTime @updatedAt
 
   opportunities CrmOpportunity[]
-  leads         CrmLead[] @relation("CrmLeadPipeline")
+  leads         CrmLead[]        @relation("CrmLeadPipeline")
 
   @@unique([empresaId, name])
   @@index([empresaId, isDefault])
@@ -4560,7 +4634,7 @@ model CrmSequence {
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   name        String
-  description String? @db.Text
+  description String?           @db.Text
   status      CrmSequenceStatus @default(DRAFT)
 
   /// { sources, formIds, services, scoreBands, campaignNames }
@@ -4586,14 +4660,14 @@ model CrmSequenceStep {
   sequenceId String
   sequence   CrmSequence @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
 
-  order      Int
-  kind       CrmSequenceStepKind
-  delayDays  Int                    @default(0)
-  subject    String?
-  bodyHtml   String?                @db.Text
-  templateKey String?
-  taskTitle  String?
-  metadataJson Json                 @default("{}")
+  order        Int
+  kind         CrmSequenceStepKind
+  delayDays    Int                 @default(0)
+  subject      String?
+  bodyHtml     String?             @db.Text
+  templateKey  String?
+  taskTitle    String?
+  metadataJson Json                @default("{}")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -4671,11 +4745,11 @@ model Workflow {
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   name        String
-  description String?         @db.Text
-  status      WorkflowStatus  @default(DRAFT)
+  description String?        @db.Text
+  status      WorkflowStatus @default(DRAFT)
 
   /// { kind, cronExpression, eventName }
-  triggerJson Json @default("{}")
+  triggerJson    Json @default("{}")
   /// { nodes, edges, variables }
   definitionJson Json @default("{}")
 
@@ -4693,7 +4767,7 @@ model Workflow {
   sedeId String?
   sede   Sede?   @relation("WorkflowSede", fields: [sedeId], references: [id], onDelete: SetNull)
 
-  createdById String
+  createdById   String
   /// Publicador (P1): separado del creador. Se llena al pasar a ACTIVE.
   publishedById String?
   publishedAt   DateTime?
@@ -4701,9 +4775,9 @@ model Workflow {
   updatedAt     DateTime  @updatedAt
   lastRunAt     DateTime?
 
-  runs           WorkflowRun[]
+  runs            WorkflowRun[]
   webhookRequests WorkflowWebhookRequest[]
-  versions       WorkflowVersion[]
+  versions        WorkflowVersion[]
 
   @@index([empresaId, status])
   @@index([empresaId, sedeId, status])
@@ -4729,7 +4803,7 @@ model WorkflowVersion {
   changelog      String? @db.Text
 
   createdById String
-  createdAt   DateTime @default(now())
+  createdAt   DateTime  @default(now())
   publishedAt DateTime?
 
   publishedIn Workflow[] @relation("WorkflowPublishedVersion")
@@ -4748,7 +4822,7 @@ model WorkflowRun {
   workflowId String
   workflow   Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
 
-  status      WorkflowRunStatus  @default(RUNNING)
+  status      WorkflowRunStatus   @default(RUNNING)
   triggerKind WorkflowTriggerKind
 
   /// Actor del run (P1): USER = sesión (MANUAL); SYSTEM = webhook/cron/evento.
@@ -4756,9 +4830,9 @@ model WorkflowRun {
   actorUserId String?
 
   /// Sede efectiva del run (D1) y su origen.
-  sedeId     String?
-  sede       Sede?   @relation("WorkflowRunSede", fields: [sedeId], references: [id], onDelete: SetNull)
-  sedeSource String?
+  sedeId        String?
+  sede          Sede?   @relation("WorkflowRunSede", fields: [sedeId], references: [id], onDelete: SetNull)
+  sedeSource    String?
   triggerMethod String?
 
   /// Versión que ejecuta el run (F7); idempotencia de webhook (`Idempotency-Key`/`x-event-id`).
@@ -4772,7 +4846,7 @@ model WorkflowRun {
   contextJson     Json?
 
   /// Reintentos y propiedad de ejecución (P4): lease + heartbeat.
-  attempt        Int      @default(0)
+  attempt        Int       @default(0)
   leaseOwner     String?
   leaseExpiresAt DateTime?
   heartbeatAt    DateTime?
@@ -4780,20 +4854,20 @@ model WorkflowRun {
   canceledAt   DateTime?
   canceledById String?
 
-  triggerPayloadJson Json @default("{}")
+  triggerPayloadJson Json    @default("{}")
   outputJson         Json?
   errorMessage       String? @db.Text
 
-  startedAt  DateTime @default(now())
+  startedAt  DateTime  @default(now())
   finishedAt DateTime?
 
   steps WorkflowRunStep[]
 
+  @@unique([empresaId, idempotencyKey])
   @@index([empresaId, startedAt])
   @@index([workflowId, startedAt])
   @@index([empresaId, sedeId, startedAt])
   @@index([empresaId, status, resumeAt])
-  @@unique([empresaId, idempotencyKey])
   @@map("workflow_runs")
 }
 
@@ -4808,7 +4882,7 @@ model WorkflowRunStep {
 
   nodeId   String
   nodeKind WorkflowNodeKind
-  status   String @default("SUCCEEDED")
+  status   String           @default("SUCCEEDED")
 
   attempt Int @default(0)
 
@@ -4817,7 +4891,7 @@ model WorkflowRunStep {
   errorMessage String? @db.Text
   durationMs   Int     @default(0)
 
-  startedAt  DateTime @default(now())
+  startedAt  DateTime  @default(now())
   finishedAt DateTime?
 
   @@index([runId])
@@ -4840,10 +4914,10 @@ model WorkflowWebhookRequest {
   tokenHash String
   method    String
 
-  headersRedactedJson Json @default("{}")
-  queryJson           Json @default("{}")
+  headersRedactedJson Json  @default("{}")
+  queryJson           Json  @default("{}")
   bodyJson            Json?
-  bodySize            Int  @default(0)
+  bodySize            Int   @default(0)
 
   ip        String?
   userAgent String? @db.Text
@@ -4874,7 +4948,7 @@ model InternalChatThread {
   title String?
 
   createdById String?
-  createdBy   User? @relation("InternalChatThreadCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy   User?   @relation("InternalChatThreadCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   participants InternalChatParticipant[]
   messages     InternalChatMessage[]
@@ -4895,11 +4969,11 @@ model InternalChatParticipant {
   thread   InternalChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
 
   userId String
-  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   lastReadAt DateTime?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   @@unique([threadId, userId])
   @@index([userId, updatedAt])
@@ -4916,10 +4990,10 @@ model InternalChatMessage {
   thread   InternalChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
 
   sentByUserId String?
-  sentByUser   User? @relation("InternalChatMessageSentBy", fields: [sentByUserId], references: [id], onDelete: SetNull)
+  sentByUser   User?   @relation("InternalChatMessageSentBy", fields: [sentByUserId], references: [id], onDelete: SetNull)
 
-  bodyText        String? @db.Text
-  attachmentsJson Json?   @default("[]")
+  bodyText        String?  @db.Text
+  attachmentsJson Json?    @default("[]")
   occurredAt      DateTime @default(now())
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -5005,20 +5079,20 @@ model MarketingCampaign {
   sedeId String?
   sede   Sede?   @relation(fields: [sedeId], references: [id], onDelete: SetNull)
 
-  name        String
-  description String? @db.Text
-  objective   String?
+  name              String
+  description       String?                    @db.Text
+  objective         String?
   communicationType MarketingCommunicationType @default(GENERAL_INFO)
-  channel     MarketingChannel
-  accountId   String?
-  account     CrmChannelConnection? @relation("MarketingCampaignAccount", fields: [accountId], references: [id], onDelete: SetNull)
+  channel           MarketingChannel
+  accountId         String?
+  account           CrmChannelConnection?      @relation("MarketingCampaignAccount", fields: [accountId], references: [id], onDelete: SetNull)
 
   status      MarketingCampaignStatus @default(DRAFT)
   scheduledAt DateTime?
-  timezone    String @default("America/Bogota")
+  timezone    String                  @default("America/Bogota")
 
-  messageJson Json @default("{}")
-  filtersJson Json @default("{}")
+  messageJson Json                      @default("{}")
+  filtersJson Json                      @default("{}")
   templateId  String?
   template    MarketingMessageTemplate? @relation("MarketingCampaignTemplate", fields: [templateId], references: [id], onDelete: SetNull)
 
@@ -5045,14 +5119,14 @@ model MarketingCampaign {
 model MarketingCampaignAudience {
   id String @id @default(cuid())
 
-  campaignId String @unique
+  campaignId String            @unique
   campaign   MarketingCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
 
-  filtersJson          Json @default("{}")
-  totalContacts        Int  @default(0)
-  eligibleContacts     Int  @default(0)
-  excludedContacts     Int  @default(0)
-  exclusionReasonsJson Json @default("{}")
+  filtersJson          Json      @default("{}")
+  totalContacts        Int       @default(0)
+  eligibleContacts     Int       @default(0)
+  excludedContacts     Int       @default(0)
+  exclusionReasonsJson Json      @default("{}")
   snapshotAt           DateTime?
 
   createdAt DateTime @default(now())
@@ -5078,13 +5152,13 @@ model MarketingCampaignRecipient {
   status              MarketingRecipientStatus @default(PENDING)
   metaMessageId       String?
   errorCode           String?
-  errorMessage        String? @db.Text
-  attempts            Int @default(0)
+  errorMessage        String?                  @db.Text
+  attempts            Int                      @default(0)
   sentAt              DateTime?
   deliveredAt         DateTime?
   readAt              DateTime?
   repliedAt           DateTime?
-  metaPayloadJson     Json @default("{}")
+  metaPayloadJson     Json                     @default("{}")
 
   events MarketingCampaignEvent[]
 
@@ -5104,16 +5178,16 @@ model MarketingMessageTemplate {
   empresaId String
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
-  channel   MarketingChannel @default(WHATSAPP)
+  channel   MarketingChannel      @default(WHATSAPP)
   accountId String?
   account   CrmChannelConnection? @relation("MarketingTemplateAccount", fields: [accountId], references: [id], onDelete: SetNull)
 
   metaTemplateId String
   name           String
-  language       String @default("es")
+  language       String                  @default("es")
   category       String?
   status         MarketingTemplateStatus @default(PENDING)
-  componentsJson Json @default("{}")
+  componentsJson Json                    @default("{}")
   syncedAt       DateTime?
 
   campaigns MarketingCampaign[] @relation("MarketingCampaignTemplate")
@@ -5136,10 +5210,10 @@ model MarketingSuppression {
   contact   CrmContact @relation("MarketingSuppressionContact", fields: [contactId], references: [id], onDelete: Cascade)
 
   channel MarketingChannel
-  reason  String? @db.Text
+  reason  String?          @db.Text
 
   createdById String?
-  createdBy   User? @relation("MarketingSuppressionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy   User?   @relation("MarketingSuppressionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
 
@@ -5161,9 +5235,9 @@ model MarketingCampaignEvent {
   recipient   MarketingCampaignRecipient? @relation(fields: [recipientId], references: [id], onDelete: Cascade)
 
   eventType     MarketingCampaignEventType
-  eventDataJson Json @default("{}")
-  dedupeKey     String? @unique
-  occurredAt    DateTime @default(now())
+  eventDataJson Json                       @default("{}")
+  dedupeKey     String?                    @unique
+  occurredAt    DateTime                   @default(now())
 
   @@index([empresaId, eventType, occurredAt])
   @@index([campaignId, eventType])
@@ -5194,12 +5268,12 @@ model Cliente {
   etapaFunnel String?
 
   // Canales de redes sociales (opcionales).
-  instagram   String?
-  facebook    String?
-  messenger   String?
+  instagram String?
+  facebook  String?
+  messenger String?
 
   // Origen del contacto (formulario web, referido, red social, etc.).
-  origen      String?
+  origen String?
 
   // Segmento definido manualmente (opcional). Si es null, puede calcularse en la API.
   segmento ClienteSegmento?
@@ -5211,28 +5285,27 @@ model Cliente {
   sedeId String?
   sede   Sede?   @relation(fields: [sedeId], references: [id], onDelete: SetNull)
 
-  cotizaciones Cotizacion[]
-  ordenes      OrdenTrabajo[]
-  posInvoices  PosInvoice[]
-  segmentos    SegmentoCliente[]
-  crmConvertedLeads CrmLead[] @relation("CrmLeadConvertedCliente")
-  crmContacts       CrmContact[] @relation("CrmContactCliente")
-  crmOpportunities  CrmOpportunity[] @relation("CrmOpportunityCliente")
-  crmActivities     CrmActivity[] @relation("CrmActivityCliente")
-  crmTasks          CrmTask[] @relation("CrmTaskCliente")
-  crmConversations  CrmConversation[] @relation("CrmConversationCliente")
-  helpTickets HelpTicket[]
-  odontologyAppointments OdontologyAppointment[]
-  odontologyPatientProfile OdontologyPatientProfile?
+  cotizaciones              Cotizacion[]
+  ordenes                   OrdenTrabajo[]
+  posInvoices               PosInvoice[]
+  segmentos                 SegmentoCliente[]
+  crmConvertedLeads         CrmLead[]                  @relation("CrmLeadConvertedCliente")
+  crmContacts               CrmContact[]               @relation("CrmContactCliente")
+  crmOpportunities          CrmOpportunity[]           @relation("CrmOpportunityCliente")
+  crmActivities             CrmActivity[]              @relation("CrmActivityCliente")
+  crmTasks                  CrmTask[]                  @relation("CrmTaskCliente")
+  crmConversations          CrmConversation[]          @relation("CrmConversationCliente")
+  helpTickets               HelpTicket[]
+  odontologyAppointments    OdontologyAppointment[]
+  odontologyPatientProfile  OdontologyPatientProfile?
   odontologyClinicalRecords OdontologyClinicalRecord[]
-  odontologyTreatmentPlans OdontologyTreatmentPlan[]
+  odontologyTreatmentPlans  OdontologyTreatmentPlan[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([empresaId, nombre], map: "idx_clientes_empresa_nombre")
   @@index([sedeId])
-
   @@map("clientes")
 }
 
@@ -5247,8 +5320,8 @@ model Segmento {
   empresaId String
 
   clientes  SegmentoCliente[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
 
   @@unique([empresaId, nombre])
   @@index([empresaId])
@@ -5293,19 +5366,19 @@ model HelpTicket {
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   sedeId String
-  sede   Sede @relation(fields: [sedeId], references: [id], onDelete: Cascade)
+  sede   Sede   @relation(fields: [sedeId], references: [id], onDelete: Cascade)
 
   clienteId String?
   cliente   Cliente? @relation(fields: [clienteId], references: [id], onDelete: SetNull)
 
   requesterId String
-  requester   User @relation("HelpTicketRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  requester   User   @relation("HelpTicketRequester", fields: [requesterId], references: [id], onDelete: Restrict)
 
   assignedToId String?
-  assignedTo   User? @relation("HelpTicketAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  assignedTo   User?   @relation("HelpTicketAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
 
   subject     String
-  description String @db.Text
+  description String             @db.Text
   category    String
   module      String?
   submodule   String?
@@ -5348,11 +5421,11 @@ model HelpTicketMessage {
   ticket   HelpTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
 
   authorId String
-  author   User @relation("HelpTicketMessageAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  author   User   @relation("HelpTicketMessageAuthor", fields: [authorId], references: [id], onDelete: Restrict)
 
   visibility      HelpTicketMessageVisibility @default(PUBLIC)
-  bodyText        String @db.Text
-  attachmentsJson Json   @default("[]")
+  bodyText        String                      @db.Text
+  attachmentsJson Json                        @default("[]")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -5372,11 +5445,11 @@ model HelpTicketActivity {
   ticket   HelpTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
 
   actorId String?
-  actor   User? @relation("HelpTicketActivityActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actor   User?   @relation("HelpTicketActivityActor", fields: [actorId], references: [id], onDelete: SetNull)
 
   type     HelpTicketActivityType
   summary  String
-  metadata Json @default("{}")
+  metadata Json                   @default("{}")
 
   createdAt DateTime @default(now())
 
@@ -5393,18 +5466,18 @@ model OdontologyPatientProfile {
   clienteId String  @unique
   cliente   Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
 
-  birthDate DateTime?
-  bloodType String?
-  allergies String? @db.Text
-  currentMedications String? @db.Text
-  emergencyContactName String?
+  birthDate             DateTime?
+  bloodType             String?
+  allergies             String?   @db.Text
+  currentMedications    String?   @db.Text
+  emergencyContactName  String?
   emergencyContactPhone String?
-  insuranceProvider String?
-  notes String? @db.Text
+  insuranceProvider     String?
+  notes                 String?   @db.Text
 
-  appointments OdontologyAppointment[]
+  appointments    OdontologyAppointment[]
   clinicalRecords OdontologyClinicalRecord[]
-  treatmentPlans OdontologyTreatmentPlan[]
+  treatmentPlans  OdontologyTreatmentPlan[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -5452,17 +5525,17 @@ model OdontologyAppointment {
   treatmentPlan   OdontologyTreatmentPlan? @relation(fields: [treatmentPlanId], references: [id], onDelete: SetNull)
 
   assignedDentistUserId String?
-  assignedDentist   User? @relation("OdontologyAppointmentAssignedDentist", fields: [assignedDentistUserId], references: [id], onDelete: SetNull)
+  assignedDentist       User?   @relation("OdontologyAppointmentAssignedDentist", fields: [assignedDentistUserId], references: [id], onDelete: SetNull)
 
   createdByUserId String?
-  createdByUser   User? @relation("OdontologyAppointmentCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdByUser   User?   @relation("OdontologyAppointmentCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
 
-  startsAt DateTime
-  endsAt   DateTime
-  status   OdontologyAppointmentStatus @default(SCHEDULED)
-  reason   String
+  startsAt  DateTime
+  endsAt    DateTime
+  status    OdontologyAppointmentStatus @default(SCHEDULED)
+  reason    String
   chairName String?
-  notes    String? @db.Text
+  notes     String?                     @db.Text
 
   clinicalRecords OdontologyClinicalRecord[]
 
@@ -5488,14 +5561,14 @@ model OdontologyTreatmentPlan {
   patientProfile   OdontologyPatientProfile? @relation(fields: [patientProfileId], references: [id], onDelete: SetNull)
 
   createdByUserId String?
-  createdByUser   User? @relation("OdontologyTreatmentPlanCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdByUser   User?   @relation("OdontologyTreatmentPlanCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
 
   title            String
   status           OdontologyTreatmentPlanStatus @default(DRAFT)
-  diagnosisSummary String? @db.Text
-  objectives       String? @db.Text
-  notes            String? @db.Text
-  estimatedTotal   Float @default(0)
+  diagnosisSummary String?                       @db.Text
+  objectives       String?                       @db.Text
+  notes            String?                       @db.Text
+  estimatedTotal   Float                         @default(0)
   approvedAt       DateTime?
   completedAt      DateTime?
 
@@ -5522,12 +5595,12 @@ model OdontologyTreatmentPlanItem {
 
   toothCode     String?
   procedureType String
-  description   String? @db.Text
+  description   String?                       @db.Text
   status        OdontologyTreatmentItemStatus @default(PLANNED)
-  estimatedCost Float @default(0)
+  estimatedCost Float                         @default(0)
   scheduledAt   DateTime?
   completedAt   DateTime?
-  notes         String? @db.Text
+  notes         String?                       @db.Text
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -5556,16 +5629,16 @@ model OdontologyClinicalRecord {
   treatmentPlan   OdontologyTreatmentPlan? @relation(fields: [treatmentPlanId], references: [id], onDelete: SetNull)
 
   createdByUserId String?
-  createdByUser   User? @relation("OdontologyClinicalRecordCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdByUser   User?   @relation("OdontologyClinicalRecordCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
 
-  appointmentDate DateTime @default(now())
+  appointmentDate    DateTime  @default(now())
   consultationReason String
-  diagnosis String? @db.Text
-  procedureSummary String? @db.Text
-  treatmentStatus String?
-  odontogram Json @default("{}")
-  observations String? @db.Text
-  nextVisitAt DateTime?
+  diagnosis          String?   @db.Text
+  procedureSummary   String?   @db.Text
+  treatmentStatus    String?
+  odontogram         Json      @default("{}")
+  observations       String?   @db.Text
+  nextVisitAt        DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -5599,7 +5672,7 @@ model Cotizacion {
   lastWhatsappSentAt DateTime?
 
   // Trazabilidad de cambios (ediciones)
-  editCount Int @default(0)
+  editCount             Int @default(0)
   // Ediciones realizadas después de estar APROBADA (cambios post-aprobación)
   postApprovalEditCount Int @default(0)
 
@@ -5613,7 +5686,7 @@ model Cotizacion {
   vendedor   User   @relation("CotizacionVendedor", fields: [vendedorId], references: [id])
 
   assignedToUserId String?
-  assignedTo       User?   @relation("CotizacionAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  assignedTo       User?     @relation("CotizacionAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
   assignedAt       DateTime?
 
   items ItemCotizacion[]
@@ -5633,8 +5706,8 @@ model Cotizacion {
   observaciones String?          @db.Text
 
   // Conversión a orden
-  orden OrdenTrabajo? @relation("CotizacionOrden")
-  posInvoice PosInvoice?
+  orden          OrdenTrabajo?   @relation("CotizacionOrden")
+  posInvoice     PosInvoice?
   crmOpportunity CrmOpportunity?
 
   // Auditoría
@@ -5643,12 +5716,12 @@ model Cotizacion {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@unique([sedeId, numero], map: "uq_cotizaciones_sede_numero")
   @@index([estado, createdAt], map: "idx_cotizaciones_estado_created")
   @@index([sedeId, createdAt], map: "idx_cotizaciones_sede_created")
   @@index([sedeId, estado], map: "idx_cotizaciones_sede_estado")
   @@index([sedeId])
   @@index([assignedToUserId])
-  @@unique([sedeId, numero], map: "uq_cotizaciones_sede_numero")
   @@map("cotizaciones")
 }
 
@@ -5688,7 +5761,7 @@ model CotizacionAuditEvent {
 
   // Si alguien solicitó el cambio y otro lo ejecutó.
   requestedById String?
-  requestedBy   User?  @relation("CotizacionAuditRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
+  requestedBy   User?   @relation("CotizacionAuditRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
 
@@ -5775,23 +5848,23 @@ enum ProductSupplyMethod {
 }
 
 model Material {
-  id        String       @id @default(cuid())
+  id             String                 @id @default(cuid())
   // Identificador/código opcional asignado por el cliente (p.ej. sistema de caja)
-  externalId String?
-  nombre    String
-  tipo      TipoMaterial
-  tipoNombre String?
-  categoria String?
-  extraFields Json @default("{}")
+  externalId     String?
+  nombre         String
+  tipo           TipoMaterial
+  tipoNombre     String?
+  categoria      String?
+  extraFields    Json                   @default("{}")
   restaurantRole RestaurantProductRole?
 
   // Productos creados vía flujo “personalizado” (requiere aprobación admin)
-  isCustom Boolean @default(false)
-  requiresWorkOrder Boolean @default(false)
-  autoCreateWorkOrder Boolean @default(true)
-  productKind ProductKind @default(FINISHED_GOOD)
-  supplyMethod ProductSupplyMethod @default(PURCHASE)
-  tracksInventory Boolean @default(true)
+  isCustom            Boolean             @default(false)
+  requiresWorkOrder   Boolean             @default(false)
+  autoCreateWorkOrder Boolean             @default(true)
+  productKind         ProductKind         @default(FINISHED_GOOD)
+  supplyMethod        ProductSupplyMethod @default(PURCHASE)
+  tracksInventory     Boolean             @default(true)
 
   // Scope de productos personalizados: solo visibles para el usuario y sede que lo creó
   customOwnerUserId String?
@@ -5801,12 +5874,12 @@ model Material {
   imagenUrl String?
 
   // Ficha comercial ampliada
-  marca        String?
-  impuestoPct  Float? // % de impuesto de referencia del producto (null = usa config de la sede)
-  stockMaximo  Float?
-  visible      Boolean @default(true)
-  disponible   Boolean @default(true)
-  galeriaUrls  String[] @default([])
+  marca       String?
+  impuestoPct Float? // % de impuesto de referencia del producto (null = usa config de la sede)
+  stockMaximo Float?
+  visible     Boolean  @default(true)
+  disponible  Boolean  @default(true)
+  galeriaUrls String[] @default([])
 
   variants MaterialVariant[]
 
@@ -5846,11 +5919,11 @@ model Material {
 
   quantityDiscounts MaterialQuantityDiscount[]
 
-  inventoryMovements InventoryMovement[]
-  stocks             InventoryStock[]
-  inventoryTransfers InventoryTransfer[]
+  inventoryMovements          InventoryMovement[]
+  stocks                      InventoryStock[]
+  inventoryTransfers          InventoryTransfer[]
   inventorySupplyRequestItems InventorySupplyRequestItem[]
-  compraItems CompraItem[]
+  compraItems                 CompraItem[]
 
   posInvoiceItems PosInvoiceItem[]
   posReturnItems  PosReturnItem[]
@@ -5898,11 +5971,11 @@ model ProductTypeOption {
   empresaId String
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
-  nombre   String
-  baseTipo TipoMaterial @default(OTRO)
-  activo   Boolean @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  nombre    String
+  baseTipo  TipoMaterial @default(OTRO)
+  activo    Boolean      @default(true)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
 
   @@unique([empresaId, nombre], map: "uq_product_type_options_empresa_nombre")
   @@index([empresaId, activo], map: "idx_product_type_options_empresa_activo")
@@ -5915,8 +5988,8 @@ model ProductCategoryOption {
   empresaId String
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
-  nombre   String
-  activo   Boolean @default(true)
+  nombre    String
+  activo    Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -5931,15 +6004,15 @@ model ProductCustomFieldDefinition {
   empresaId String
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
-  key       String
-  label     String
-  fieldType ProductCustomFieldType @default(TEXT)
-  helpText  String? @db.Text
-  required  Boolean @default(false)
-  activo    Boolean @default(true)
+  key         String
+  label       String
+  fieldType   ProductCustomFieldType @default(TEXT)
+  helpText    String?                @db.Text
+  required    Boolean                @default(false)
+  activo      Boolean                @default(true)
   optionsJson Json?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
 
   @@unique([empresaId, key], map: "uq_product_custom_field_defs_empresa_key")
   @@index([empresaId, activo], map: "idx_product_custom_field_defs_empresa_activo")
@@ -5981,16 +6054,16 @@ model CustomProductRequest {
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   createdByUserId String
-  createdByUser   User @relation("CustomProductRequestCreatedBy", fields: [createdByUserId], references: [id], onDelete: Cascade)
+  createdByUser   User   @relation("CustomProductRequestCreatedBy", fields: [createdByUserId], references: [id], onDelete: Cascade)
 
   // Sede desde donde se solicitó (scope del producto)
   sedeId String
 
   approvedByUserId String?
-  approvedByUser   User? @relation("CustomProductRequestApprovedBy", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+  approvedByUser   User?   @relation("CustomProductRequestApprovedBy", fields: [approvedByUserId], references: [id], onDelete: SetNull)
 
   status       CustomProductRequestStatus @default(PENDING)
-  decisionNote String? @db.Text
+  decisionNote String?                    @db.Text
 
   // Datos solicitados
   externalId String?
@@ -6000,9 +6073,9 @@ model CustomProductRequest {
   // Tipo del material solicitado
   tipo TipoMaterial @default(OTRO)
 
-  unidadMedida String
-  categoria   String?
-  proveedor   String?
+  unidadMedida  String
+  categoria     String?
+  proveedor     String?
   observaciones String? @db.Text
 
   ancho Float?
@@ -6097,7 +6170,7 @@ model Terminado {
   items ItemCotizacionTerminado[]
 
   allowedInMaterials MaterialAllowedTerminado[]
-  customRequests CustomProductRequestTerminado[]
+  customRequests     CustomProductRequestTerminado[]
 
   activo    Boolean  @default(true)
   createdAt DateTime @default(now())
@@ -6181,8 +6254,8 @@ model OrdenTrabajo {
   vendedor   User   @relation("OrdenVendedor", fields: [vendedorId], references: [id])
 
   assignedToUserId String?
-  assignedTo       User?   @relation("OrdenAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
-  assignedAt        DateTime?
+  assignedTo       User?     @relation("OrdenAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  assignedAt       DateTime?
 
   sourceType String? @db.VarChar(32)
   sourceId   String?
@@ -6219,18 +6292,18 @@ model OrdenTrabajo {
   estado    EstadoOrden @default(PENDIENTE)
   prioridad Prioridad   @default(NORMAL)
 
-  areaResponsable String? @db.VarChar(120)
-  observaciones  String? @db.Text
-  archivosDiseno Json? // URLs de archivos
+  areaResponsable  String?  @db.VarChar(120)
+  observaciones    String?  @db.Text
+  archivosDiseno   Json? // URLs de archivos
   tareaSeguimiento CrmTask? @relation("OrdenTrabajoTask")
 
-  qualityChecklist  Json?
-  qualityResult     WorkOrderQualityResult @default(PENDING)
-  qualityNotes      String? @db.Text
-  qualityReviewedAt DateTime?
-  qualityReviewedById String?
-  qualityReviewedBy User? @relation("WorkOrderQualityReviewedBy", fields: [qualityReviewedById], references: [id], onDelete: SetNull)
-  events WorkOrderEvent[]
+  qualityChecklist        Json?
+  qualityResult           WorkOrderQualityResult   @default(PENDING)
+  qualityNotes            String?                  @db.Text
+  qualityReviewedAt       DateTime?
+  qualityReviewedById     String?
+  qualityReviewedBy       User?                    @relation("WorkOrderQualityReviewedBy", fields: [qualityReviewedById], references: [id], onDelete: SetNull)
+  events                  WorkOrderEvent[]
   inventorySupplyRequests InventorySupplyRequest[]
 
   createdAt DateTime @default(now())
@@ -6247,15 +6320,15 @@ model OrdenTrabajo {
 }
 
 model WorkOrderEvent {
-  id        String       @id @default(cuid())
-  ordenId   String
-  orden     OrdenTrabajo @relation(fields: [ordenId], references: [id], onDelete: Cascade)
-  type      String       @db.VarChar(40)
-  title     String       @db.VarChar(180)
-  details   Json?
+  id          String       @id @default(cuid())
+  ordenId     String
+  orden       OrdenTrabajo @relation(fields: [ordenId], references: [id], onDelete: Cascade)
+  type        String       @db.VarChar(40)
+  title       String       @db.VarChar(180)
+  details     Json?
   createdById String?
-  createdBy User?        @relation("WorkOrderEventCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt DateTime     @default(now())
+  createdBy   User?        @relation("WorkOrderEventCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
 
   @@index([ordenId, createdAt], map: "idx_work_order_events_order_created")
   @@index([createdById])
@@ -6429,8 +6502,8 @@ model Compra {
   fechaCompra DateTime     @default(now())
   estado      EstadoCompra @default(BORRADOR)
   // Multi-sede (MVP): opcional para compatibilidad con registros antiguos
-  sedeId  String?
-  sedeRef Sede?   @relation("SedeCompras", fields: [sedeId], references: [id])
+  sedeId      String?
+  sedeRef     Sede?        @relation("SedeCompras", fields: [sedeId], references: [id])
 
   // Proveedor (permitimos snapshot para reportes y para casos donde aún no exista un proveedor maestro)
   proveedorId        String?
@@ -6811,10 +6884,10 @@ model AccountingAccount {
   parent   AccountingAccount?  @relation("AccountingAccountParent", fields: [parentId], references: [id], onDelete: SetNull)
   children AccountingAccount[] @relation("AccountingAccountParent")
 
-  ruleLines      AccountingRuleLine[]
-  journalLines   AccountingJournalLine[]
-  voucherLines   AccountingVoucherLine[]
-  bankAccounts   TreasuryBankAccount[]
+  ruleLines    AccountingRuleLine[]
+  journalLines AccountingJournalLine[]
+  voucherLines AccountingVoucherLine[]
+  bankAccounts TreasuryBankAccount[]
 
   // Cuenta auxiliar (posteable). Si es false, actúa como agrupadora.
   isPosting Boolean @default(true)
@@ -6839,9 +6912,9 @@ model AccountingCostCenter {
   code String
   name String
 
-  ruleLines    AccountingRuleLine[]
-  journalLines AccountingJournalLine[]
-  voucherLines AccountingVoucherLine[]
+  ruleLines          AccountingRuleLine[]
+  journalLines       AccountingJournalLine[]
+  voucherLines       AccountingVoucherLine[]
   payrollEmployees   PayrollEmployee[]
   payrollContracts   PayrollContract[]
   payrollPeriodItems PayrollPeriodItem[]
@@ -6883,7 +6956,7 @@ model AccountingRule {
 }
 
 model AccountingRuleLine {
-  id     String @id @default(cuid())
+  id     String         @id @default(cuid())
   ruleId String
   rule   AccountingRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
 
@@ -6891,13 +6964,13 @@ model AccountingRuleLine {
 
   side      AccountingPostingSide
   accountId String
-  account   AccountingAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  account   AccountingAccount     @relation(fields: [accountId], references: [id], onDelete: Restrict)
 
   costCenterId String?
   costCenter   AccountingCostCenter? @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
 
   amountKey  AccountingAmountKey
-  multiplier Float @default(1)
+  multiplier Float               @default(1)
 
   memoTemplate String?
 
@@ -6920,17 +6993,17 @@ model AccountingJournalEntry {
   eventType      AccountingEventType
   referenceType  String
   referenceId    String
-  referenceExtra Json @default("{}")
+  referenceExtra Json                @default("{}")
 
   date        DateTime
   description String
-  currency    String @default("COP")
+  currency    String   @default("COP")
 
   totalDebit  Float @default(0)
   totalCredit Float @default(0)
 
   createdById String?
-  createdBy   User? @relation("AccountingJournalEntryCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy   User?   @relation("AccountingJournalEntryCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   lines AccountingJournalLine[]
 
@@ -6948,7 +7021,7 @@ model AccountingJournalEntry {
 }
 
 model AccountingJournalLine {
-  id      String @id @default(cuid())
+  id      String                 @id @default(cuid())
   entryId String
   entry   AccountingJournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
 
@@ -6958,8 +7031,8 @@ model AccountingJournalLine {
   costCenterId String?
   costCenter   AccountingCostCenter? @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
 
-  debit  Float @default(0)
-  credit Float @default(0)
+  debit  Float   @default(0)
+  credit Float   @default(0)
   memo   String?
 
   createdAt DateTime @default(now())
@@ -6985,10 +7058,10 @@ model AccountingPeriod {
   closedAt DateTime?
 
   notes    String?
-  metadata Json @default("{}")
+  metadata Json    @default("{}")
 
   createdById String?
-  createdBy   User? @relation("AccountingPeriodCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy   User?   @relation("AccountingPeriodCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   vouchers AccountingVoucher[]
 
@@ -7018,22 +7091,22 @@ model AccountingVoucher {
   externalReference  String?
   thirdPartyName     String?
   thirdPartyDocument String?
-  currency           String @default("COP")
+  currency           String  @default("COP")
 
   totalDebit  Float @default(0)
   totalCredit Float @default(0)
 
-  journalEntryId String? @unique
+  journalEntryId String?                 @unique
   journalEntry   AccountingJournalEntry? @relation(fields: [journalEntryId], references: [id], onDelete: SetNull)
 
   notes    String?
-  metadata Json @default("{}")
+  metadata Json    @default("{}")
 
   createdById String?
-  createdBy   User? @relation("AccountingVoucherCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy   User?   @relation("AccountingVoucherCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   approvedById String?
-  approvedBy   User? @relation("AccountingVoucherApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedBy   User?     @relation("AccountingVoucherApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
   approvedAt   DateTime?
 
   lines AccountingVoucherLine[]
@@ -7049,7 +7122,7 @@ model AccountingVoucher {
 }
 
 model AccountingVoucherLine {
-  id        String @id @default(cuid())
+  id        String            @id @default(cuid())
   voucherId String
   voucher   AccountingVoucher @relation(fields: [voucherId], references: [id], onDelete: Cascade)
 
@@ -7064,8 +7137,8 @@ model AccountingVoucherLine {
   thirdPartyName     String?
   thirdPartyDocument String?
 
-  debit  Float @default(0)
-  credit Float @default(0)
+  debit  Float   @default(0)
+  credit Float   @default(0)
   memo   String?
 
   createdAt DateTime @default(now())
@@ -7084,9 +7157,9 @@ model DecisionEngineSnapshot {
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   sedeId String?
-  sede   Sede? @relation(fields: [sedeId], references: [id], onDelete: SetNull)
+  sede   Sede?   @relation(fields: [sedeId], references: [id], onDelete: SetNull)
 
-  scope String @db.VarChar(16)
+  scope String   @db.VarChar(16)
   from  DateTime
   to    DateTime
 
@@ -7128,7 +7201,7 @@ model PayrollEmployee {
   costCenter   AccountingCostCenter? @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
 
   code           String
-  documentType   String @default("CC")
+  documentType   String  @default("CC")
   documentNumber String
   firstName      String
   middleName     String?
@@ -7157,25 +7230,25 @@ model PayrollEmployee {
   arlRiskClass           String?
 
   notes    String?
-  metadata Json @default("{}")
+  metadata Json    @default("{}")
 
-  contracts   PayrollContract[]
-  novelties   PayrollNovelty[]
-  periodItems PayrollPeriodItem[]
-  settlements PayrollSettlement[]
-  payslips    PayrollPayslip[]
-  attendanceEntries PayrollAttendanceEntry[]
-  documents PayrollEmployeeDocument[]
-  onboardingJourneys PayrollOnboardingJourney[]
-  serviceCases PayrollEmployeeServiceCase[]
-  whistleblowerCases PayrollWhistleblowerCase[]
-  benefitRequests PayrollBenefitRequest[]
-  performanceReviews PayrollPerformanceReview[]
-  trainingAssignments PayrollTrainingAssignment[]
-  managedOrgUnits PayrollOrgUnit[] @relation("PayrollOrgUnitManager")
-  portalHighlights PayrollPortalHighlight[]
-  accessProfiles PayrollAccessProfile[]
-  workflowTemplatesOwned PayrollWorkflowTemplate[] @relation("PayrollWorkflowEmployeeOwner")
+  contracts              PayrollContract[]
+  novelties              PayrollNovelty[]
+  periodItems            PayrollPeriodItem[]
+  settlements            PayrollSettlement[]
+  payslips               PayrollPayslip[]
+  attendanceEntries      PayrollAttendanceEntry[]
+  documents              PayrollEmployeeDocument[]
+  onboardingJourneys     PayrollOnboardingJourney[]
+  serviceCases           PayrollEmployeeServiceCase[]
+  whistleblowerCases     PayrollWhistleblowerCase[]
+  benefitRequests        PayrollBenefitRequest[]
+  performanceReviews     PayrollPerformanceReview[]
+  trainingAssignments    PayrollTrainingAssignment[]
+  managedOrgUnits        PayrollOrgUnit[]             @relation("PayrollOrgUnitManager")
+  portalHighlights       PayrollPortalHighlight[]
+  accessProfiles         PayrollAccessProfile[]
+  workflowTemplatesOwned PayrollWorkflowTemplate[]    @relation("PayrollWorkflowEmployeeOwner")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -7206,11 +7279,11 @@ model PayrollOrgUnit {
   code      String
   name      String
   level     String
-  status    String @default("ACTIVE")
-  headcount Int    @default(0)
+  status    String  @default("ACTIVE")
+  headcount Int     @default(0)
   location  String?
   notes     String?
-  metadata  Json   @default("{}")
+  metadata  Json    @default("{}")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -7234,15 +7307,15 @@ model PayrollPortalHighlight {
   title       String
   category    String
   summary     String
-  status      String   @default("PUBLISHED")
-  audience    String   @default("ALL")
+  status      String    @default("PUBLISHED")
+  audience    String    @default("ALL")
   actionLabel String?
   actionUrl   String?
   metricLabel String?
   metricValue String?
   publishedAt DateTime?
   expiresAt   DateTime?
-  metadata    Json     @default("{}")
+  metadata    Json      @default("{}")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -7266,11 +7339,11 @@ model PayrollAccessProfile {
   profileName    String
   roleLabel      String
   scopeLabel     String
-  status         String   @default("ACTIVE")
-  permissions    Json     @default("[]")
+  status         String    @default("ACTIVE")
+  permissions    Json      @default("[]")
   lastReviewedAt DateTime?
   lastAccessAt   DateTime?
-  metadata       Json     @default("{}")
+  metadata       Json      @default("{}")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -7292,16 +7365,16 @@ model PayrollWorkflowTemplate {
   ownerEmployeeId String?
   ownerEmployee   PayrollEmployee? @relation("PayrollWorkflowEmployeeOwner", fields: [ownerEmployeeId], references: [id], onDelete: SetNull)
 
-  name            String
-  category        String
-  status          String @default("ACTIVE")
-  triggerType     String
-  slaHours        Int    @default(24)
-  automationLevel String @default("SEMI_AUTOMATIC")
-  steps           Json   @default("[]")
-  notes           String?
-  lastExecutedAt  DateTime?
-  metadata        Json   @default("{}")
+  name               String
+  category           String
+  status             String                     @default("ACTIVE")
+  triggerType        String
+  slaHours           Int                        @default(24)
+  automationLevel    String                     @default("SEMI_AUTOMATIC")
+  steps              Json                       @default("[]")
+  notes              String?
+  lastExecutedAt     DateTime?
+  metadata           Json                       @default("{}")
   onboardingJourneys PayrollOnboardingJourney[]
 
   createdAt DateTime @default(now())
@@ -7325,12 +7398,12 @@ model PayrollPeopleReport {
   category        String
   cadence         String
   audience        String
-  status          String @default("READY")
+  status          String    @default("READY")
   metricValue     String
   metricTrend     String?
   filtersSummary  String?
   lastGeneratedAt DateTime?
-  metadata        Json   @default("{}")
+  metadata        Json      @default("{}")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -7361,14 +7434,14 @@ model PayrollContract {
   startDate DateTime
   endDate   DateTime?
 
-  baseSalary             Float
-  variableSalary         Boolean @default(false)
-  integralSalary         Boolean @default(false)
+  baseSalary              Float
+  variableSalary          Boolean @default(false)
+  integralSalary          Boolean @default(false)
   transportationAllowance Boolean @default(false)
 
   payrollGroup String?
   notes        String?
-  metadata     Json @default("{}")
+  metadata     Json    @default("{}")
 
   novelties   PayrollNovelty[]
   periodItems PayrollPeriodItem[]
@@ -7404,25 +7477,25 @@ model PayrollPeriod {
   paymentDate DateTime
   closedAt    DateTime?
 
-  employeesCount       Int   @default(0)
-  grossTotal           Float @default(0)
-  deductionsTotal      Float @default(0)
-  netTotal             Float @default(0)
-  socialSecurityTotal  Float @default(0)
-  parafiscalesTotal    Float @default(0)
-  provisionsTotal      Float @default(0)
+  employeesCount      Int   @default(0)
+  grossTotal          Float @default(0)
+  deductionsTotal     Float @default(0)
+  netTotal            Float @default(0)
+  socialSecurityTotal Float @default(0)
+  parafiscalesTotal   Float @default(0)
+  provisionsTotal     Float @default(0)
 
   notes    String?
-  metadata Json @default("{}")
+  metadata Json    @default("{}")
 
-  items      PayrollPeriodItem[]
-  novelties  PayrollNovelty[]
-  settlements PayrollSettlement[]
-  payslips   PayrollPayslip[]
-  attendanceEntries PayrollAttendanceEntry[]
-  documents PayrollEmployeeDocument[]
+  items              PayrollPeriodItem[]
+  novelties          PayrollNovelty[]
+  settlements        PayrollSettlement[]
+  payslips           PayrollPayslip[]
+  attendanceEntries  PayrollAttendanceEntry[]
+  documents          PayrollEmployeeDocument[]
   onboardingJourneys PayrollOnboardingJourney[]
-  serviceCases PayrollEmployeeServiceCase[]
+  serviceCases       PayrollEmployeeServiceCase[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -7453,8 +7526,8 @@ model PayrollPeriodItem {
 
   status PayrollPeriodStatus @default(BORRADOR)
 
-  workedDays Int   @default(0)
-  paidDays   Int   @default(0)
+  workedDays Int @default(0)
+  paidDays   Int @default(0)
 
   grossTotal                  Float @default(0)
   deductionsTotal             Float @default(0)
@@ -7465,7 +7538,7 @@ model PayrollPeriodItem {
   provisionsTotal             Float @default(0)
 
   notes    String?
-  metadata Json @default("{}")
+  metadata Json    @default("{}")
 
   lines   PayrollConceptLine[]
   payslip PayrollPayslip?
@@ -7482,14 +7555,14 @@ model PayrollPeriodItem {
 }
 
 model PayrollConceptLine {
-  id           String  @id @default(cuid())
+  id           String            @id @default(cuid())
   periodItemId String
   periodItem   PayrollPeriodItem @relation(fields: [periodItemId], references: [id], onDelete: Cascade)
 
   noveltyId String?
   novelty   PayrollNovelty? @relation(fields: [noveltyId], references: [id], onDelete: SetNull)
 
-  order    Int @default(0)
+  order    Int                    @default(0)
   category PayrollConceptCategory
   code     String?
   name     String
@@ -7528,9 +7601,9 @@ model PayrollNovelty {
   source String @default("MANUAL")
   detail String
 
-  amount Float?
+  amount   Float?
   quantity Float?
-  days   Float?
+  days     Float?
 
   occurredOn DateTime?
   startsAt   DateTime?
@@ -7540,10 +7613,10 @@ model PayrollNovelty {
   supportUrl    String?
 
   createdById String?
-  createdBy   User? @relation("PayrollNoveltyCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy   User?   @relation("PayrollNoveltyCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   approvedById String?
-  approvedBy   User? @relation("PayrollNoveltyApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedBy   User?     @relation("PayrollNoveltyApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
   approvedAt   DateTime?
 
   metadata Json @default("{}")
@@ -7580,14 +7653,14 @@ model PayrollSettlement {
   retirementDate   DateTime
   liquidationDate  DateTime?
   paymentDate      DateTime?
-  workedDays       Int @default(0)
-  total            Float @default(0)
+  workedDays       Int                     @default(0)
+  total            Float                   @default(0)
   accountingStatus PayrollAccountingStatus @default(PENDIENTE)
 
   notes String?
 
   createdById String?
-  createdBy   User? @relation("PayrollSettlementCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy   User?   @relation("PayrollSettlementCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   metadata Json @default("{}")
 
@@ -7603,11 +7676,11 @@ model PayrollSettlement {
 }
 
 model PayrollSettlementLine {
-  id           String  @id @default(cuid())
+  id           String            @id @default(cuid())
   settlementId String
   settlement   PayrollSettlement @relation(fields: [settlementId], references: [id], onDelete: Cascade)
 
-  order    Int @default(0)
+  order    Int                    @default(0)
   category PayrollConceptCategory
   code     String?
   name     String
@@ -7632,16 +7705,16 @@ model PayrollPayslip {
   periodId String
   period   PayrollPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
 
-  periodItemId String? @unique
+  periodItemId String?            @unique
   periodItem   PayrollPeriodItem? @relation(fields: [periodItemId], references: [id], onDelete: SetNull)
 
   deliveryChannel PayrollPayslipDeliveryChannel @default(PORTAL)
-  generatedAt     DateTime @default(now())
+  generatedAt     DateTime                      @default(now())
   deliveredAt     DateTime?
   signedAt        DateTime?
 
   fileUrl  String?
-  netTotal Float @default(0)
+  netTotal Float   @default(0)
   notes    String?
 
   createdAt DateTime @default(now())
@@ -7664,10 +7737,10 @@ model PayrollEmployeeDocument {
   periodId String?
   period   PayrollPeriod? @relation(fields: [periodId], references: [id], onDelete: SetNull)
 
-  title    String
-  category String
+  title        String
+  category     String
   documentType String
-  status   String @default("BORRADOR")
+  status       String @default("BORRADOR")
 
   signatureRequired Boolean @default(true)
   signatureStatus   String  @default("PENDIENTE")
@@ -7675,15 +7748,15 @@ model PayrollEmployeeDocument {
   deliveryChannel   String  @default("PORTAL")
   fileFormat        String  @default("PDF")
 
-  fileUrl String?
+  fileUrl     String?
   requestedAt DateTime?
   deliveredAt DateTime?
-  signedAt DateTime?
-  expiresAt DateTime?
-  notes String?
+  signedAt    DateTime?
+  expiresAt   DateTime?
+  notes       String?
 
   signedById String?
-  signedBy   User? @relation("PayrollDocumentSignedBy", fields: [signedById], references: [id], onDelete: SetNull)
+  signedBy   User?   @relation("PayrollDocumentSignedBy", fields: [signedById], references: [id], onDelete: SetNull)
 
   metadata Json @default("{}")
 
@@ -7712,21 +7785,21 @@ model PayrollOnboardingJourney {
   workflowTemplate   PayrollWorkflowTemplate? @relation(fields: [workflowTemplateId], references: [id], onDelete: SetNull)
 
   ownerUserId String?
-  ownerUser   User? @relation("PayrollOnboardingOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  ownerUser   User?   @relation("PayrollOnboardingOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
 
   title          String
-  status         String @default("PLANIFICADO")
-  phase          String @default("PRE_INGRESO")
-  progress       Int    @default(0)
+  status         String    @default("PLANIFICADO")
+  phase          String    @default("PRE_INGRESO")
+  progress       Int       @default(0)
   employeeRole   String?
   locationLabel  String?
   welcomeMessage String?
-  checklist      Json   @default("[]")
+  checklist      Json      @default("[]")
   startDate      DateTime
   targetDate     DateTime?
   completedAt    DateTime?
   notes          String?
-  metadata       Json   @default("{}")
+  metadata       Json      @default("{}")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -7751,26 +7824,26 @@ model PayrollEmployeeServiceCase {
   period   PayrollPeriod? @relation(fields: [periodId], references: [id], onDelete: SetNull)
 
   assignedToUserId String?
-  assignedToUser   User? @relation("PayrollServiceAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  assignedToUser   User?   @relation("PayrollServiceAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
 
   resolvedByUserId String?
-  resolvedByUser   User? @relation("PayrollServiceResolvedBy", fields: [resolvedByUserId], references: [id], onDelete: SetNull)
+  resolvedByUser   User?   @relation("PayrollServiceResolvedBy", fields: [resolvedByUserId], references: [id], onDelete: SetNull)
 
   title            String
   category         String
-  channel          String @default("PORTAL")
-  priority         String @default("MEDIA")
-  status           String @default("ABIERTO")
-  portalVisibility Boolean @default(true)
+  channel          String    @default("PORTAL")
+  priority         String    @default("MEDIA")
+  status           String    @default("ABIERTO")
+  portalVisibility Boolean   @default(true)
   employeeRole     String?
   summary          String
   resolution       String?
-  slaHours         Int    @default(24)
-  requestedAt      DateTime @default(now())
+  slaHours         Int       @default(24)
+  requestedAt      DateTime  @default(now())
   firstResponseAt  DateTime?
   resolvedAt       DateTime?
   notes            String?
-  metadata         Json   @default("{}")
+  metadata         Json      @default("{}")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -7792,18 +7865,18 @@ model PayrollWhistleblowerCase {
   employee   PayrollEmployee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
 
   assignedToUserId String?
-  assignedToUser   User? @relation("PayrollWhistleAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  assignedToUser   User?   @relation("PayrollWhistleAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
 
   resolvedByUserId String?
-  resolvedByUser   User? @relation("PayrollWhistleResolvedBy", fields: [resolvedByUserId], references: [id], onDelete: SetNull)
+  resolvedByUser   User?   @relation("PayrollWhistleResolvedBy", fields: [resolvedByUserId], references: [id], onDelete: SetNull)
 
   title                String
   category             String
-  severity             String @default("MEDIA")
-  status               String @default("RECIBIDA")
-  anonymousReport      Boolean @default(false)
-  confidentialityLevel String @default("ALTA")
-  reportedChannel      String @default("PORTAL")
+  severity             String    @default("MEDIA")
+  status               String    @default("RECIBIDA")
+  anonymousReport      Boolean   @default(false)
+  confidentialityLevel String    @default("ALTA")
+  reportedChannel      String    @default("PORTAL")
   reporterName         String?
   reporterEmail        String?
   reporterRole         String?
@@ -7812,11 +7885,11 @@ model PayrollWhistleblowerCase {
   summary              String
   evidenceSummary      String?
   resolution           String?
-  followUpRequired     Boolean @default(true)
+  followUpRequired     Boolean   @default(true)
   firstResponseAt      DateTime?
   resolvedAt           DateTime?
   notes                String?
-  metadata             Json @default("{}")
+  metadata             Json      @default("{}")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -7834,7 +7907,7 @@ model PayrollRecruitmentCandidate {
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   ownerUserId String?
-  ownerUser   User? @relation("PayrollRecruitmentOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  ownerUser   User?   @relation("PayrollRecruitmentOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
 
   openingTitle      String
   department        String
@@ -7842,16 +7915,16 @@ model PayrollRecruitmentCandidate {
   candidateName     String
   candidateEmail    String?
   candidatePhone    String?
-  source            String @default("REFERIDO")
-  stage             String @default("SCREENING")
-  status            String @default("ACTIVO")
-  score             Int    @default(0)
+  source            String    @default("REFERIDO")
+  stage             String    @default("SCREENING")
+  status            String    @default("ACTIVO")
+  score             Int       @default(0)
   salaryExpectation Float?
   expectedStartDate DateTime?
   interviewerNotes  String?
   decisionSummary   String?
   resumeUrl         String?
-  metadata          Json   @default("{}")
+  metadata          Json      @default("{}")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -7868,23 +7941,23 @@ model PayrollSurveyCampaign {
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   ownerUserId String?
-  ownerUser   User? @relation("PayrollSurveyOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  ownerUser   User?   @relation("PayrollSurveyOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
 
   title          String
   category       String
-  status         String @default("BORRADOR")
-  anonymous      Boolean @default(true)
+  status         String    @default("BORRADOR")
+  anonymous      Boolean   @default(true)
   audience       String
-  channel        String @default("PORTAL")
-  questionsCount Int    @default(0)
-  invitedCount   Int    @default(0)
-  responsesCount Int    @default(0)
+  channel        String    @default("PORTAL")
+  questionsCount Int       @default(0)
+  invitedCount   Int       @default(0)
+  responsesCount Int       @default(0)
   averageScore   Float?
   opensAt        DateTime?
   closesAt       DateTime?
   summary        String?
   notes          String?
-  metadata       Json   @default("{}")
+  metadata       Json      @default("{}")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -7904,11 +7977,11 @@ model PayrollPerformanceReview {
   employee   PayrollEmployee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
 
   ownerUserId String?
-  ownerUser   User? @relation("PayrollPerformanceOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  ownerUser   User?   @relation("PayrollPerformanceOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
 
   cycleTitle      String
   reviewType      String
-  status          String @default("BORRADOR")
+  status          String    @default("BORRADOR")
   managerName     String?
   competencyFocus String
   score           Float?
@@ -7917,7 +7990,7 @@ model PayrollPerformanceReview {
   completedAt     DateTime?
   developmentPlan String?
   summary         String?
-  metadata        Json   @default("{}")
+  metadata        Json      @default("{}")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -7938,20 +8011,20 @@ model PayrollTrainingAssignment {
   employee   PayrollEmployee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
 
   ownerUserId String?
-  ownerUser   User? @relation("PayrollTrainingOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  ownerUser   User?   @relation("PayrollTrainingOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
 
-  title         String
-  category      String
-  status        String @default("PLANIFICADA")
-  modality      String @default("VIRTUAL")
-  provider      String?
-  durationHours Int    @default(0)
-  dueDate       DateTime?
-  completedAt   DateTime?
-  score         Float?
+  title          String
+  category       String
+  status         String    @default("PLANIFICADA")
+  modality       String    @default("VIRTUAL")
+  provider       String?
+  durationHours  Int       @default(0)
+  dueDate        DateTime?
+  completedAt    DateTime?
+  score          Float?
   certificateUrl String?
-  summary       String?
-  metadata      Json   @default("{}")
+  summary        String?
+  metadata       Json      @default("{}")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -7976,20 +8049,20 @@ model PayrollAttendanceEntry {
 
   entryDate DateTime
   shiftName String
-  status    String @default("PRESENTE")
+  status    String   @default("PRESENTE")
 
-  checkInAt      DateTime?
-  checkOutAt     DateTime?
-  minutesLate    Int @default(0)
-  overtimeMinutes Int @default(0)
-  leaveType      String?
-  notes          String?
+  checkInAt       DateTime?
+  checkOutAt      DateTime?
+  minutesLate     Int       @default(0)
+  overtimeMinutes Int       @default(0)
+  leaveType       String?
+  notes           String?
 
   createdById String?
-  createdBy   User? @relation("PayrollAttendanceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy   User?   @relation("PayrollAttendanceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   approvedById String?
-  approvedBy   User? @relation("PayrollAttendanceApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedBy   User?     @relation("PayrollAttendanceApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
   approvedAt   DateTime?
 
   metadata Json @default("{}")
@@ -8016,19 +8089,19 @@ model PayrollBenefitRequest {
   description String
   planName    String?
   vendorName  String?
-  status      String @default("SOLICITADA")
-  pointsCost  Int    @default(0)
+  status      String  @default("SOLICITADA")
+  pointsCost  Int     @default(0)
   amount      Float?
 
-  requestedAt DateTime @default(now())
+  requestedAt DateTime  @default(now())
   approvedAt  DateTime?
   deliveredAt DateTime?
 
   createdById String?
-  createdBy   User? @relation("PayrollBenefitCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy   User?   @relation("PayrollBenefitCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   approvedById String?
-  approvedBy   User? @relation("PayrollBenefitApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedBy   User?   @relation("PayrollBenefitApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
 
   metadata Json @default("{}")
 
@@ -8045,19 +8118,19 @@ model PayrollBenefitOffering {
   empresaId String
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
-  title        String
-  kind         String @default("PLAN")
-  category     String
-  vendorName   String?
-  status       String @default("ACTIVO")
-  pricingModel String @default("PUNTOS")
-  pointsCost   Int    @default(0)
-  employerCost Float?
+  title         String
+  kind          String  @default("PLAN")
+  category      String
+  vendorName    String?
+  status        String  @default("ACTIVO")
+  pricingModel  String  @default("PUNTOS")
+  pointsCost    Int     @default(0)
+  employerCost  Float?
   employeeCopay Float?
-  discountRate Float?
-  spotlight    Boolean @default(false)
-  description  String
-  metadata     Json   @default("{}")
+  discountRate  Float?
+  spotlight     Boolean @default(false)
+  description   String
+  metadata      Json    @default("{}")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -8077,7 +8150,7 @@ model TreasuryBankAccount {
   name          String
   bankName      String?
   accountNumber String?
-  currency      String @default("COP")
+  currency      String  @default("COP")
   isActive      Boolean @default(true)
 
   // Cuenta contable asociada (opcional)
@@ -8095,16 +8168,16 @@ model TreasuryBankAccount {
 }
 
 model TreasuryBankMovement {
-  id            String @id @default(cuid())
+  id            String              @id @default(cuid())
   empresaId     String
-  empresa       Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  empresa       Empresa             @relation(fields: [empresaId], references: [id], onDelete: Cascade)
   bankAccountId String
   bankAccount   TreasuryBankAccount @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
 
   date        DateTime
   description String
   // + ingreso, - egreso
-  amount Float
+  amount      Float
 
   referenceType String?
   referenceId   String?
@@ -8152,7 +8225,7 @@ model TreasuryBankReconciliation {
   metadata Json    @default("{}")
 
   closedById String?
-  closedBy   User? @relation("TreasuryReconciliationClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  closedBy   User?   @relation("TreasuryReconciliationClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
 
   movements TreasuryBankMovement[]
 
@@ -8348,47 +8421,47 @@ enum RopVisibilityAudience {
 }
 
 model RopCompany {
-  id                    String                      @id @default(cuid())
-  empresaId             String?                     @unique
-  companyType           RopCompanyType
-  legalName             String                      @unique @db.VarChar(180)
-  brandName             String?                     @db.VarChar(180)
-  taxId                 String?                     @unique @db.VarChar(40)
-  countryCode           String                      @db.Char(2)
-  region                String?                     @db.VarChar(120)
-  city                  String?                     @db.VarChar(120)
-  primaryAddress        String?                     @db.VarChar(240)
-  latitude              Decimal?                    @db.Decimal(9, 6)
-  longitude             Decimal?                    @db.Decimal(9, 6)
-  employeeRange         String?                     @db.VarChar(40)
-  timezone              String?                     @db.VarChar(60)
-  currencyCode          String?                     @db.Char(3)
-  websiteUrl            String?                     @db.VarChar(255)
-  phonePublic           String?                     @db.VarChar(40)
-  emailPublic           String?                     @db.VarChar(180)
-  descriptionPublic     String?
-  onboardingStatus      RopOnboardingStatus         @default(DRAFT)
-  verificationStatus    RopVerificationStatus       @default(PENDING)
-  visibilityLevel       RopVisibilityLevel          @default(NETWORK)
-  externalAuthSubject   String?                     @db.VarChar(180)
-  metadata              Json                        @default("{}")
-  createdAt             DateTime                    @default(now())
-  updatedAt             DateTime                    @updatedAt
-  archivedAt            DateTime?
+  id                  String                @id @default(cuid())
+  empresaId           String?               @unique
+  companyType         RopCompanyType
+  legalName           String                @unique @db.VarChar(180)
+  brandName           String?               @db.VarChar(180)
+  taxId               String?               @unique @db.VarChar(40)
+  countryCode         String                @db.Char(2)
+  region              String?               @db.VarChar(120)
+  city                String?               @db.VarChar(120)
+  primaryAddress      String?               @db.VarChar(240)
+  latitude            Decimal?              @db.Decimal(9, 6)
+  longitude           Decimal?              @db.Decimal(9, 6)
+  employeeRange       String?               @db.VarChar(40)
+  timezone            String?               @db.VarChar(60)
+  currencyCode        String?               @db.Char(3)
+  websiteUrl          String?               @db.VarChar(255)
+  phonePublic         String?               @db.VarChar(40)
+  emailPublic         String?               @db.VarChar(180)
+  descriptionPublic   String?
+  onboardingStatus    RopOnboardingStatus   @default(DRAFT)
+  verificationStatus  RopVerificationStatus @default(PENDING)
+  visibilityLevel     RopVisibilityLevel    @default(NETWORK)
+  externalAuthSubject String?               @db.VarChar(180)
+  metadata            Json                  @default("{}")
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  archivedAt          DateTime?
 
   services              RopCompanyService[]
   capacities            RopCapacityAvailability[]
-  opportunities         RopOpportunity[]            @relation("RopOpportunityOriginCompany")
-  sentInvitations       RopInvitation[]             @relation("RopInvitationSenderCompany")
-  receivedInvitations   RopInvitation[]             @relation("RopInvitationRecipientCompany")
-  businessCellsOwned    RopBusinessCell[]           @relation("RopBusinessCellOwnerCompany")
+  opportunities         RopOpportunity[]             @relation("RopOpportunityOriginCompany")
+  sentInvitations       RopInvitation[]              @relation("RopInvitationSenderCompany")
+  receivedInvitations   RopInvitation[]              @relation("RopInvitationRecipientCompany")
+  businessCellsOwned    RopBusinessCell[]            @relation("RopBusinessCellOwnerCompany")
   members               RopMember[]
-  ratingsGiven          RopRating[]                 @relation("RopRatingRaterCompany")
-  ratingsReceived       RopRating[]                 @relation("RopRatingRatedCompany")
+  ratingsGiven          RopRating[]                  @relation("RopRatingRaterCompany")
+  ratingsReceived       RopRating[]                  @relation("RopRatingRatedCompany")
   trustScore            RopTrustScore?
   trustSnapshots        RopTrustScoreSnapshot[]
-  leadCollaborations    RopCollaborationHistory[]   @relation("RopCollaborationLeadCompany")
-  partnerCollaborations RopCollaborationHistory[]   @relation("RopCollaborationPartnerCompany")
+  leadCollaborations    RopCollaborationHistory[]    @relation("RopCollaborationLeadCompany")
+  partnerCollaborations RopCollaborationHistory[]    @relation("RopCollaborationPartnerCompany")
   clusterMemberships    RopClusterMembership[]
   matches               RopOpportunityMatch[]
   visibilityPolicies    RopCompanyVisibilityPolicy[]
@@ -8412,12 +8485,12 @@ model RopCategory {
 }
 
 model RopSubcategory {
-  id            String              @id @default(cuid())
-  categoryId    String
-  slug          String              @db.VarChar(120)
-  name          String              @db.VarChar(120)
-  description   String?
-  isActive      Boolean             @default(true)
+  id          String  @id @default(cuid())
+  categoryId  String
+  slug        String  @db.VarChar(120)
+  name        String  @db.VarChar(120)
+  description String?
+  isActive    Boolean @default(true)
 
   category      RopCategory         @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   services      RopServiceCatalog[]
@@ -8430,13 +8503,13 @@ model RopSubcategory {
 }
 
 model RopServiceCatalog {
-  id              String                    @id @default(cuid())
-  subcategoryId   String
-  code            String                    @unique @db.VarChar(80)
-  name            String                    @db.VarChar(160)
-  description     String?
-  unitOfCapacity  RopCapacityUnit
-  isActive        Boolean                   @default(true)
+  id             String          @id @default(cuid())
+  subcategoryId  String
+  code           String          @unique @db.VarChar(80)
+  name           String          @db.VarChar(160)
+  description    String?
+  unitOfCapacity RopCapacityUnit
+  isActive       Boolean         @default(true)
 
   subcategory     RopSubcategory            @relation(fields: [subcategoryId], references: [id], onDelete: Cascade)
   companyServices RopCompanyService[]
@@ -8463,10 +8536,10 @@ model RopCompanyService {
   createdAt        DateTime                @default(now())
   updatedAt        DateTime                @updatedAt
 
-  company          RopCompany              @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  serviceCatalog   RopServiceCatalog       @relation(fields: [serviceCatalogId], references: [id], onDelete: Cascade)
-  capacities       RopCapacityAvailability[]
-  availability     RopAvailabilitySlot[]
+  company        RopCompany                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  serviceCatalog RopServiceCatalog         @relation(fields: [serviceCatalogId], references: [id], onDelete: Cascade)
+  capacities     RopCapacityAvailability[]
+  availability   RopAvailabilitySlot[]
 
   @@unique([companyId, serviceCatalogId, sedeId])
   @@index([serviceCatalogId, activeStatus])
@@ -8491,9 +8564,9 @@ model RopCapacityAvailability {
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt
 
-  companyService     RopCompanyService     @relation(fields: [companyServiceId], references: [id], onDelete: Cascade)
-  company            RopCompany            @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  serviceCatalog     RopServiceCatalog     @relation(fields: [serviceCatalogId], references: [id], onDelete: Cascade)
+  companyService RopCompanyService @relation(fields: [companyServiceId], references: [id], onDelete: Cascade)
+  company        RopCompany        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  serviceCatalog RopServiceCatalog @relation(fields: [serviceCatalogId], references: [id], onDelete: Cascade)
 
   @@index([serviceCatalogId, status, availableFrom])
   @@index([companyId, availableFrom])
@@ -8502,19 +8575,19 @@ model RopCapacityAvailability {
 }
 
 model RopAvailabilitySlot {
-  id               String            @id @default(cuid())
+  id               String        @id @default(cuid())
   companyServiceId String
   dayOfWeek        Int?
-  specificDate     DateTime?         @db.Date
-  startTime        DateTime?         @db.Time(0)
-  endTime          DateTime?         @db.Time(0)
-  timezone         String?           @db.VarChar(60)
-  slotStatus       RopSlotStatus     @default(OPEN)
-  recurrenceRule   String?           @db.VarChar(180)
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
+  specificDate     DateTime?     @db.Date
+  startTime        DateTime?     @db.Time(0)
+  endTime          DateTime?     @db.Time(0)
+  timezone         String?       @db.VarChar(60)
+  slotStatus       RopSlotStatus @default(OPEN)
+  recurrenceRule   String?       @db.VarChar(180)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
-  companyService   RopCompanyService @relation(fields: [companyServiceId], references: [id], onDelete: Cascade)
+  companyService RopCompanyService @relation(fields: [companyServiceId], references: [id], onDelete: Cascade)
 
   @@index([companyServiceId, dayOfWeek])
   @@index([companyServiceId, specificDate])
@@ -8546,14 +8619,14 @@ model RopOpportunity {
   updatedAt           DateTime                 @updatedAt
   archivedAt          DateTime?
 
-  originCompany       RopCompany               @relation("RopOpportunityOriginCompany", fields: [originCompanyId], references: [id], onDelete: Cascade)
-  category            RopCategory              @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  subcategory         RopSubcategory           @relation(fields: [subcategoryId], references: [id], onDelete: Restrict)
-  serviceCatalog      RopServiceCatalog        @relation(fields: [serviceCatalogId], references: [id], onDelete: Restrict)
-  invitations         RopInvitation[]
-  businessCells       RopBusinessCell[]
-  matches             RopOpportunityMatch[]
-  collaborations      RopCollaborationHistory[]
+  originCompany  RopCompany                @relation("RopOpportunityOriginCompany", fields: [originCompanyId], references: [id], onDelete: Cascade)
+  category       RopCategory               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  subcategory    RopSubcategory            @relation(fields: [subcategoryId], references: [id], onDelete: Restrict)
+  serviceCatalog RopServiceCatalog         @relation(fields: [serviceCatalogId], references: [id], onDelete: Restrict)
+  invitations    RopInvitation[]
+  businessCells  RopBusinessCell[]
+  matches        RopOpportunityMatch[]
+  collaborations RopCollaborationHistory[]
 
   @@index([originCompanyId, status])
   @@index([categoryId, subcategoryId, status])
@@ -8575,9 +8648,9 @@ model RopInvitation {
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 
-  opportunity        RopOpportunity      @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
-  senderCompany      RopCompany          @relation("RopInvitationSenderCompany", fields: [senderCompanyId], references: [id], onDelete: Cascade)
-  recipientCompany   RopCompany          @relation("RopInvitationRecipientCompany", fields: [recipientCompanyId], references: [id], onDelete: Cascade)
+  opportunity      RopOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  senderCompany    RopCompany     @relation("RopInvitationSenderCompany", fields: [senderCompanyId], references: [id], onDelete: Cascade)
+  recipientCompany RopCompany     @relation("RopInvitationRecipientCompany", fields: [recipientCompanyId], references: [id], onDelete: Cascade)
 
   @@unique([opportunityId, recipientCompanyId])
   @@index([recipientCompanyId, status])
@@ -8586,23 +8659,23 @@ model RopInvitation {
 }
 
 model RopBusinessCell {
-  id                   String                   @id @default(cuid())
+  id                   String                  @id @default(cuid())
   opportunityId        String?
   ownerCompanyId       String
-  name                 String                   @db.VarChar(180)
+  name                 String                  @db.VarChar(180)
   purpose              String?
-  status               RopBusinessCellStatus    @default(DRAFT)
-  confidentialityLevel RopConfidentialityLevel  @default(SHARED)
-  workspaceRef         String?                  @db.VarChar(180)
+  status               RopBusinessCellStatus   @default(DRAFT)
+  confidentialityLevel RopConfidentialityLevel @default(SHARED)
+  workspaceRef         String?                 @db.VarChar(180)
   startedAt            DateTime?
   closedAt             DateTime?
-  createdAt            DateTime                 @default(now())
-  updatedAt            DateTime                 @updatedAt
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
 
-  opportunity          RopOpportunity?          @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
-  ownerCompany         RopCompany               @relation("RopBusinessCellOwnerCompany", fields: [ownerCompanyId], references: [id], onDelete: Cascade)
-  members              RopMember[]
-  collaborations       RopCollaborationHistory[]
+  opportunity    RopOpportunity?           @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  ownerCompany   RopCompany                @relation("RopBusinessCellOwnerCompany", fields: [ownerCompanyId], references: [id], onDelete: Cascade)
+  members        RopMember[]
+  collaborations RopCollaborationHistory[]
 
   @@index([ownerCompanyId, status])
   @@index([opportunityId])
@@ -8610,26 +8683,26 @@ model RopBusinessCell {
 }
 
 model RopMember {
-  id               String               @id @default(cuid())
+  id               String              @id @default(cuid())
   businessCellId   String
   companyId        String
   userId           String?
   role             RopMemberRole
-  membershipStatus RopMembershipStatus  @default(INVITED)
+  membershipStatus RopMembershipStatus @default(INVITED)
   joinedAt         DateTime?
   leftAt           DateTime?
-  createdAt        DateTime             @default(now())
-  updatedAt        DateTime             @updatedAt
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
 
-  businessCell     RopBusinessCell      @relation(fields: [businessCellId], references: [id], onDelete: Cascade)
-  company          RopCompany           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  businessCell RopBusinessCell @relation(fields: [businessCellId], references: [id], onDelete: Cascade)
+  company      RopCompany      @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@index([companyId, membershipStatus])
   @@map("rop_members")
 }
 
 model RopCollaborationHistory {
-  id                String                    @id @default(cuid())
+  id                String                  @id @default(cuid())
   businessCellId    String?
   opportunityId     String?
   leadCompanyId     String
@@ -8638,22 +8711,22 @@ model RopCollaborationHistory {
   startedAt         DateTime?
   completedAt       DateTime?
   outcomeStatus     RopCollaborationOutcome
-  deliveredQuantity Decimal?                  @db.Decimal(14, 4)
-  grossValue        Decimal?                  @db.Decimal(14, 2)
-  currencyCode      String?                   @db.Char(3)
+  deliveredQuantity Decimal?                @db.Decimal(14, 4)
+  grossValue        Decimal?                @db.Decimal(14, 2)
+  currencyCode      String?                 @db.Char(3)
   slaMet            Boolean?
-  issueCount        Int?                      @default(0)
+  issueCount        Int?                    @default(0)
   summaryPublic     String?
   summaryPrivate    String?
-  createdAt         DateTime                  @default(now())
-  updatedAt         DateTime                  @updatedAt
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
 
-  businessCell      RopBusinessCell?          @relation(fields: [businessCellId], references: [id], onDelete: SetNull)
-  opportunity       RopOpportunity?           @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
-  leadCompany       RopCompany                @relation("RopCollaborationLeadCompany", fields: [leadCompanyId], references: [id], onDelete: Cascade)
-  partnerCompany    RopCompany                @relation("RopCollaborationPartnerCompany", fields: [partnerCompanyId], references: [id], onDelete: Cascade)
-  serviceCatalog    RopServiceCatalog         @relation(fields: [serviceCatalogId], references: [id], onDelete: Restrict)
-  ratings           RopRating[]
+  businessCell   RopBusinessCell?  @relation(fields: [businessCellId], references: [id], onDelete: SetNull)
+  opportunity    RopOpportunity?   @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  leadCompany    RopCompany        @relation("RopCollaborationLeadCompany", fields: [leadCompanyId], references: [id], onDelete: Cascade)
+  partnerCompany RopCompany        @relation("RopCollaborationPartnerCompany", fields: [partnerCompanyId], references: [id], onDelete: Cascade)
+  serviceCatalog RopServiceCatalog @relation(fields: [serviceCatalogId], references: [id], onDelete: Restrict)
+  ratings        RopRating[]
 
   @@index([leadCompanyId, completedAt])
   @@index([partnerCompanyId, completedAt])
@@ -8663,23 +8736,23 @@ model RopCollaborationHistory {
 }
 
 model RopRating {
-  id                     String                  @id @default(cuid())
+  id                     String              @id @default(cuid())
   collaborationHistoryId String
   raterCompanyId         String
   ratedCompanyId         String
   qualityScore           Int
   timelinessScore        Int
   communicationScore     Int
-  overallScore           Decimal                 @db.Decimal(3, 2)
+  overallScore           Decimal             @db.Decimal(3, 2)
   commentPublic          String?
-  disputeFlag            Boolean                 @default(false)
-  moderationStatus       RopModerationStatus     @default(PENDING)
-  createdAt              DateTime                @default(now())
-  updatedAt              DateTime                @updatedAt
+  disputeFlag            Boolean             @default(false)
+  moderationStatus       RopModerationStatus @default(PENDING)
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
 
-  collaborationHistory   RopCollaborationHistory @relation(fields: [collaborationHistoryId], references: [id], onDelete: Cascade)
-  raterCompany           RopCompany              @relation("RopRatingRaterCompany", fields: [raterCompanyId], references: [id], onDelete: Cascade)
-  ratedCompany           RopCompany              @relation("RopRatingRatedCompany", fields: [ratedCompanyId], references: [id], onDelete: Cascade)
+  collaborationHistory RopCollaborationHistory @relation(fields: [collaborationHistoryId], references: [id], onDelete: Cascade)
+  raterCompany         RopCompany              @relation("RopRatingRaterCompany", fields: [raterCompanyId], references: [id], onDelete: Cascade)
+  ratedCompany         RopCompany              @relation("RopRatingRatedCompany", fields: [ratedCompanyId], references: [id], onDelete: Cascade)
 
   @@unique([collaborationHistoryId, raterCompanyId, ratedCompanyId])
   @@index([ratedCompanyId, moderationStatus])
@@ -8702,7 +8775,7 @@ model RopTrustScore {
   createdAt           DateTime     @default(now())
   updatedAt           DateTime     @updatedAt
 
-  company             RopCompany   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company RopCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@index([overallScore(sort: Desc)])
   @@index([riskLevel])
@@ -8710,48 +8783,48 @@ model RopTrustScore {
 }
 
 model RopTrustScoreSnapshot {
-  id            String      @id @default(cuid())
+  id            String   @id @default(cuid())
   companyId     String
   version       Int
-  overallScore  Decimal     @db.Decimal(5, 2)
+  overallScore  Decimal  @db.Decimal(5, 2)
   breakdownJson Json?
   computedAt    DateTime
-  createdAt     DateTime    @default(now())
+  createdAt     DateTime @default(now())
 
-  company       RopCompany  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company RopCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@index([companyId, computedAt(sort: Desc)])
   @@map("rop_trust_score_snapshots")
 }
 
 model RopCluster {
-  id              String                 @id @default(cuid())
-  slug            String                 @unique @db.VarChar(120)
-  name            String                 @db.VarChar(160)
+  id              String         @id @default(cuid())
+  slug            String         @unique @db.VarChar(120)
+  name            String         @db.VarChar(160)
   clusterType     RopClusterType
-  geographyScope  String?                @db.VarChar(120)
-  rulesJson       Json                   @default("{}")
-  isSystemManaged Boolean                @default(true)
-  createdAt       DateTime               @default(now())
-  updatedAt       DateTime               @updatedAt
+  geographyScope  String?        @db.VarChar(120)
+  rulesJson       Json           @default("{}")
+  isSystemManaged Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
-  memberships     RopClusterMembership[]
+  memberships RopClusterMembership[]
 
   @@map("rop_clusters")
 }
 
 model RopClusterMembership {
-  id              String                       @id @default(cuid())
+  id              String                     @id @default(cuid())
   clusterId       String
   companyId       String
-  membershipScore Decimal?                     @db.Decimal(5, 2)
-  status          RopClusterMembershipStatus   @default(ACTIVE)
-  joinedAt        DateTime?                    @default(now())
-  createdAt       DateTime                     @default(now())
-  updatedAt       DateTime                     @updatedAt
+  membershipScore Decimal?                   @db.Decimal(5, 2)
+  status          RopClusterMembershipStatus @default(ACTIVE)
+  joinedAt        DateTime?                  @default(now())
+  createdAt       DateTime                   @default(now())
+  updatedAt       DateTime                   @updatedAt
 
-  cluster         RopCluster                   @relation(fields: [clusterId], references: [id], onDelete: Cascade)
-  company         RopCompany                   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  cluster RopCluster @relation(fields: [clusterId], references: [id], onDelete: Cascade)
+  company RopCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@unique([clusterId, companyId])
   @@index([companyId, status])
@@ -8769,8 +8842,8 @@ model RopOpportunityMatch {
   generatedAt        DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
 
-  opportunity        RopOpportunity         @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
-  company            RopCompany             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  opportunity RopOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  company     RopCompany     @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@unique([opportunityId, companyId])
   @@index([opportunityId, rankPosition])
@@ -8787,7 +8860,7 @@ model RopCompanyVisibilityPolicy {
   createdAt DateTime              @default(now())
   updatedAt DateTime              @updatedAt
 
-  company   RopCompany            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company RopCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@unique([companyId, fieldName, audience])
   @@index([companyId])
@@ -8802,20 +8875,20 @@ model RopCompanyVisibilityPolicy {
 /// Política centralizada de cuotas de mensajería saliente.
 /// Se resuelve por herencia: GLOBAL (sin empresa) -> EMPRESA -> CHANNEL.
 model MessagingQuotaPolicy {
-  id                  String   @id @default(cuid())
+  id                  String  @id @default(cuid())
   empresaId           String?
   channelConnectionId String?
-  provider            String?   // WHATSAPP_CLOUD | MESSENGER | INSTAGRAM_DM | FACEBOOK_PAGE | ...
-  category            String?   // SERVICE | MARKETING | UTILITY | AUTHENTICATION | TEMPLATE
-  scope               String   @default("EMPRESA") // GLOBAL | EMPRESA | CHANNEL
-  window              String   @default("MONTHLY") // DAILY | MONTHLY
+  provider            String? // WHATSAPP_CLOUD | MESSENGER | INSTAGRAM_DM | FACEBOOK_PAGE | ...
+  category            String? // SERVICE | MARKETING | UTILITY | AUTHENTICATION | TEMPLATE
+  scope               String  @default("EMPRESA") // GLOBAL | EMPRESA | CHANNEL
+  window              String  @default("MONTHLY") // DAILY | MONTHLY
   limitValue          Int
-  overagePolicy       String   @default("BLOCK")   // BLOCK | SOFT | ALLOW
-  warningPct          Int      @default(70)
-  criticalPct         Int      @default(85)
-  blockPct            Int      @default(100)
-  timezone            String   @default("America/Bogota")
-  enabled             Boolean  @default(true)
+  overagePolicy       String  @default("BLOCK") // BLOCK | SOFT | ALLOW
+  warningPct          Int     @default(70)
+  criticalPct         Int     @default(85)
+  blockPct            Int     @default(100)
+  timezone            String  @default("America/Bogota")
+  enabled             Boolean @default(true)
   notes               String?
 
   createdAt DateTime @default(now())
@@ -8835,8 +8908,8 @@ model MessagingUsageCounter {
   empresaId           String
   channelConnectionId String
   provider            String
-  window              String   // DAILY | MONTHLY
-  periodKey           String   // "YYYY-MM-DD" | "YYYY-MM" (según timezone de la empresa)
+  window              String // DAILY | MONTHLY
+  periodKey           String // "YYYY-MM-DD" | "YYYY-MM" (según timezone de la empresa)
   count               Int      @default(0)
   updatedAt           DateTime @updatedAt
 
@@ -8872,7 +8945,7 @@ model AiUsageCounter {
   id        String   @id @default(cuid())
   empresaId String
   window    String   @default("MONTHLY") // MONTHLY
-  periodKey String   // "YYYY-MM"
+  periodKey String // "YYYY-MM"
   tokens    Int      @default(0)
   requests  Int      @default(0)
   updatedAt DateTime @updatedAt
@@ -8880,4 +8953,3 @@ model AiUsageCounter {
   @@unique([empresaId, window, periodKey])
   @@map("ai_usage_counters")
 }
-

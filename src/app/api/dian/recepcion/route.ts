@@ -10,6 +10,8 @@ import {
 } from '@prisma/client'
 import { postReferenceToAccounting } from '@/lib/accounting/auto-post'
 
+import { sanitizeDianError } from '@/lib/dian/logger'
+
 export const runtime = 'nodejs'
 
 function s(value: unknown): string {
@@ -84,7 +86,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true, data: created })
   } catch (error) {
-    console.error('Error al registrar recepción DIAN:', error)
+    console.error('Error al registrar recepción DIAN:', sanitizeDianError(error))
     return NextResponse.json({ ok: false, error: 'Error al registrar recepción DIAN' }, { status: 500 })
   }
 }

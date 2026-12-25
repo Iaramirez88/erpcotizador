@@ -1,8 +1,8 @@
-/**
- * Página de facturación (MVP)
+﻿/**
+ * PÃ¡gina de facturaciÃ³n (MVP)
  * - Listar facturas
  * - Crear factura (PAID por defecto)
- * - Ver detalle básico
+ * - Ver detalle bÃ¡sico
         const globalAdjustments = dianGlobalAdjustments
           .map((line, index) => ({
             lineNumber: String(line.lineNumber || index + 1).trim() || String(index + 1),
@@ -399,7 +399,7 @@ function posPaymentProviderLabel(value: string) {
 
 function posPaymentFlowLabel(value: string) {
   if (value === 'CASH') return 'Efectivo'
-  if (value === 'DATAPHONE') return 'Datáfono'
+  if (value === 'DATAPHONE') return 'DatÃ¡fono'
   if (value === 'QR') return 'QR'
   if (value === 'LINK') return 'Link'
   return value
@@ -455,6 +455,7 @@ type ClientePickerItem = {
 }
 
 type DianCreateItem = {
+  codigopropio: string
   descripcion: string
   quantity: string
   unitPrice: string
@@ -503,11 +504,11 @@ const DIAN_GLOBAL_ADJUSTMENT_CODES = [
   { value: '01', label: '01 - Pague uno lleve otro' },
   { value: '02', label: '02 - Descuentos contractuales' },
   { value: '03', label: '03 - Descuento por pronto pago' },
-  { value: '04', label: '04 - Envío gratis' },
-  { value: '05', label: '05 - Descuentos específicos por inventarios' },
+  { value: '04', label: '04 - EnvÃ­o gratis' },
+  { value: '05', label: '05 - Descuentos especÃ­ficos por inventarios' },
   { value: '06', label: '06 - Descuento por monto de compras' },
   { value: '07', label: '07 - Descuento de temporada' },
-  { value: '08', label: '08 - Descuento por actualización de productos / servicios' },
+  { value: '08', label: '08 - Descuento por actualizaciÃ³n de productos / servicios' },
   { value: '09', label: '09 - Descuento general' },
   { value: '10', label: '10 - Descuento por volumen' },
   { value: '11', label: '11 - Otro descuento' },
@@ -515,6 +516,7 @@ const DIAN_GLOBAL_ADJUSTMENT_CODES = [
 
 function createDefaultDianItem(): DianCreateItem {
   return {
+    codigopropio: '',
     descripcion: '',
     quantity: '1',
     unitPrice: '',
@@ -801,6 +803,7 @@ export default function PosPage() {
       dv?: string
       razonSocial?: string
       regimen?: string
+      actividadeconomica?: string
       responsabilidades?: string
       correo?: string
       telefono?: string
@@ -837,6 +840,15 @@ export default function PosPage() {
   const [dianSettingsSaving, setDianSettingsSaving] = useState(false)
   const [dianSettings, setDianSettings] = useState<DianSettings>({})
   const [dianNumeracionValidation, setDianNumeracionValidation] = useState<{ ok: boolean; messages: string[] } | null>(null)
+
+  // Proveedor tecnolÃ³gico (multi-proveedor)
+  const [dianProviders, setDianProviders] = useState<Array<Record<string, unknown>>>([])
+  const [dianSelectedProvider, setDianSelectedProvider] = useState<string>('ISFACTURA')
+  const [dianConnectionValues, setDianConnectionValues] = useState<Record<string, string>>({})
+  const [dianConnectionTesting, setDianConnectionTesting] = useState(false)
+  const [dianConnectionSaving, setDianConnectionSaving] = useState(false)
+  const [dianConnectionTestResult, setDianConnectionTestResult] = useState<{ ok: boolean; message: string } | null>(null)
+  const [dianConnectionSaved, setDianConnectionSaved] = useState(false)
 
   const [dianCreateNumero, setDianCreateNumero] = useState('')
   const [dianCreateBuyer, setDianCreateBuyer] = useState({
@@ -1192,6 +1204,105 @@ export default function PosPage() {
     }
   }, [t])
 
+  const selectedProviderMeta = useMemo(
+    () => dianProviders.find((p) => String(p.id) === dianSelectedProvider),
+    [dianProviders, dianSelectedProvider],
+  )
+  const selectedProviderFields = useMemo(() => {
+    const fields = selectedProviderMeta?.connectionFields
+    return Array.isArray(fields) ? (fields as Array<Record<string, unknown>>) : []
+  }, [selectedProviderMeta])
+
+  const loadDianProviders = useCallback(async () => {
+    try {
+      const res = await fetch('/api/dian/providers', { cache: 'no-store' })
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; data?: unknown }
+      if (res.ok && json.ok && Array.isArray(json.data)) {
+        setDianProviders(json.data as Array<Record<string, unknown>>)
+      }
+    } catch {
+      // ignore
+    }
+  }, [])
+
+  const setDianConnectionField = useCallback((key: string, value: string) => {
+    setDianConnectionValues((prev) => ({ ...prev, [key]: value }))
+  }, [])
+
+  const buildDianConnectionPayload = useCallback(() => {
+    const config: Record<string, string> = {}
+    const credentials: Record<string, string> = {}
+    let environment = 'SANDBOX'
+    for (const field of selectedProviderFields) {
+      const key = String(field.key)
+      const value = dianConnectionValues[key] ?? ''
+      if (key === 'environment') {
+        environment = value || 'SANDBOX'
+        continue
+      }
+      if (!value && !field.required) continue
+      if (field.secret) credentials[key] = value
+      else config[key] = value
+    }
+    return { environment, config, credentials }
+  }, [selectedProviderFields, dianConnectionValues])
+
+  const testDianConnection = useCallback(async () => {
+    setDianConnectionTesting(true)
+    setDianConnectionTestResult(null)
+    try {
+      const payload = buildDianConnectionPayload()
+      const res = await fetch('/api/dian/providers/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: dianSelectedProvider, ...payload }),
+      })
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; data?: { ok?: boolean; message?: string }; error?: string }
+      setDianConnectionTestResult({ ok: Boolean(json.ok && json.data?.ok), message: json.data?.message || json.error || 'Sin respuesta' })
+    } catch (e) {
+      setDianConnectionTestResult({ ok: false, message: e instanceof Error ? e.message : 'Error al probar la conexiÃ³n' })
+    } finally {
+      setDianConnectionTesting(false)
+    }
+  }, [buildDianConnectionPayload, dianSelectedProvider])
+
+  const saveDianConnection = useCallback(async () => {
+    setDianConnectionSaving(true)
+    setDianConnectionSaved(false)
+    try {
+      const payload = buildDianConnectionPayload()
+      const res = await fetch('/api/dian/connection', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: dianSelectedProvider, ...payload, activate: true }),
+      })
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string }
+      if (res.ok && json.ok) setDianConnectionSaved(true)
+      else setDianError(json.error || 'Error al guardar la conexiÃ³n')
+    } catch (e) {
+      setDianError(e instanceof Error ? e.message : 'Error al guardar la conexiÃ³n')
+    } finally {
+      setDianConnectionSaving(false)
+    }
+  }, [buildDianConnectionPayload, dianSelectedProvider])
+
+  useEffect(() => {
+    if (activeTab !== 'dian') return
+    if (dianMainTab === 'configuracion') void loadDianProviders()
+  }, [activeTab, dianMainTab, loadDianProviders])
+
+  useEffect(() => {
+    const meta = dianProviders.find((p) => String(p.id) === dianSelectedProvider)
+    const defaults: Record<string, string> = {}
+    const dc = meta?.defaultConfig
+    if (dc && typeof dc === 'object') {
+      for (const [k, v] of Object.entries(dc)) defaults[k] = String(v)
+    }
+    setDianConnectionValues(defaults)
+    setDianConnectionTestResult(null)
+    setDianConnectionSaved(false)
+  }, [dianSelectedProvider, dianProviders])
+
   useEffect(() => {
     if (activeTab !== 'dian') return
     if (dianMainTab === 'configuracion' || dianMainTab === 'plantillas') {
@@ -1415,6 +1526,7 @@ export default function PosPage() {
         setDianCreateItems(
           Array.isArray(inv.items) && inv.items.length > 0
             ? inv.items.map((it) => ({
+                codigopropio: '',
                 descripcion: String(it.descripcion ?? ''),
                 quantity: String(n(it.quantity, 0)),
                 unitPrice: String(n(it.unitPrice, 0)),
@@ -1545,6 +1657,7 @@ export default function PosPage() {
                 },
                 items: Array.isArray(inv.items)
                   ? inv.items.map((item) => ({
+                      codigopropio: '',
                       descripcion: String(item.descripcion ?? ''),
                       quantity: Number(item.quantity ?? 0),
                       unitPrice: Number(item.unitPrice ?? 0),
@@ -1614,6 +1727,7 @@ export default function PosPage() {
   const normalizedDianCreateItems = useMemo(() => {
     return (dianCreateItems || [])
       .map((it) => {
+        const codigopropio = String(it.codigopropio || '').trim()
         const descripcion = String(it.descripcion || '').trim()
         const quantity = Math.max(0, n(it.quantity, 0))
         const unitPrice = Math.max(0, n(it.unitPrice, 0))
@@ -1625,7 +1739,7 @@ export default function PosPage() {
         const surchargePct = Math.max(0, n(it.surchargePct, 0))
         const commercialValue = Math.max(0, parseMoneyInput(it.commercialValue, 0))
         const isFree = Boolean(it.isFree)
-        return { descripcion, quantity, unitPrice, ivaPct, unitCode, discountValue, discountPct, surchargeValue, surchargePct, isFree, commercialValue }
+        return { codigopropio, descripcion, quantity, unitPrice, ivaPct, unitCode, discountValue, discountPct, surchargeValue, surchargePct, isFree, commercialValue }
       })
       .filter((it) => it.descripcion && it.quantity > 0)
   }, [dianCreateItems])
@@ -2668,7 +2782,7 @@ export default function PosPage() {
   }
 
   async function eliminarVenta(invoiceId: string) {
-    const ok = window.confirm('¿Eliminar definitivamente esta venta? Esta acción no se puede deshacer.')
+    const ok = window.confirm('Â¿Eliminar definitivamente esta venta? Esta acciÃ³n no se puede deshacer.')
     if (!ok) return
 
     setError(null)
@@ -2904,7 +3018,7 @@ export default function PosPage() {
         stats={[
           { label: 'Facturas', value: invoices.length, hint: 'Registros cargados', tone: 'neutral' },
           { label: 'Devoluciones', value: returns.length, hint: 'Documentos internos', tone: 'amber' },
-          { label: 'DIAN', value: dianDocs.length, hint: activeTab === 'dian' ? 'Histórico visible' : 'Documentos sincronizados', tone: 'teal' },
+          { label: 'DIAN', value: dianDocs.length, hint: activeTab === 'dian' ? 'HistÃ³rico visible' : 'Documentos sincronizados', tone: 'teal' },
         ]}
       />
 
@@ -3290,7 +3404,7 @@ export default function PosPage() {
                                 .filter((x) => String(x.status || '') !== 'DRAFT')
                                 .map((inv) => (
                                   <option key={inv.id} value={inv.id}>
-                                    {inv.numero} — {inv.clienteNombre} — {formatCurrency(n(inv.total, 0))}
+                                    {inv.numero} â€” {inv.clienteNombre} â€” {formatCurrency(n(inv.total, 0))}
                                   </option>
                                 ))}
                             </select>
@@ -3389,7 +3503,7 @@ export default function PosPage() {
                               <th rowSpan={2} className="py-2 pr-3 align-middle font-semibold whitespace-nowrap">Precio unitario</th>
                               <th colSpan={2} className="py-2 pr-3 text-center font-semibold whitespace-nowrap">Descuento</th>
                               <th colSpan={2} className="py-2 pr-3 text-center font-semibold whitespace-nowrap">Recargo</th>
-                              <th rowSpan={2} className="py-2 pr-3 align-middle font-semibold whitespace-nowrap">Valor de venta por ítem</th>
+                              <th rowSpan={2} className="py-2 pr-3 align-middle font-semibold whitespace-nowrap">Valor de venta por Ã­tem</th>
                               <th rowSpan={2} className="py-2 pr-3 align-middle font-semibold whitespace-nowrap">{t('pos.dian.create.items.columns.vatPercent')}</th>
                               <th rowSpan={2} className="py-2 pr-3 align-middle font-semibold whitespace-nowrap">Gratis</th>
                               <th rowSpan={2} className="py-2 pr-2 align-middle"></th>
@@ -3407,6 +3521,14 @@ export default function PosPage() {
                                 <td className="py-2.5 pr-3 align-middle font-semibold text-slate-700">{idx + 1}</td>
                                 <td className="py-2.5 pr-3 min-w-[320px]">
                                   <div className="flex min-w-[290px] items-center gap-2">
+                                    <Input
+                                      value={it.codigopropio}
+                                      onChange={(e) =>
+                                        setDianCreateItems((prev) => prev.map((x, i) => (i === idx ? { ...x, codigopropio: e.target.value } : x)))
+                                      }
+                                      placeholder="CÃ³digo"
+                                      className="w-24 shrink-0"
+                                    />
                                     <div className="min-w-0 flex-1">
                                       <Input
                                         value={it.descripcion}
@@ -3556,7 +3678,7 @@ export default function PosPage() {
                   <Card>
                     <CardHeader>
                       <CardTitle className="text-base">Descuentos y recargos globales</CardTitle>
-                      <CardDescription>Líneas globales aplicadas al documento DIAN.</CardDescription>
+                      <CardDescription>LÃ­neas globales aplicadas al documento DIAN.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-3">
                       <div className="overflow-auto">
@@ -3565,8 +3687,8 @@ export default function PosPage() {
                             <tr className="text-left text-gray-600 border-b">
                               <th className="py-2.5 pr-3">LinDR</th>
                               <th className="py-2.5 pr-3">Tipo</th>
-                              <th className="py-2.5 pr-3">Código</th>
-                              <th className="py-2.5 pr-3">Descripción</th>
+                              <th className="py-2.5 pr-3">CÃ³digo</th>
+                              <th className="py-2.5 pr-3">DescripciÃ³n</th>
                               <th className="py-2.5 pr-3">% Porcentaje</th>
                               <th className="py-2.5 pr-3">Valor</th>
                               <th className="py-2.5 pr-2"></th>
@@ -3605,7 +3727,7 @@ export default function PosPage() {
                           </tbody>
                         </table>
                       </div>
-                      <Button type="button" variant="outline" onClick={() => setDianGlobalAdjustments((prev) => [...prev, createDefaultGlobalAdjustment()])}>Agregar línea</Button>
+                      <Button type="button" variant="outline" onClick={() => setDianGlobalAdjustments((prev) => [...prev, createDefaultGlobalAdjustment()])}>Agregar lÃ­nea</Button>
                     </CardContent>
                   </Card>
 
@@ -3644,7 +3766,7 @@ export default function PosPage() {
                           </tbody>
                         </table>
                       </div>
-                      <Button type="button" variant="outline" onClick={() => setDianAdvanceLines((prev) => [...prev, createDefaultAdvanceLine()])}>Agregar línea</Button>
+                      <Button type="button" variant="outline" onClick={() => setDianAdvanceLines((prev) => [...prev, createDefaultAdvanceLine()])}>Agregar lÃ­nea</Button>
                     </CardContent>
                   </Card>
 
@@ -3661,7 +3783,7 @@ export default function PosPage() {
                               <th className="py-2.5 pr-3">Nro</th>
                               <th className="py-2.5 pr-3">Tipo de Documento</th>
                               <th className="py-2.5 pr-3">Referencia</th>
-                              <th className="py-2.5 pr-3">Número</th>
+                              <th className="py-2.5 pr-3">NÃºmero</th>
                               <th className="py-2.5 pr-3">Fecha Referencia</th>
                               <th className="py-2.5 pr-2"></th>
                             </tr>
@@ -3687,7 +3809,7 @@ export default function PosPage() {
                           </tbody>
                         </table>
                       </div>
-                      <Button type="button" variant="outline" onClick={() => setDianReferenceLines((prev) => [...prev, createDefaultReferenceLine()])}>Agregar línea</Button>
+                      <Button type="button" variant="outline" onClick={() => setDianReferenceLines((prev) => [...prev, createDefaultReferenceLine()])}>Agregar lÃ­nea</Button>
                     </CardContent>
                   </Card>
 
@@ -3698,11 +3820,11 @@ export default function PosPage() {
                     </CardHeader>
                     <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       <div>
-                        <Label>Línea de negocio</Label>
+                        <Label>LÃ­nea de negocio</Label>
                         <Input value={dianNotes.businessLine} onChange={(e) => setDianNotes((prev) => ({ ...prev, businessLine: e.target.value }))} />
                       </div>
                       <div>
-                        <Label>Descripción</Label>
+                        <Label>DescripciÃ³n</Label>
                         <Input value={dianNotes.description} onChange={(e) => setDianNotes((prev) => ({ ...prev, description: e.target.value }))} />
                       </div>
                     </CardContent>
@@ -4120,6 +4242,97 @@ export default function PosPage() {
                     <div className="space-y-4">
                       <Card>
                         <CardHeader>
+                          <CardTitle className="text-base">{t('pos.dian.providerCard.title')}</CardTitle>
+                          <CardDescription>{t('pos.dian.providerCard.description')}</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                          <div>
+                            <Label>{t('pos.dian.providerCard.provider')}</Label>
+                            <select
+                              className="w-full h-10 rounded-md border px-3 text-sm"
+                              value={dianSelectedProvider}
+                              onChange={(e) => setDianSelectedProvider(e.target.value)}
+                            >
+                              {dianProviders
+                                .filter((p) => p.available)
+                                .map((p) => (
+                                  <option key={String(p.id)} value={String(p.id)}>
+                                    {String(p.label)}
+                                  </option>
+                                ))}
+                            </select>
+                          </div>
+
+                          {(['connection', 'software', 'api-credentials', 'digital-certificate', 'tax-data'] as const).map((group) => {
+                            const fields = selectedProviderFields.filter((f) => String(f.group) === group)
+                            if (fields.length === 0) return null
+                            return (
+                              <div key={group} className="rounded-md border p-4 space-y-3">
+                                <div className="text-sm font-medium">{t(`pos.dian.providerCard.group.${group}`)}</div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                  {fields.map((field) => {
+                                    const key = String(field.key)
+                                    const kind = String(field.kind)
+                                    const isSelect = kind === 'select' && Array.isArray(field.options)
+                                    const value = dianConnectionValues[key] ?? ''
+                                    return (
+                                      <div key={key}>
+                                        <Label>
+                                          {String(field.label)}
+                                          {field.required ? ' *' : ''}
+                                        </Label>
+                                        {isSelect ? (
+                                          <select
+                                            className="w-full h-10 rounded-md border px-3 text-sm"
+                                            value={value}
+                                            onChange={(e) => setDianConnectionField(key, e.target.value)}
+                                          >
+                                            {(field.options as Array<{ value: string; label: string }>).map((o) => (
+                                              <option key={o.value} value={o.value}>
+                                                {o.label}
+                                              </option>
+                                            ))}
+                                          </select>
+                                        ) : (
+                                          <Input
+                                            type={kind === 'password' ? 'password' : 'text'}
+                                            value={value}
+                                            onChange={(e) => setDianConnectionField(key, e.target.value)}
+                                            placeholder={String(field.placeholder ?? '')}
+                                          />
+                                        )}
+                                        {field.help ? <p className="mt-1 text-xs text-muted-foreground">{String(field.help)}</p> : null}
+                                        {field.secret ? <p className="mt-1 text-xs text-amber-600">{t('pos.dian.providerCard.encrypted')}</p> : null}
+                                      </div>
+                                    )
+                                  })}
+                                </div>
+                              </div>
+                            )
+                          })}
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button type="button" variant="outline" onClick={() => void testDianConnection()} disabled={dianConnectionTesting}>
+                              {dianConnectionTesting ? t('pos.dian.providerCard.testing') : t('pos.dian.providerCard.testConnection')}
+                            </Button>
+                            <Button type="button" onClick={() => void saveDianConnection()} disabled={dianConnectionSaving}>
+                              {dianConnectionSaving ? t('pos.dian.providerCard.saving') : t('pos.dian.providerCard.saveConnection')}
+                            </Button>
+                          </div>
+
+                          {dianConnectionTestResult ? (
+                            <div className={`rounded-md p-3 text-sm ${dianConnectionTestResult.ok ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
+                              {dianConnectionTestResult.message}
+                            </div>
+                          ) : null}
+                          {dianConnectionSaved ? (
+                            <div className="rounded-md bg-green-50 p-3 text-sm text-green-800">{t('pos.dian.providerCard.saved')}</div>
+                          ) : null}
+                        </CardContent>
+                      </Card>
+
+                      <Card>
+                        <CardHeader>
                           <CardTitle className="text-base">{t('pos.dian.configuration.basics.connectionTitle')}</CardTitle>
                           <CardDescription>{t('pos.dian.configuration.basics.connectionDescription')}</CardDescription>
                         </CardHeader>
@@ -4429,6 +4642,19 @@ export default function PosPage() {
                                 }))
                               }
                               className="min-h-24"
+                            />
+                          </div>
+                          <div>
+                            <Label>{t('pos.dian.configuration.basics.actividadeconomica')}</Label>
+                            <Input
+                              value={String(dianSettings.emisor?.actividadeconomica ?? '')}
+                              onChange={(e) =>
+                                setDianSettings((prev) => ({
+                                  ...prev,
+                                  emisor: { ...(prev.emisor || {}), actividadeconomica: e.target.value },
+                                }))
+                              }
+                              placeholder="6201"
                             />
                           </div>
                         </CardContent>
@@ -5189,7 +5415,7 @@ export default function PosPage() {
                   <option value="">{t('pos.placeholders.unlinked')}</option>
                   {invoices.map((inv) => (
                     <option key={inv.id} value={inv.id}>
-                      {inv.numero} — {inv.clienteNombre}
+                      {inv.numero} â€” {inv.clienteNombre}
                     </option>
                   ))}
                 </select>
@@ -5817,7 +6043,7 @@ export default function PosPage() {
                               <th className="py-2.5 px-3">Proveedor</th>
                               <th className="py-2.5 px-3">Canal</th>
                               <th className="py-2.5 px-3">Origen</th>
-                              <th className="py-2.5 px-3">Método</th>
+                              <th className="py-2.5 px-3">MÃ©todo</th>
                               <th className="py-2.5 px-3">Monto</th>
                               <th className="py-2.5 px-3">Referencia</th>
                               <th className="py-2.5 px-3">Fecha</th>
